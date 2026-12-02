@@ -7,6 +7,7 @@ import numpy as np
 from active_reference import select_reference
 from era_contrasts import DateCohorts
 from ledger import digest, NEW
+from match_network import ledger_games, members, support, WINDOW
 from regional_revision import RatingModel
 from regional_multilevel import ThreeLevel, mean_fit
 from replay import cache, design, CACHE
@@ -25,7 +26,7 @@ def json_write(path,data):
     os.replace(tmp,path)
 
 def sourcekey():
-    files=['peakcode/compute.py','identity_repair/regional_revision.py','identity_repair/regional_multilevel.py','identity_repair/era_contrasts.py','identity_repair/active_reference.py','identity_repair/intercontinental/replay.py','nfelo_review/club_network_research/base/grouped-730.json']
+    files=['peakcode/compute.py','peakcode/match_network.c','peakcode/match_network.py','identity_repair/regional_revision.py','identity_repair/regional_multilevel.py','identity_repair/era_contrasts.py','identity_repair/active_reference.py','identity_repair/intercontinental/replay.py','nfelo_review/club_network_research/base/grouped-730.json']
     return hashlib.sha256(''.join(digest(ROOT/f) for f in files).encode()).hexdigest()
 
 def inputs(through):
@@ -53,9 +54,9 @@ def fitted(through,work):
         curvature=model.likelihood(x)[2]
     return a,clubs,stamp,model,x,curvature,solver
 
-def references(nd,nc,full):
+def references(nd,nc,full,days,scope):
     order=np.argsort(nd,kind='stable')
-    days,first=np.unique(nd[order],return_index=True)
+    first=np.searchsorted(nd[order],days)
     end=np.r_[first[1:],len(order)]
     last=np.r_[np.flatnonzero(np.diff(nc)),len(nc)-1]
     seen=np.full(len(last),-1,dtype=np.int32)
@@ -63,7 +64,9 @@ def references(nd,nc,full):
     for j,d in enumerate(days):
         today=order[first[j]:end[j]]
         seen[nc[today]]=today
+        if not scope[j].any():continue
         active=np.flatnonzero((seen>=0)&(nd[np.maximum(seen,0)]>=d-550))
+        active=active[members(scope[j],active)]
         if len(active)<10:continue
         left=seen[active];right=np.minimum(left+1,last[active])
         f=np.where(right>left,(d-nd[left])/np.maximum(1,nd[right]-nd[left]),0.)
@@ -81,9 +84,19 @@ def states(through,work):
     a,clubs,stamp,m,x,curv,solver=fitted(through,work)
     try:
         nd,nc=m.days,m.clubs
-        full=np.r_[0.,x];co=references(nd,nc,full)
+        days=np.unique(nd)
+        games=ledger_games(NEW,clubs,through)
+        if len(games[0])!=len(a['home']):raise ValueError('Peak and rating match networks differ')
+        scope=support(work,len(clubs),days,*games)
+        full=np.r_[0.,x];co=references(nd,nc,full,days,scope)
         idx=np.searchsorted(co.days,nd)
         mu=full-co.baseline(full)[idx];bridge=co.bridge_variance[idx]
+        supported=((scope[idx,nc>>3]>>(nc&7))&1).astype(bool)
+        mu[~supported]=np.nan
+        supported_days=days[co.valid]
+        json_write(work/'scope.json',dict(window_days=WINDOW,comparison_days=len(supported_days),
+                   first_comparison_date=str(np.datetime64(int(supported_days[0]),'D')) if len(supported_days) else None,
+                   supported_club_dates=int(np.isfinite(mu).sum()),total_club_dates=len(nd)))
         count=np.cumsum(np.bincount(a['home'],minlength=m.n)+np.bincount(a['away'],minlength=m.n))
         count-=np.r_[0,count[co.starts[1:]-1]][nc]
         save(work/'means.npz',mean=mu,days=nd,club=nc,count=count,dates=co.days,elite=co.cohorts,

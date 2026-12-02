@@ -15,6 +15,10 @@ import tempfile
 ROOT=Path(__file__).resolve().parent
 os.environ['OPENBLAS_NUM_THREADS']='1'
 os.environ['OMP_NUM_THREADS']='1'
+# The peak comparison changed between these releases. The underlying club fit,
+# its current-state draws and the dated regional calibration are compatible.
+PEAK_REVISION = ('2c4c35f27a00b598967e4d3c58f009957340b7d0b230805e4db3be592bc696db',
+                 '91291b89c0362cbbba1db9bbf66fa28b2bcb80d74feb3f6f379d7ee8ea1c78c5')
 
 
 def paths(data):
@@ -160,11 +164,19 @@ def run(repo, out, work, previous, workers):
             if not (fit/'deviations.npz').is_file():states(sync['through'],fit)
             if not (fit/'selected.json').is_file():rank(sync['through'],fit,workers)
             package_fit(fit,world,sync['through'])
-            prior=[(p,g) for p,g in eligible if g['through']<=sync['through']]
+            prior=[(p,g) for p,g in candidates if g['through']<=sync['through']
+                   and (g['model']==model or (g['model'],model)==PEAK_REVISION)]
             best=max(prior,key=lambda pg:pg[1]['through'])[0] if prior else None
-            archived=read(ROOT/'evidence/calibration-history.json')
-            history,missing=refresh_history(db,archived,read(best/'calibration-history.json') if best else [],
-                                            Current(best/'state.npz') if best else None)
+            same_inputs=next((p for p,g in prior if g['upstream']==source_key
+                              and g['overlay']==sync['overlay'] and g['through']==sync['through']),None)
+            if same_inputs:
+                shutil.copyfile(same_inputs/'state.npz',world/'state.npz')
+                history=read(same_inputs/'calibration-history.json')
+                missing=read(same_inputs/'calibration-holds.json')
+            else:
+                archived=read(ROOT/'evidence/calibration-history.json')
+                history,missing=refresh_history(db,archived,read(best/'calibration-history.json') if best else [],
+                                                Current(best/'state.npz') if best else None)
             generation(world,sync,history,missing)
         for f in (ROOT/'evidence').iterdir():
             if f.is_file() and f.name!='calibration-history.json':shutil.copyfile(f,world/f.name)

@@ -8,13 +8,14 @@
 @media(max-width:375px){th.interval,td.interval{display:none}}
 </style></head>
 <body><main><header><span class="brand">NFElo</span><span class="stamp">Results through @@THROUGH@@</span>
-<h1>Historical club peaks</h1><p>Each club’s highest estimated strength relative to the ten strongest active clubs of its day. Their average is 2,000 points.</p></header>
-<section aria-label="Club ranking"><div class="controls"><label class="search">Find a club<input id="query" type="search" placeholder="Club or association" autocomplete="off"></label><label>Association<select id="country"><option value="">All associations</option></select></label></div>
+<h1>Historical club peaks</h1><p>Each club’s highest estimated strength against the ten strongest active clubs connected to it by results from the same period. Their average is 2,000 points.</p></header>
+<section aria-label="Club ranking"><div class="controls"><label class="search">Find a club<input id="query" type="search" placeholder="Club or association" autocomplete="off"></label><label>Association<select id="country"><option value="">All associations</option></select></label><label>Evidence at the selected peak<select id="evidence"><option value="">All peaks</option><option value="direct">Direct international matches</option><option value="indirect">Through domestic opponents</option></select></label></div>
 <div id="found" class="summary" aria-live="polite">@@COUNT@@ clubs</div>
 <table><caption>Historical peak ratings for eligible clubs, highest first</caption><thead><tr><th scope="col" class="n">Rank</th><th scope="col">Club</th><th scope="col" class="standate">Peak date</th><th scope="col" class="value">Rating</th><th scope="col" class="interval">95% interval</th></tr></thead><tbody id="body"></tbody></table>
 <p id="empty" class="empty" hidden>No clubs match these filters.</p><nav aria-label="Ranking pages"><button id="prev" type="button">Previous</button><span id="page"></span><button id="next" type="button">Next</button></nav></section>
 <details class="method"><summary>How to read the rankings</summary><p>The score comes from a reconstruction using all retained results through @@THROUGH@@. It measures how far a club stood above or below its contemporaries. A win over a club from a different era cannot be inferred from these scores.</p>
-<p>A peak must fall on a playing date, after at least 50 recorded games including that day, with uncertainty of at most 145 points. The benchmark uses the ten highest estimated means among clubs seen in the previous 550 days. The model interpolates between recorded appearances.</p>
+<p>A peak must fall on a playing date, after at least 50 recorded games including that day, with uncertainty of at most 145 points. The benchmark uses the ten highest estimated means among clubs active in the previous 550 days that qualify for the same world comparison. The model interpolates between recorded appearances.</p>
+<p>For each playing date, we trace opponent pairings from the preceding 730 days, including that date. The club and its benchmark must remain connected even if all games between any one pair of opponents are removed. The largest qualifying group must contain two interregional tournament pairings involving four different clubs. Domestic results can connect a club through its opponents. Years with sparse international coverage can have no world comparison.</p>
 <p>The top 20 and cases that changed between numerical estimates received direct uncertainty calculations. Other rows use 128 joint model draws. The approximate 95% interval describes the score at the displayed date, assuming the fitted model and its selected reference clubs. Peak selection and rank uncertainty can be larger. Sparse coverage, particularly in early seasons and across continents, also affects comparisons.</p>
 <p>Open a club’s name for its match, the ten benchmark clubs and the uncertainty calculation. When a club played twice on the same date, the match with the first archive identifier is shown.</p></details>
 <noscript><p>This offline table needs JavaScript for filtering and paging. The companion CSV contains every club.</p></noscript></main>
@@ -35,6 +36,7 @@ function draw(){
   const club=element("td",null),detail=element("details",null,"club");detail.append(element("summary",r[1]));
   detail.append(element("div",r[7].toLocaleString("en-US")+" matches through this date · "+(r[8]==="direct"?"Direct uncertainty calculation":"Uncertainty from 128 draws")+".","detail"));
   detail.append(element("div",r[12]+" · "+r[1]+" "+r[10]+"–"+r[11]+" "+r[9]+".","detail"));
+  detail.append(element("div",r[15] ? "International competition in the preceding 730 days · "+r[15]+" matches against "+r[16]+" distinct foreign opponents." : "International comparison through domestic opponents · no direct international tournament matches in the preceding 730 days.","detail"));
   detail.append(element("div","Benchmark associations · "+r[13]+".","detail"),element("div","Benchmark clubs · "+r[14].split(" | ").join(", ")+".","detail"));
   club.append(detail,element("span",r[2],"mini"),element("span",formatDay(r[3]),"mini rowdate"));
   tr.append(club,element("td",formatDay(r[3]),"standate"),element("td",number(r[4]),"value"),element("td",number(r[5])+"–"+number(r[6]),"interval"));frag.append(tr);
@@ -44,7 +46,11 @@ function draw(){
  get("page").textContent=pages?"Page "+(page+1)+" of "+pages:"";
  get("prev").disabled=page===0;get("next").disabled=page+1>=pages;
 }
-function filter(){const term=normalize(get("query").value.trim()),c=get("country").value;result=rows.filter((r,i)=>(!c||r[2]===c)&&idx[i].includes(term));page=0;draw()}
-get("query").addEventListener("input",filter);get("country").addEventListener("change",filter);
+function filter(){
+ const term=normalize(get("query").value.trim()),country=get("country").value,evidence=get("evidence").value;
+ result=rows.filter((r,i)=>(!country||r[2]===country)&&idx[i].includes(term)&&(!evidence||(r[15]>0)===(evidence==="direct")));
+ page=0;draw();
+}
+get("query").addEventListener("input",filter);get("country").addEventListener("change",filter);get("evidence").addEventListener("change",filter);
 get("prev").addEventListener("click",()=>{if(page>0){page--;draw()}});get("next").addEventListener("click",()=>{if((page+1)*perPage<result.length){page++;draw()}});draw();
 </script></body></html>

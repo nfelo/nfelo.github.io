@@ -1,4 +1,14 @@
-# Release evidence, 1 December 2026
+# Club model release evidence
+
+## Historical peaks, 2 December 2026
+
+The 1 December match archive placed seven clubs in the top ten before their first recorded international tournament match against a foreign opponent. Racing Club’s 1918 peak used a benchmark of eight Argentine and two Scottish clubs. Racing’s own archive documents a draw and a victory against Nacional of Uruguay before the published peak date. The result archive omits both fixtures. [Racing Club’s Copa Aldao record](https://www.racingclub.com.ar/palmares/campeonato-rioplatense-copa-dr-ricardo-c-aldao-1917/)
+
+The revised comparison traces opponent pairings over each trailing 730-day window. Removing every game in any one pairing must still leave the ranked club connected to its benchmark. The largest eligible group must contain two interregional tournament pairings involving four different clubs. A club can qualify through its domestic opponents. This rule applies equally to each club and to the ten clubs setting its reference score.
+
+On the archive through 1 December, 6,395 clubs have a qualifying peak. The first supported comparison date is 9 September 1964. Barcelona, Real Madrid, Manchester City and Bayern München lead in the same order and on the same dates with 365-, 730- and 1,095-day windows. The shorter window changes the peak date for Milan. The CSV and searchable table give the direct international appearance and opponent counts at each selected peak.
+
+## Current ratings and forecasts, 1 December 2026
 
 The release uses NFElo club source commit `06ea9f19c528dd3f25be6222fa9f462a374a7b20`. Its 1,695,598 source matches run through 30 November. The reviewed ledger contains 1,689,554 matches and the largest connected network contributes 1,685,976 to the fit. There are 3,359 eligible current clubs. A separate historical reconstruction yields 6,921 club peaks.
 

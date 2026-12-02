@@ -106,9 +106,12 @@ def patch_js(path):
          '<p class="eyebrow">Archived estimates at the opening of each year</p><h2>Rating histories</h2>')
     once('How the hierarchy works →','How the ratings work →')
     old='Peaks are estimates after a match; match strength and upset probabilities use estimates before it. The rating reference and data coverage change over history, so this list does not establish the greatest team across eras.'
-    once(old,'Peaks measure a club against the strongest ten active clubs on its playing date. Match records and annual rankings retain their archived estimates.')
+    once(old,'Peaks compare a club with the ten strongest active clubs linked to it by results in the previous two years. Domestic opponents can supply the international connection. Match records and annual rankings retain their archived estimates.')
     once('<div class="record-tabs" role="tablist"', '<p><a href="world/NFElo_Historical_Club_Peaks.html">Search every eligible historical peak →</a></p><div class="record-tabs" role="tablist"')
     once('peakRecordsHTML(records.peaks)', 'peakRecordsHTML(records.peaks.slice(0,250))')
+    once('after ${number(row.matches_at_peak)} results',
+         '${number(row.matches_at_peak)} results · ${number(row.international_matches_730d)} international in the preceding 730 days')
+    once('<div><dt>Producing result</dt>', '<div><dt>International matches in the preceding 730 days</dt><dd>${number(row.international_matches_730d)}</dd></div><div><dt>Match on peak date</dt>')
     source=source.replace('aria-label="Post-match club peaks"','aria-label="Historical club peaks"').replace('Post-match peak','Historical peak').replace('Match that produced it','Match on peak date')
     once('async function methodologyPage(query = new URLSearchParams()) {','''async function methodologyPage(query = new URLSearchParams()) {
     if (bootstrap.meta.world_model && query.get("section") !== "archive") {

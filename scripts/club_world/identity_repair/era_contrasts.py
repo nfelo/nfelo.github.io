@@ -65,7 +65,7 @@ class DateCohorts:
             self.c.eliminate_zeros()
         bridge = self.q2*(query_days-self.nd[left])*(1.-f)
         self.bridge_variance = np.bincount(rows, weights=bridge*weights**2,
-                                           minlength=len(self.days))
+                                           minlength=len(self.days)).astype(float, copy=False)
         self.bridge_variance[~self.valid] = np.nan
 
     def baseline(self, theta, gamma=None):

@@ -16,7 +16,9 @@ def stage(source, destination, rows, rules, limit=250):
             opponent=r["opponent_id"], opponent_name=r["opponent"],
             goals_for=int(r["goals_for"]), goals_against=int(r["goals_against"]),
             competition=r["competition"], status=r["status"], matches_at_peak=int(r["matches_at_peak"]),
-            cross_border=str(r["cross_border"]).lower() == "true", event_id=r["event_id"]))
+            cross_border=str(r["cross_border"]).lower() == "true", event_id=r["event_id"],
+            international_matches_730d=int(r["international_matches_730d"]),
+            international_opponents_730d=int(r["international_opponents_730d"])))
     data["peaks"] = replacements
     data["definitions"]["peaks"] = rules
     destination = Path(destination)

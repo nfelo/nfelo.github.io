@@ -58,6 +58,13 @@ def rank(through,work,workers=3):
     named={c for c,(_,n,ct) in enumerate(teams) if CLUBS.get(n)==ct or (ct,n) in
            {('england','Arsenal FC'),('england','Brighton & Hove Albion')}}
     eligible=np.isfinite(mu)&(count>=50)
+    scope=json.loads((work/'scope.json').read_text())
+    if not eligible.any():
+        json_write(work/'selected.json',dict(signature=signature,through=through,scope=scope,
+                   raw_count=0,half_counts=[0,0],examined_instability=0,membership_differences=0,
+                   date_differences=0,checked_clubs=0,direct_solves=0,mean_dates=0,top_twenty=[],
+                   changed_membership=0,changed_dates=0,selected={}))
+        return
     upper_mean=np.maximum.reduceat(np.where(eligible,mu,-np.inf),co.starts)
     order=np.lexsort((teams[:,0],-upper_mean))
     stamp=signature
@@ -88,7 +95,7 @@ def rank(through,work,workers=3):
             if records[int(c)]['node'] is not None:
                 head=sorted(head+[int(c)],key=lambda k:(-mu[records[k]['node']],teams[k,0]))[:20]
         save()
-        todo=sorted((named|disagree)-set(records))
+        todo=sorted(c for c in (named|disagree)-set(records) if np.isfinite(upper_mean[c]))
         print('Leading positions resolved. Reviewing',len(todo),'additional clubs;',len(disagree),'sensitive to the uncertainty draws.',flush=True)
         from variance_screen import resolve
         def record_result(c, result):
@@ -101,7 +108,7 @@ def rank(through,work,workers=3):
             else:selected[c]=r['node']
         sorted_clubs=sorted(selected,key=lambda c:(-mu[selected[c]],teams[c,0]))
         if sorted_clubs[:len(head)]!=head:raise AssertionError('Leading ordering inconsistent')
-        data=dict(signature=stamp,through=through,raw_count=len(raw),half_counts=[len(h1),len(h2)],
+        data=dict(signature=stamp,through=through,scope=scope,raw_count=len(raw),half_counts=[len(h1),len(h2)],
                   examined_instability=len(disagree),membership_differences=len(h1.keys()^h2.keys()),
                   date_differences=sum(h1[k]!=h2[k] for k in h1.keys()&h2.keys()),
                   checked_clubs=len(records),direct_solves=sum(v['solves'] for v in records.values()),
