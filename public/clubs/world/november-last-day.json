@@ -1,0 +1,64 @@
+{
+  "cross_confederation": 0,
+  "fit_through": "2026-11-29",
+  "latest": "2026-11-30",
+  "missing": 0,
+  "retained": 19,
+  "scored": 19,
+  "scores": {
+    "independent": {
+      "Africa": {
+        "brier": 0.6886970443599937,
+        "games": 3,
+        "log_loss": 1.1294738746139146
+      },
+      "Asia": {
+        "brier": 0.5981080705132402,
+        "games": 7,
+        "log_loss": 1.0059671928650809
+      },
+      "Europe": {
+        "brier": 0.5279036750153555,
+        "games": 7,
+        "log_loss": 0.8744171061962136
+      },
+      "North America": {
+        "brier": 0.38634762060888195,
+        "games": 2,
+        "log_loss": 0.7040259069547325
+      },
+      "all": {
+        "brier": 0.5642562417367324,
+        "games": 19,
+        "log_loss": 0.9452191332200142
+      }
+    },
+    "regional": {
+      "Africa": {
+        "brier": 0.6886970443599937,
+        "games": 3,
+        "log_loss": 1.1294738746139146
+      },
+      "Asia": {
+        "brier": 0.5981080705132402,
+        "games": 7,
+        "log_loss": 1.0059671928650809
+      },
+      "Europe": {
+        "brier": 0.5279036750153555,
+        "games": 7,
+        "log_loss": 0.8744171061962136
+      },
+      "North America": {
+        "brier": 0.38634762060888195,
+        "games": 2,
+        "log_loss": 0.7040259069547325
+      },
+      "all": {
+        "brier": 0.5642562417367324,
+        "games": 19,
+        "log_loss": 0.9452191332200142
+      }
+    }
+  }
+}

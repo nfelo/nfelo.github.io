@@ -1,0 +1,84 @@
+{
+  "cross_confederation": 0,
+  "fit_through": "2026-10-25",
+  "latest": "2026-11-30",
+  "missing": 19,
+  "retained": 4647,
+  "scored": 4628,
+  "scores": {
+    "independent": {
+      "Africa": {
+        "brier": 0.5995972071700284,
+        "games": 243,
+        "log_loss": 1.003888277673472
+      },
+      "Asia": {
+        "brier": 0.6058442062645635,
+        "games": 712,
+        "log_loss": 1.009825000063437
+      },
+      "Europe": {
+        "brier": 0.5862586292412518,
+        "games": 2899,
+        "log_loss": 0.9848559767702848
+      },
+      "North America": {
+        "brier": 0.5821679070782172,
+        "games": 268,
+        "log_loss": 0.9757016823387291
+      },
+      "Oceania": {
+        "brier": 0.5133974027759557,
+        "games": 30,
+        "log_loss": 0.872206183589437
+      },
+      "South America": {
+        "brier": 0.6103221610391526,
+        "games": 476,
+        "log_loss": 1.0190463601997328
+      },
+      "all": {
+        "brier": 0.5917379499152879,
+        "games": 4628,
+        "log_loss": 0.9919529023350069
+      }
+    },
+    "regional": {
+      "Africa": {
+        "brier": 0.5995972071700284,
+        "games": 243,
+        "log_loss": 1.003888277673472
+      },
+      "Asia": {
+        "brier": 0.6058442062645635,
+        "games": 712,
+        "log_loss": 1.009825000063437
+      },
+      "Europe": {
+        "brier": 0.5862586292412518,
+        "games": 2899,
+        "log_loss": 0.9848559767702848
+      },
+      "North America": {
+        "brier": 0.5821679070782172,
+        "games": 268,
+        "log_loss": 0.9757016823387291
+      },
+      "Oceania": {
+        "brier": 0.5133974027759557,
+        "games": 30,
+        "log_loss": 0.872206183589437
+      },
+      "South America": {
+        "brier": 0.6103221610391526,
+        "games": 476,
+        "log_loss": 1.0190463601997328
+      },
+      "all": {
+        "brier": 0.5917379499152879,
+        "games": 4628,
+        "log_loss": 0.9919529023350069
+      }
+    }
+  }
+}

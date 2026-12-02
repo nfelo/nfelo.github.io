@@ -1,0 +1,7 @@
+forecast_recorded,ratings_through,day,competition,first,second,first_id,second_id,venue,condition,first_win_90,draw_90,second_win_90
+2026-12-01,2026-11-30,2026-12-09,FIFA Derby of the Americas,Toluca,Palmeiras,c4f849604ad0a,cd5eea918d627,neutral,confirmed,0.2281282072,0.2483160807,0.5235557121
+2026-12-01,2026-11-30,2026-12-12,FIFA Challenger Cup,Mamelodi Sundowns FC,Toluca,cec093d39433e,c4f849604ad0a,neutral,if Toluca advances,0.3984931091,0.2629022629,0.3386046280
+2026-12-01,2026-11-30,2026-12-12,FIFA Challenger Cup,Mamelodi Sundowns FC,Palmeiras,cec093d39433e,cd5eea918d627,neutral,if Palmeiras advances,0.2590493609,0.2501703067,0.4907803324
+2026-12-01,2026-11-30,2026-12-16,FIFA Intercontinental Cup final,PSG,Mamelodi Sundowns FC,cd2555e28b91b,cec093d39433e,neutral,if Mamelodi Sundowns advances,0.7872788349,0.1350671744,0.0776539907
+2026-12-01,2026-11-30,2026-12-16,FIFA Intercontinental Cup final,PSG,Toluca,cd2555e28b91b,c4f849604ad0a,neutral,if Toluca advances,0.8104117322,0.1229463395,0.0666419283
+2026-12-01,2026-11-30,2026-12-16,FIFA Intercontinental Cup final,PSG,Palmeiras,cd2555e28b91b,cd5eea918d627,neutral,if Palmeiras advances,0.6956043107,0.1820046738,0.1223910155

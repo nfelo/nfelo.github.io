@@ -40,6 +40,7 @@
     .replaceAll("'", "&#39;");
 
   const number = (value, digits = 0) => {
+    if (value == null) return "—";
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return "—";
     return numeric.toLocaleString("en", {
@@ -50,6 +51,7 @@
   };
 
   const rating = (value) => {
+    if (value == null) return "—";
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return "—";
     return numeric.toLocaleString("en", {
@@ -612,12 +614,12 @@
         </section>
         <section class="home-support">
           <div>
-            <p class="eyebrow">What makes it different</p><h2>Club, nation and confederation all matter.</h2>
+            <p class="eyebrow">What makes it different</p><h2>How clubs are compared</h2>
             <p>Results update the two clubs’ ratings. International matches connect leagues and continents, allowing the model to compare opponents from different competitions.</p>
-            <div class="home-help-links"><a href="#/methodology?section=strength">How the hierarchy works →</a><a href="#/faq">Questions? Read the FAQ →</a></div>
+            <div class="home-help-links"><a href="#/methodology?section=strength">How the ratings work →</a><a href="#/faq">Questions? Read the FAQ →</a></div>
           </div>
           <div class="home-records">
-            <div class="compact-heading"><div><p class="eyebrow">Record book</p><h2>Highest-rated matches</h2></div><a href="#/records">All records →</a></div>
+            <div class="compact-heading"><div><p class="eyebrow">Record book</p><h2>Highest-rated archived matches</h2></div><a href="#/records">All records →</a></div>
             <ol>${strongest.map((match, index) => `<li><span class="home-record-rank">${index + 1}</span><div class="home-record-match"><span class="home-record-teams">${clubLink(match.home, clubFor(match.home)?.name || match.home)} <i>v</i> ${clubLink(match.away, clubFor(match.away)?.name || match.away)}</span><time datetime="${match.date}">${validDate(match.date)}</time></div><strong><small>Combined</small><span>${rating(Number(match.pre_home_rating) + Number(match.pre_away_rating))}</span></strong></li>`).join("")}</ol>
           </div>
         </section>
@@ -650,7 +652,7 @@
           <div class="toggle-group" role="group" aria-label="Ranking pool">
             <button class="button" data-pool="current" aria-pressed="true">Current clubs</button>
             <button class="button" data-pool="all" aria-pressed="false">All clubs, including historical</button>
-            <button class="button" data-pool="associations" aria-pressed="false">Nations</button>
+            <button class="button" data-pool="associations" aria-pressed="false">Archived nation ratings</button>
           </div>
         </div>
         <div class="record-note"><strong>Reading the ratings</strong><div><b>One strength estimate for rankings and forecasts.</b> Venue affects match forecasts. Wider uncertainty signals weaker evidence; it does not deduct rating points. See <a href="#/methodology">methodology</a> and <a href="#/coverage">coverage</a>.</div></div>
@@ -1029,12 +1031,12 @@
   }
 
   function peakRecordsHTML(rows) {
-    return `<div class="record-desktop"><div class="table-shell"><table aria-label="Post-match club peaks"><thead><tr><th class="numeric">Rank</th><th>Club</th><th class="numeric">Post-match peak</th><th>Match that produced it</th><th class="numeric">Underlying mean</th><th class="numeric">Uncertainty</th></tr></thead><tbody>${rows.map((row, index) => {
+    return `<div class="record-desktop"><div class="table-shell"><table aria-label="Historical club peaks"><thead><tr><th class="numeric">Rank</th><th>Club</th><th class="numeric">Historical peak</th><th>Match on peak date</th><th class="numeric">Underlying mean</th><th class="numeric">Uncertainty</th></tr></thead><tbody>${rows.map((row, index) => {
       const metadata = clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country, continent: "" };
       const opponent = clubFor(row.opponent) || { code: row.opponent, name: row.opponent_name };
       return `<tr><td class="rank-cell numeric">${index + 1}</td><td>${clubIdentity(metadata)}</td><td class="numeric"><span class="rating-main">${rating(row.rating)}</span><span class="rating-sub">after ${number(row.matches_at_peak)} results</span></td><td>${validDate(row.date)}<span class="rating-sub">${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)} · ${escapeHTML(row.competition)}</span></td><td class="numeric">${rating(row.mean)}</td><td class="numeric">±${rating(row.se)}</td></tr>`;
     }).join("")}</tbody></table></div></div>
-    <ol class="record-cards" aria-label="Post-match club peaks">${rows.map((row, index) => {
+    <ol class="record-cards" aria-label="Historical club peaks">${rows.map((row, index) => {
       const metadata = clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country, continent: "" };
       const opponent = clubFor(row.opponent) || { code: row.opponent, name: row.opponent_name };
       return `<li class="record-card"><header><span>No. ${index + 1}</span><strong>${rating(row.rating)}</strong></header>${clubIdentity(metadata)}<dl><div><dt>Reached</dt><dd>${validDate(row.date)}</dd></div><div><dt>Producing result</dt><dd>${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)}</dd></div><div><dt>Competition</dt><dd>${escapeHTML(row.competition)}</dd></div><div><dt>Mean · uncertainty</dt><dd>${rating(row.mean)} · ±${rating(row.se)}</dd></div></dl></li>`;
@@ -1053,8 +1055,8 @@
     const [records] = await Promise.all([getJSON("records.json"), getClubs()]);
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Historical records", "Records", "Peaks are estimates after a match; match strength and upset probabilities use estimates before it. The rating reference and data coverage change over history, so this list does not establish the greatest team across eras.")}
-        <div class="record-tabs" role="tablist" aria-label="Record type">
+        ${pageHeading("Historical records", "Records", "Peaks measure a club against the strongest ten active clubs on its playing date. Match records and annual rankings retain their archived estimates.")}
+        <p><a href="world/NFElo_Historical_Club_Peaks.html">Search every eligible historical peak →</a></p><div class="record-tabs" role="tablist" aria-label="Record type">
           <button class="button button-dark" role="tab" data-record="peaks" aria-pressed="true" aria-selected="true">Club peaks</button>
           <button class="button" role="tab" data-record="strongest" aria-pressed="false" aria-selected="false">Highest-rated matches</button>
           <button class="button" role="tab" data-record="upsets" aria-pressed="false" aria-selected="false">Largest upsets</button>
@@ -1072,7 +1074,7 @@
       target.innerHTML = `${recordDefinitionHTML(definition)}<div id="record-results"></div>`;
       const results = document.getElementById("record-results");
       if (name === "peaks") {
-        results.innerHTML = peakRecordsHTML(records.peaks);
+        results.innerHTML = peakRecordsHTML(records.peaks.slice(0,250));
       } else if (name === "leaders") {
         results.innerHTML = leaderRecordsHTML(records.year_opening_number_ones);
       } else {
@@ -1129,13 +1131,41 @@
             ${[one.club, two.club].map((club) => `<tr><td>${clubIdentity(club)}</td><td class="numeric"><span class="rating-main">${rating(club.rating)}</span></td><td class="numeric">${rating(club.mean)}</td><td class="numeric">±${rating(club.se)}</td><td class="numeric">${number(club.matches)}</td><td>${validDate(club.first)} – ${validDate(club.last)}</td></tr>`).join("")}
           </tbody></table></div>
         </section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Opening of each year</p><h2>Rating histories</h2></div></div>${lineChart([
+        <section class="section"><div class="section-heading"><div><p class="eyebrow">Archived estimates at the opening of each year</p><h2>Rating histories</h2></div></div>${lineChart([
           { name: one.club.name, points: one.annual.map((row) => [row[0], row[1]]) },
           { name: two.club.name, points: two.annual.map((row) => [row[0], row[1]]) },
         ], `${one.club.name} and ${two.club.name} annual ratings`)}</section>`;
     };
     [a, b].forEach((select) => select.addEventListener("change", draw));
     await draw();
+  }
+
+/* NFElo regional club release */
+  function decodeWorld(data) {
+    const bytes = Uint8Array.from(atob(data.draws), char => char.charCodeAt(0));
+    const buffer = new DataView(bytes.buffer);
+    data.samples = new Float32Array(bytes.length / 4);
+    for (let i = 0; i < data.samples.length; i++) data.samples[i] = buffer.getFloat32(4*i, true);
+    data.ids = new Map(data.keys.map((value,i) => [value,i]));
+    return data;
+  }
+
+  function worldForecast(data, home, away, advantage, day) {
+    const h = data.ids.get(home), a = data.ids.get(away);
+    if (h === undefined || a === undefined || h === a || day < data.cut) throw new Error("Invalid current matchup");
+    const rh = data.region[h], ra = data.region[a], n = data.draw_count;
+    const mean = data.mu[h] - data.mu[a] + advantage;
+    let variance = data.drift*(2*day - data.last[h] - data.last[a]);
+    variance += data.cov[rh][rh] + data.cov[ra][ra] - 2*data.cov[rh][ra];
+    for (let j = 0; j < n; j++) variance += (data.samples[h*n+j] - data.samples[a*n+j])**2 / n;
+    const sd = Math.sqrt(Math.max(0, variance)), out = [0,0,0];
+    for (let j = 0; j < data.nodes.length; j++) {
+      const p = 1/(1 + 10**(-(mean + sd*data.nodes[j])/400)), q = 1 - p, w = data.weights[j];
+      out[0] += w*p*(1-.57*q);
+      out[1] += w*1.14*p*q;
+      out[2] += w*q*(1-.57*p);
+    }
+    return out;
   }
 
   function logistic10(difference) {
@@ -1155,6 +1185,7 @@
     setTitle("Predict a match");
     loading("Loading current predictor state…");
     const [rankings, meta] = await Promise.all([getJSON("rankings.json"), getJSON("meta.json")]);
+    const posterior = decodeWorld(await getJSON("world-forecasts.json"));
     const clubs = rankings.clubs;
     const first = clubs[0]?.code;
     const second = clubs[1]?.code;
@@ -1183,10 +1214,9 @@
         return;
       }
       const crossBorder = one.country !== two.country;
-      const baseAdvantage = Number(meta.parameters[crossBorder ? "home_advantage_cross_border" : "home_advantage_domestic"]);
+      const baseAdvantage = Number((meta.world_parameters || meta.parameters)[crossBorder ? "home_advantage_cross_border" : "home_advantage_domestic"]);
       const advantage = venue.value === "neutral" ? 0 : baseAdvantage * (venue.value === "home" ? 1 : -1);
-      const difference = Number(one.mean) - Number(two.mean) + advantage;
-      const probabilities = threeWay(difference, Number(meta.parameters.draw_peak));
+      const probabilities = worldForecast(posterior,one.code,two.code,advantage,posterior.cut);
       const maximum = Math.max(...probabilities);
       const labels = [`${one.name} win`, "Draw", `${two.name} win`];
       target.innerHTML = `<section class="forecast" aria-live="polite"><div class="forecast-title"><div><p class="eyebrow">Current club forecast</p><h2>${escapeHTML(one.name)} v ${escapeHTML(two.name)}</h2></div><span>${venue.value === "neutral" ? "neutral venue" : venue.value === "home" ? `${escapeHTML(one.name)} home` : `${escapeHTML(two.name)} home`}</span></div><div class="forecast-bars">${probabilities.map((value, index) => `<div class="forecast-outcome${value === maximum ? " is-top" : ""}"><span>${escapeHTML(labels[index])}</span><strong>${percent(value)}</strong></div>`).join("")}</div><div class="forecast-meta"><span>${escapeHTML(one.name)} <b>No. ${one.rank} · ${rating(one.rating)}</b><small class="club-forecast-context">${escapeHTML(one.country_name)} · ${escapeHTML(one.continent)}</small></span><span>${escapeHTML(two.name)} <b>No. ${two.rank} · ${rating(two.rating)}</b><small class="club-forecast-context">${escapeHTML(two.country_name)} · ${escapeHTML(two.continent)}</small></span><span>Underlying difference <b>${signed(Number(one.mean) - Number(two.mean), 1)}</b></span><span>${crossBorder ? "Cross-border" : "Domestic"} venue adjustment <b>${signed(advantage, 1)}</b></span></div></section>`;
@@ -1199,13 +1229,13 @@
     loading("Loading club history…");
     await getClubs();
     const payload = await getJSON(`club/${encodeURIComponent(code)}.json`);
-    const club = payload.club;
+    const club = { ...payload.club, ...(clubMap.get(code) || {}) };
     setTitle(club.name);
     const latestYear = payload.match_years.at(-1)?.[0];
     content.innerHTML = `
       <div class="page">
         <section class="team-hero">
-          <div><p class="eyebrow">${escapeHTML(club.country_name)} · ${escapeHTML(club.continent)} · ${club.active ? `current rank no. ${club.rank}` : "historical club record"}</p><h1>${escapeHTML(club.name)}</h1></div>
+          <div><p class="eyebrow">${escapeHTML(club.country_name)} · ${escapeHTML(club.continent)} · ${club.rank ? `current rank no. ${club.rank}` : "historical club record"}</p><h1>${escapeHTML(club.name)}</h1></div>
           <div class="team-rating"><strong>${rating(club.rating)}</strong><span>uncertainty ${rating(club.se)}</span></div>
         </section>
         <div class="team-stats">
@@ -1219,7 +1249,7 @@
         <div class="v8-health-grid" aria-label="Club event coverage"><div><span>Completed results</span><strong>${number(payload.coverage?.results ?? club.matches)}</strong></div><div><span>Rated results</span><strong>${number(payload.coverage?.rated_results ?? club.matches)}</strong></div><div><span>Fixtures</span><strong>${number(payload.coverage?.fixtures ?? 0)}</strong></div><div><span>Unresolved</span><strong>${number(payload.coverage?.unresolved ?? 0)}</strong></div></div>
         <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed only</p><h2>Recent results</h2></div><a href="#/results">All recent results →</a></div>${v8EventList(payload.recent_results || [])}</section>
         <section class="section"><div class="section-heading"><div><p class="eyebrow">Future only · zero rating effect</p><h2>Upcoming fixtures</h2></div><a href="#/fixtures">All fixtures →</a></div>${v8EventList(payload.upcoming_fixtures || [], { fixture: true })}</section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Opening of each year</p><h2>Rating history</h2></div></div>${lineChart([{ name: club.name, points: payload.annual.map((row) => [row[0], row[1]]) }], `${club.name} annual ratings`)}</section>
+        <section class="section"><div class="section-heading"><div><p class="eyebrow">Archived estimates at the opening of each year</p><h2>Rating history</h2></div></div>${lineChart([{ name: club.name, points: payload.annual.map((row) => [row[0], row[1]]) }], `${club.name} annual ratings`)}</section>
         <section class="section"><div class="section-heading"><div><p class="eyebrow">Retained competitive record</p><h2>Matches</h2></div></div><div class="toolbar"><div class="field"><label for="club-match-year">Calendar year</label><select id="club-match-year">${[...payload.match_years].reverse().map((row) => `<option value="${row[0]}"${row[0] === latestYear ? " selected" : ""}>${row[0]} · ${number(row[1])} matches</option>`).join("")}</select></div></div><div id="club-matches"></div></section>
       </div>`;
     const year = document.getElementById("club-match-year");
@@ -1239,6 +1269,11 @@
   }
 
   async function methodologyPage(query = new URLSearchParams()) {
+    if (bootstrap.meta.world_model && query.get("section") !== "archive") {
+      setTitle("Club ratings methodology");
+      content.innerHTML = (await getJSON("world-method.json")).html;
+      return;
+    }
     setTitle("Methodology");
     loading("Loading club methodology…");
     const meta = await getJSON("meta.json");
@@ -1349,9 +1384,10 @@
         ${pageHeading("Understanding the club section", "Frequently asked questions", "Straightforward answers about club ratings, regional coefficients, aggregate ties, penalties, records, coverage and updates.", true)}
         <div class="faq-tools" role="search"><div class="field field-grow"><label for="faq-search">Search questions</label><input id="faq-search" type="search" placeholder="Ratings, continents, penalties…" autocomplete="off"></div><div class="faq-actions" aria-label="Question controls"><button class="button" type="button" id="faq-expand">Expand all</button><button class="button button-quiet" type="button" id="faq-collapse">Collapse all</button></div></div>
         <p id="faq-count" class="muted small" aria-live="polite"></p><div id="faq-list" class="faq-list"></div>
-        <div class="callout faq-more"><b>Looking for the exact calculations?</b> Start with <a href="#/methodology?section=strength">the club, nation and confederation hierarchy</a>, or open the full Methodology page.</div>
+        <div class="callout faq-more"><b>Looking for the exact calculations?</b> Start with <a href="#/methodology?section=strength">how club strengths and regions are estimated</a>, or open the full Methodology page.</div>
       </article>`;
-    const items = faqItems();
+    const edits = {"What is the club rating?": "It is estimated playing strength on the date shown. Current ranks include the regional adjustment learned from international matches. A difference of 100 points has the same meaning anywhere on the scale.", "Why are nation and confederation shown beneath each club?": "They identify each club and give its competitive context. The association determines the domestic or cross-border venue adjustment. Confederation comparisons learn from matches between regions.", "How can clubs from different continents be compared?": "Domestic and international games connect clubs. Official intercontinental games reveal whether a region’s entrants usually exceed their pre-event forecasts. The model learns six adjustments from those errors, with declining weight on older results.", "Does a strong domestic league automatically receive a high coefficient?": "League membership supplies no fixed bonus in the current model. A club’s strength is inferred from its opponents and results. The archived nations table displays coefficients from the dated model used for that series.", "Can a lower-tier club appear in the ratings?": "Yes. Eligibility requires 50 retained appearances and a match in the past 550 days. A cup match can connect clubs from different tiers.", "How are promotions and relegations kept current?": "The site uses league participation to show a club’s latest known tier. The revised model learns a club’s strength from its results across those divisions.", "What does active mean?": "The club played a retained competitive match in the last 550 days. Current ranking also requires at least 50 retained matches and a resolved public identity.", "What does provisional mean?": "The club lacks the evidence or eligibility needed for a current rank. The archive can still show its identifiable results.", "What happens when two matches are played on the same date?": "An upcoming fixture uses a model fitted through an earlier completed day. Results on the same day share each club’s dated strength in the revised fit. Archived match forecasts retain their original publication basis.", "How are two-leg ties handled?": "The revised strength model uses the regulation outcome of each retained leg with its competition weight. The archive also preserves its original aggregate-aware estimates for match records.", "What is the Controlled second legs or Aggregate cases list?": "This archive lists second legs discounted by the earlier match model. Each before-and-after margin is from the second-leg home club’s perspective. Positive means that club led the tie.", "Why discount a controlled second-leg loss?": "The archived model treated a narrow loss while protecting a first-leg lead as weaker evidence. A club that wins 4–0 and then loses 0–1 still wins the tie 4–1. The revised current model uses the recorded regulation outcome.", "Are penalty shootout kicks included in the score?": "Current probabilities describe 90 minutes plus stoppage time. A new match marked as going to extra time or penalties needs a verified regulation result before it can enter the fit.", "How is extra time handled?": "A sourced regulation result takes precedence. The ledger reports new knockout results held because the 90-minute outcome has yet to be verified. Archive labels preserve the original source’s decision status.", "Are peaks measured before or after a match?": "A peak is measured on a playing date, using the full dated archive to reconstruct relative strength. Future results can inform that reconstruction. The peak’s pointwise interval describes the selected date.", "What is a year-opening leader?": "It is the highest eligible club at the opening of a calendar year in the archived year-by-year series. The revised historical peaks have their own date-specific top-ten reference.", "How are duplicate results handled?": "Stable match and club identifiers are reconciled with the reviewed history. Corrections can replace an old value and withdrawals can remove a match. Conflicting records are retained for review.", "Are upcoming fixtures included?": "Yes. Scheduled matches appear separately and can carry regulation-time forecasts. They begin to affect ratings after a confirmed result enters the reviewed ledger.", "How are same-named clubs kept apart?": "Clubs have separate identifiers that can depend on association, competition and season. Mixed legacy histories retain distinct labels and are ineligible for a current ranking.", "What does Highest-rated matches measure?": "The archive adds the two opponents’ dated strength estimates immediately before kick-off. Each one must clear that record series’ uncertainty threshold.", "How is Largest upset calculated?": "The archive ranks decisive results by minus the logarithm of the eventual winner’s pre-match win probability. The records use the original forecasts issued by that series."};
+    const items = faqItems().map(([q,a]) => [q,edits[q] || a]);
     const search = document.getElementById("faq-search");
     const list = document.getElementById("faq-list");
     const count = document.getElementById("faq-count");
