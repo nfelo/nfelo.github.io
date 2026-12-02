@@ -1,0 +1,51 @@
+{
+  "design": "For each autumn freeze the club model on 31 August. Score regulation outcomes through 30 November in the three UEFA main competitions whenever exactly one team is English. No English-specific adjustment was fitted. Team strength differences within Europe are identical in the selected model.",
+  "total_games": 121,
+  "observed": 86.5,
+  "expected": 83.0252012643783,
+  "seasons": [
+    {
+      "actual": 26.0,
+      "available": 34,
+      "brier": 0.4839391120732202,
+      "expected": 23.815110759191395,
+      "log_loss": 0.8260151500493549,
+      "origin": "2024-09-01",
+      "predicted_95": [
+        19.0,
+        28.0
+      ],
+      "scored": 34,
+      "through": "2024-11-30"
+    },
+    {
+      "actual": 30.0,
+      "available": 44,
+      "brier": 0.5261097815918586,
+      "expected": 29.751749146049512,
+      "log_loss": 0.9260565642897514,
+      "origin": "2025-09-01",
+      "predicted_95": [
+        24.0,
+        35.0
+      ],
+      "scored": 44,
+      "through": "2025-11-30"
+    },
+    {
+      "actual": 30.5,
+      "available": 43,
+      "brier": 0.4844241401381657,
+      "expected": 29.458341359137396,
+      "log_loss": 0.828493672710705,
+      "origin": "2026-09-01",
+      "predicted_95": [
+        24.0,
+        34.5
+      ],
+      "scored": 43,
+      "through": "2026-11-30"
+    }
+  ],
+  "intervals": "The seasonal prediction intervals simulate joint club posterior uncertainty, shared future rating drift and match outcomes."
+}

@@ -1,0 +1,84 @@
+{
+  "cross_confederation": 0,
+  "fit_through": "2026-10-25",
+  "latest": "2026-11-29",
+  "missing": 16,
+  "retained": 4620,
+  "scored": 4604,
+  "scores": {
+    "independent": {
+      "Africa": {
+        "brier": 0.5976495405016631,
+        "games": 239,
+        "log_loss": 1.0012642130051033
+      },
+      "Asia": {
+        "brier": 0.6066242390161335,
+        "games": 704,
+        "log_loss": 1.0108617386983796
+      },
+      "Europe": {
+        "brier": 0.5863770983010196,
+        "games": 2892,
+        "log_loss": 0.9850727174476624
+      },
+      "North America": {
+        "brier": 0.5819675128766096,
+        "games": 263,
+        "log_loss": 0.9756693301485043
+      },
+      "Oceania": {
+        "brier": 0.5133974027759557,
+        "games": 30,
+        "log_loss": 0.872206183589437
+      },
+      "South America": {
+        "brier": 0.6103221610391526,
+        "games": 476,
+        "log_loss": 1.0190463601997328
+      },
+      "all": {
+        "brier": 0.5918064724931076,
+        "games": 4604,
+        "log_loss": 0.9920965240230954
+      }
+    },
+    "regional": {
+      "Africa": {
+        "brier": 0.5976495405016631,
+        "games": 239,
+        "log_loss": 1.0012642130051033
+      },
+      "Asia": {
+        "brier": 0.6066242390161335,
+        "games": 704,
+        "log_loss": 1.0108617386983796
+      },
+      "Europe": {
+        "brier": 0.5863770983010196,
+        "games": 2892,
+        "log_loss": 0.9850727174476624
+      },
+      "North America": {
+        "brier": 0.5819675128766096,
+        "games": 263,
+        "log_loss": 0.9756693301485043
+      },
+      "Oceania": {
+        "brier": 0.5133974027759557,
+        "games": 30,
+        "log_loss": 0.872206183589437
+      },
+      "South America": {
+        "brier": 0.6103221610391526,
+        "games": 476,
+        "log_loss": 1.0190463601997328
+      },
+      "all": {
+        "brier": 0.5918064724931076,
+        "games": 4604,
+        "log_loss": 0.9920965240230954
+      }
+    }
+  }
+}

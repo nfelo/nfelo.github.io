@@ -13,7 +13,7 @@ jobs:
   update:
     if: github.event_name == 'workflow_dispatch' || vars.V10_CLUBS_ENABLED == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,8 +27,23 @@ jobs:
         run: |
           PYTHONPATH=scripts/v10:scripts/v10/engine python -m unittest discover -s scripts/v10 -p "test_*.py"
           node --check scripts/v10/assets/clubs/clubs.js
+      - name: Save prior regional state
+        shell: bash
+        run: |
+          if [ -f public/clubs/world/generation.json ]; then
+            cp -a public/clubs/world "$RUNNER_TEMP/club-world-prior"
+          fi
       - name: Refresh club data and build the full club archive
         run: python scripts/v10/run_update.py --repo .
+      - name: Build current club ratings, forecasts and historical peaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsuitesparse-dev
+          python -m pip install -r scripts/club_world/requirements.txt
+          python scripts/club_world/update.py --repo . --previous "$RUNNER_TEMP/club-world-prior"
+          node --check public/clubs/clubs.js
       - name: Commit only successful club output
         id: commit
         shell: bash

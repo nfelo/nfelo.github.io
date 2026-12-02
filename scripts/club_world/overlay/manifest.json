@@ -1,0 +1,49 @@
+{
+  "counts": {
+    "ambiguous": 34,
+    "archived_knockouts": 3245,
+    "cup_grounds": 346,
+    "edits": 13166,
+    "excluded": 8895,
+    "extra": 714,
+    "global_rules": 17,
+    "guard": 489,
+    "recent_rules": 104,
+    "retained": 1683558,
+    "reviewed_cup_scores": 123,
+    "reviewed_league_region": 1,
+    "reviewed_regulation": 429,
+    "roster": 10712,
+    "scope_rules": 185,
+    "year_rules": 1674
+  },
+  "cutoff": "2026-10-25",
+  "cutover_commit": "ebc303d21a34cad0904a68e8e62f475f8b19445c",
+  "files": {
+    "ambiguous.parquet": "17e226bec099c89e3e49dca9006228e57e1db5447b4176551569b0ff5af1286c",
+    "archived_knockouts.parquet": "e3de8a386cb60e4b46be6af1fc0289d3a7a3299f83dd7fafb615bfda18608af9",
+    "cup_grounds.parquet": "5453c8f1227f266787f42346e1d7928671c7c866462406296553bdbdabdcebad",
+    "edits.parquet": "90620a925257d24a7af9163ef27c750c780af479846fdb157d3077d1ca38c34e",
+    "excluded.parquet": "26736d33c083f37d9d1881978ed622911a8382c58d53e980fe5655845680e3fd",
+    "extra.parquet": "c356c2a121a47379364c57dbbb19f663bcf3deaaf21fa8bae09651b709f44d2d",
+    "global_rules.parquet": "074f5d13a181b129b5acf9abccd56428324ae3fdb8a503d55a2066da04115801",
+    "guard.parquet": "642d3c1b17848fc24f5e4304ad2a0adc79fb6111bbfb48a9c56aa82590afa015",
+    "recent_rules.parquet": "94fcf1aa1df468a4ea3270e161420c24ab596c8be55268af69183933f014013b",
+    "retained.parquet": "b6038811b4d2ae4af60f337fb954670cbe44529456e248a44bc1638170a72f88",
+    "reviewed_cup_scores.parquet": "5a7e4e60cb6e474ce1c0a3b9a0849152e6c28269198604bd28e2a695146e5a26",
+    "reviewed_league_region.parquet": "06b98a3393a2f3d538e50349b9ec444555f5d367b3e1c941790d2ae3168fe636",
+    "reviewed_regulation.parquet": "02fb34b9beb959b2f2ab01b95c7255ee7ce2b391b2b867ed7d9567c533923660",
+    "roster.parquet": "74eee7036680be61c515981e960b89a33a6d05519c5b063552619a4933094e6f",
+    "scope_rules.parquet": "b4a7cd2c24bf2a85072e25b5c9efffd28aa45149f37b9e8e3dc1e91a9f13f24e",
+    "year_rules.parquet": "bb5bce3839274d987bc10b33377d89ab4d1e2024ba7e5c91bdb7adddefe0dc6d"
+  },
+  "reviewed_database": "644746756dffcfc169e4bffbc8b97152941bd14ac5e727962ef91334f0cd1e78",
+  "source_commit": "fd888021fda834a4e3d59a81cde3aee266ba4032",
+  "upstream_at_adoption": "d8a2c30731214a87af7e9bf6064e99d72ec8b79e3cf2f64733ee1b23542a2487",
+  "upstream_at_cutover": "799f43e2ce61d43a575e9f7926ce1cf346b7bb0bfc471ee4a9beddcde885d56e",
+  "views": [
+    "CREATE VIEW match_results_for_rating AS SELECT m.*, r.outcome_90, COALESCE(r.outcome_90, CASE  WHEN ((home_goals > away_goals)) THEN (0) WHEN ((home_goals = away_goals)) THEN (1) ELSE 2 END) AS rating_outcome, CASE  WHEN ((r.match_id IS NULL)) THEN ('archived_playing_score') ELSE 'reviewed_90_minutes' END AS result_basis, r.source_url AS regulation_source FROM matches AS m LEFT JOIN reviewed_regulation AS r ON ((r.match_id = m.match_id));",
+    "CREATE VIEW clubs_for_rating AS SELECT c.*, COALESCE(r.league_region, c.continent) AS strength_region FROM clubs AS c LEFT JOIN reviewed_league_region AS r ON ((c.code = r.code));",
+    "CREATE VIEW cup_matches_for_rating AS SELECT m.*, g.host_country, CASE  WHEN ((g.match_id IS NOT NULL)) THEN ((80 * (CAST((h.country = g.host_country) AS INTEGER) - CAST((a.country = g.host_country) AS INTEGER)))) WHEN ((m.neutral OR (m.kind = 'global'))) THEN (0) WHEN (m.cross_border) THEN (80) ELSE 45 END AS signed_home_advantage FROM match_results_for_rating AS m INNER JOIN clubs AS h ON ((h.club = m.home)) INNER JOIN clubs AS a ON ((a.club = m.away)) LEFT JOIN cup_grounds AS g USING (match_id);"
+  ]
+}

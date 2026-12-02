@@ -1,0 +1,41 @@
+{
+  "changed_dates": 16,
+  "changed_membership": 19,
+  "checked_clubs": 77,
+  "date_differences": 20,
+  "direct_in_table": 52,
+  "direct_solves": 143,
+  "eligible_clubs": 6921,
+  "examined_instability": 51,
+  "half_counts": [
+    6925,
+    6936
+  ],
+  "mean_dates": 2942111,
+  "membership_differences": 31,
+  "raw_count": 6928,
+  "signature": "6fca3303b321368b66e5c5e948c0812e87c2535425ea52a8aacf0be0474c5b77",
+  "through": "2026-11-30",
+  "top_twenty": [
+    "cfe9eaf14dcd3",
+    "c9cf1110a775e",
+    "cf42f83368f38",
+    "c16834f343219",
+    "c658e1a883c0a",
+    "cfe1f263a17ed",
+    "cfbef7ff9bb4c",
+    "ce4113a2054e1",
+    "cb9985dede375",
+    "c4bde476dc24b",
+    "c23ade959545b",
+    "ca7bebe4dfa7e",
+    "c6dc4f3a985c0",
+    "c7d86ed596e40",
+    "c6f2ec0d689f7",
+    "c140bdf36027c",
+    "ca4b358b5cc51",
+    "cf8de08e4f2cd",
+    "c304fbcfd38f6",
+    "c671e8305f85b"
+  ]
+}

@@ -1,0 +1,202 @@
+"""Apply the reviewed history to the updater's current, checksummed input partitions."""
+import hashlib
+import csv
+import json
+from pathlib import Path
+import os
+import tempfile
+import duckdb
+
+ROOT = Path(__file__).resolve().parent
+OVERLAY = ROOT / "overlay"
+KEYS = ("day", "home", "away", "home_goals", "away_goals", "competition_key")
+FIELDS = ("day","season","home","away","home_goals","away_goals","competition","competition_key","kind",
+          "home_tier","away_tier","neutral","cross_border","status","leg","tie_key","round_name","source",
+          "source_ref","aggregate_before_home","aggregate_after_home")
+ROSTER = ("code","name","country","country_name","country_code","continent","identity","resolution")
+
+
+def digest(path):
+    with Path(path).open("rb") as f:
+        return hashlib.file_digest(f,"sha256").hexdigest()
+
+
+def read_json(path):
+    return Path(path).read_text(encoding="utf-8")
+
+
+def write_json(path, value):
+    temp=path.with_suffix(".tmp")
+    temp.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,sort_keys=True,indent=2,default=str)+"\n",encoding="utf-8")
+    os.replace(temp,path)
+
+
+def verified_parts(bundle):
+    manifest=json.loads(read_json(bundle/"MANIFEST.json"))
+    sums=json.loads(read_json(bundle/"CHECKSUMS.json"))
+    if digest(bundle/"MANIFEST.json") != sums["MANIFEST.json"]:
+        raise ValueError("Upstream manifest checksum mismatch")
+    paths={}
+    fingerprint=hashlib.sha256()
+    for table,spec in manifest["tables"]["input"].items():
+        if table not in ("matches","clubs"):
+            continue
+        files=[]
+        for name in spec["files"]:
+            path=(bundle/name).resolve()
+            if not path.is_relative_to(bundle.resolve()/"input") or digest(path)!=sums[name]:
+                raise ValueError("Missing or changed input partition: "+name)
+            fingerprint.update((name+"\0"+sums[name]).encode())
+            files.append(str(path))
+        paths[table]=files
+    return paths, fingerprint.hexdigest(), manifest["tables"]["input"]
+
+
+def parquet_view(con, name, paths):
+    literals = ",".join("'" + str(path).replace("'", "''") + "'" for path in paths)
+    con.execute(f"CREATE TEMP VIEW {name} AS SELECT * FROM read_parquet([{literals}])")
+
+
+def source(con, parts, specs):
+    for k in ("clubs","matches"):
+        parquet_view(con,"up_"+k,parts[k])
+        n=con.execute("SELECT count(*) FROM up_"+k).fetchone()[0]
+        if n!=specs[k]["signature"]["count"]:
+            raise ValueError("Unexpected upstream row count for "+k)
+    for table,key in [("up_clubs","code"),("up_clubs","club"),("up_matches","match_id")]:
+        if con.execute(f"SELECT count(*)<>count(DISTINCT {key}) FROM {table}").fetchone()[0]:
+            raise ValueError("Non-unique key in "+table)
+    con.execute("""CREATE TEMP TABLE raw AS
+       SELECT m.* REPLACE(h.code AS home,a.code AS away) FROM up_matches m
+       JOIN up_clubs h ON m.home=h.club JOIN up_clubs a ON m.away=a.club""")
+    if con.execute("SELECT count(*) FROM raw").fetchone()[0]!=specs["matches"]["signature"]["count"]:
+        raise ValueError("A source club ID is unresolved")
+
+
+def overlay_objects(con, overlay):
+    metadata=json.loads(read_json(overlay/"manifest.json"))
+    for name,checksum in metadata["files"].items():
+        file=overlay/name
+        if digest(file)!=checksum:
+            raise ValueError("Reviewed overlay checksum mismatch: "+name)
+        if file.suffix==".parquet":
+            parquet_view(con,"ov_"+file.stem,[file])
+    return metadata
+
+
+def resolve_changes(con):
+    fields=", ".join(
+        f"CASE WHEN p.f_{f} AND r.{f} IS NOT DISTINCT FROM p.b_{f} THEN p.a_{f} ELSE r.{f} END AS {f}"
+        for f in FIELDS)
+    conflicts=" OR ".join(f"(p.f_{f} AND r.{f} IS DISTINCT FROM p.a_{f} AND r.{f} IS DISTINCT FROM p.b_{f})" for f in FIELDS)
+    con.execute(f"""CREATE TEMP TABLE patched AS SELECT r.match_id,{fields},({conflicts}) IS TRUE AS disputed
+         FROM raw r LEFT JOIN ov_edits p USING(match_id)""")
+    # Previously reviewed IDs have exact per-match participant corrections. Rules apply to fresh IDs only.
+    con.execute("""CREATE TEMP TABLE seen AS SELECT p.* FROM patched p JOIN ov_retained k USING(match_id)
+                   WHERE NOT p.disputed""")
+    con.execute("""CREATE TEMP TABLE additions AS SELECT * FROM ov_extra""")
+    con.execute("""CREATE TEMP TABLE pending AS SELECT p.* FROM patched p ANTI JOIN ov_retained k USING(match_id)
+                   ANTI JOIN ov_excluded x ON x.match_id=p.match_id AND x.guard_hash=hash(p.day,p.home,p.away,p.home_goals,p.away_goals,p.competition_key,p.kind,p.status)
+                   WHERE NOT p.disputed""")
+    con.execute("""CREATE TEMP TABLE sides AS
+       WITH distinct_sides AS (
+         SELECT DISTINCT home AS code,competition_key,year(day) AS y FROM pending
+         UNION SELECT DISTINCT away,competition_key,year(day) FROM pending)
+       SELECT s.*,COALESCE(y.dest,scope.dest,recent.dest,g.dest,
+                 CASE WHEN amb.code IS NULL THEN s.code END) AS resolved
+       FROM distinct_sides s
+       LEFT JOIN ov_year_rules y ON y.code=s.code AND y.competition_key=s.competition_key AND y.y=s.y
+       LEFT JOIN ov_scope_rules scope ON scope.code=s.code AND scope.competition_key=s.competition_key
+       LEFT JOIN ov_recent_rules recent ON recent.code=s.code AND recent.competition_key=s.competition_key AND s.y>=recent.y
+       LEFT JOIN ov_global_rules g ON g.code=s.code
+       LEFT JOIN ov_ambiguous amb ON amb.code=s.code""")
+    con.execute("""CREATE TEMP TABLE incoming AS SELECT p.* REPLACE(h.resolved AS home,a.resolved AS away)
+        FROM pending p JOIN sides h ON h.code=p.home AND h.competition_key IS NOT DISTINCT FROM p.competition_key AND h.y=year(p.day)
+        JOIN sides a ON a.code=p.away AND a.competition_key IS NOT DISTINCT FROM p.competition_key AND a.y=year(p.day)""")
+    # A new ID for a manual historical addition should not count the same fixture twice.
+    con.execute("""CREATE TEMP TABLE candidate_clashes AS
+       SELECT i.match_id, min(e.match_id) AS archived_id, count(*) n,
+              bool_and(i.home_goals=e.home_goals AND i.away_goals=e.away_goals) AS same_score
+       FROM incoming i JOIN (SELECT * EXCLUDE(disputed) FROM seen UNION ALL SELECT * FROM additions) e
+       ON i.match_id<>e.match_id AND i.day=e.day AND i.home=e.home AND i.away=e.away AND i.kind=e.kind
+       GROUP BY i.match_id""")
+    con.execute("""CREATE TEMP TABLE new_collisions AS
+       SELECT i.match_id FROM incoming i JOIN
+         (SELECT day,home,away,kind FROM incoming WHERE home IS NOT NULL AND away IS NOT NULL
+          GROUP BY ALL HAVING count(*)>1) d USING(day,home,away,kind)""")
+    con.execute("""CREATE TEMP TABLE holds AS
+       SELECT match_id,'reviewed field changed by upstream' AS reason FROM patched WHERE disputed
+       UNION ALL SELECT match_id,'unresolved club identity' FROM incoming WHERE home IS NULL OR away IS NULL OR home=away
+       UNION ALL SELECT match_id,CASE WHEN n=1 AND same_score THEN 'different ID for a retained fixture' ELSE 'conflicting fixture on the same day' END FROM candidate_clashes
+       UNION ALL SELECT match_id,'overlapping new source fixtures' FROM new_collisions""")
+    con.execute("""INSERT INTO holds SELECT i.match_id,'regulation outcome unavailable' FROM incoming i
+        WHERE (i.status LIKE 'P%' OR i.status LIKE 'E%' OR i.status LIKE 'AET%')
+        AND NOT EXISTS (SELECT 1 FROM ov_reviewed_regulation r WHERE r.match_id=i.match_id)""")
+    con.execute("""INSERT INTO holds SELECT s.match_id,'changed knockout without verified regulation'
+         FROM seen s WHERE (upper(s.status) LIKE 'P%' OR upper(s.status) LIKE 'E%' OR upper(s.status) LIKE 'AET%')
+         AND NOT EXISTS (SELECT 1 FROM ov_archived_knockouts k WHERE k.match_id=s.match_id
+            AND k.guard_hash=hash(s.day,s.home,s.away,s.home_goals,s.away_goals,s.status))""")
+    cols=", ".join(FIELDS)
+    # If upstream acquires a curated fixture under its original ID, the reviewed row supplies the
+    # recorded regulation result and host. An incompatible fixture with that ID is held.
+    con.execute("""INSERT INTO holds SELECT i.match_id,'source conflicts with curated fixture' FROM incoming i
+       JOIN additions e USING(match_id) WHERE i.day IS DISTINCT FROM e.day OR i.home IS DISTINCT FROM e.home OR
+        i.away IS DISTINCT FROM e.away OR i.home_goals IS DISTINCT FROM e.home_goals OR i.away_goals IS DISTINCT FROM e.away_goals""")
+    con.execute(f"""CREATE TEMP TABLE accepted AS SELECT match_id,{cols} FROM seen ANTI JOIN holds USING(match_id)
+        UNION ALL SELECT e.match_id,{','.join('e.'+f for f in FIELDS)} FROM additions e
+            ANTI JOIN holds h ON h.match_id=e.match_id AND h.reason='source conflicts with curated fixture'
+        UNION ALL SELECT i.match_id,{','.join('i.'+f for f in FIELDS)} FROM incoming i
+            ANTI JOIN holds h USING(match_id) ANTI JOIN additions e USING(match_id)""")
+
+
+def build(bundle, destination, overlay=OVERLAY):
+    parts, fingerprint, specs=verified_parts(bundle)
+    destination=Path(destination)
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent,prefix=".input-") as tmp:
+        p=Path(tmp)/"club-matches-cups.duckdb"
+        with duckdb.connect(str(p)) as c:
+            c.execute("SET threads=2");meta=overlay_objects(c,overlay);source(c,parts,specs)
+            resolve_changes(c)
+            # Keep known research IDs stable. New source clubs are sorted by code at every rebuild.
+            roster=", ".join(ROSTER)
+            attributes=", ".join(f"CASE WHEN u.{k} IS NOT NULL AND u.{k} IS DISTINCT FROM r.old_{k} AND r.{k} IS NOT DISTINCT FROM r.old_{k} THEN u.{k} ELSE r.{k} END AS {k}" for k in ROSTER[1:])
+            c.execute(f"""CREATE TABLE clubs AS WITH all_rows AS (
+                 SELECT r.club AS original,r.code,{attributes} FROM ov_roster r LEFT JOIN up_clubs u USING(code)
+                 UNION ALL SELECT NULL,{roster} FROM up_clubs u ANTI JOIN ov_roster o USING(code))
+                 SELECT (row_number() OVER(ORDER BY original NULLS LAST,code)-1)::INTEGER AS club,{roster} FROM all_rows""")
+            c.execute("""CREATE TABLE matches AS SELECT m.* REPLACE(h.club AS home,a.club AS away)
+                       FROM accepted m JOIN clubs h ON h.code=m.home JOIN clubs a ON a.code=m.away
+                       ORDER BY m.day,m.match_id""")
+            if c.execute("SELECT count(*)<>count(DISTINCT match_id) OR count(*)<>(SELECT count(*) FROM accepted) FROM matches").fetchone()[0]:
+                raise ValueError("Match identity or participant resolution failed")
+            if c.execute("SELECT count(*) FROM matches WHERE home=away OR day IS NULL OR home_goals IS NULL OR away_goals IS NULL OR home_goals<0 OR away_goals<0").fetchone()[0]:
+                raise ValueError("Invalid retained result")
+            for name in ("reviewed_regulation","reviewed_cup_scores","cup_grounds"):
+                # Sidecars are valid only for their reviewed fixture, including side orientation and score.
+                c.execute(f"""CREATE TABLE {name} AS SELECT t.* FROM ov_{name} t
+                    JOIN ov_guard g USING(match_id) JOIN accepted a USING(match_id)
+                    WHERE g.day=a.day AND g.home=a.home AND g.away=a.away
+                    AND g.home_goals=a.home_goals AND g.away_goals=a.away_goals AND g.status=a.status""")
+            c.execute("CREATE TABLE reviewed_league_region AS FROM ov_reviewed_league_region")
+            # The three announced December matches are in Qatar, including conditional later pairings.
+            with (ROOT/"evidence/december-original.csv").open(newline="",encoding="utf-8") as f:
+                fixture_rows=list(csv.DictReader(f))
+            c.executemany("""INSERT INTO cup_grounds SELECT m.match_id,'qatar',?
+                FROM accepted m WHERE m.day=? AND ((m.home=? AND m.away=?) OR (m.home=? AND m.away=?))
+                AND (lower(m.competition) LIKE '%intercontinental%' OR m.competition=?)
+                AND NOT EXISTS (SELECT 1 FROM cup_grounds g WHERE g.match_id=m.match_id)""",
+                [('https://legal.fifa.com/tournament-organisation/news/match-schedule-announced-ntercontinental-cup-qatar-2026',
+                 f['day'],f['first_id'],f['second_id'],f['second_id'],f['first_id'],f['competition']) for f in fixture_rows])
+            for view in meta["views"]:c.execute(view)
+            if c.execute("SELECT count(*) FROM cup_matches_for_rating").fetchone()[0]!=c.execute("SELECT count(*) FROM matches").fetchone()[0]:
+                raise ValueError("Reviewed views did not preserve one result per match")
+            summary=dict(upstream=fingerprint,overlay=digest(overlay/"manifest.json"),upstream_matches=specs["matches"]["signature"]["count"],
+                         matches=c.execute("SELECT count(*) FROM matches").fetchone()[0],through=str(c.execute("SELECT max(day) FROM matches").fetchone()[0]),
+                         post_cutoff=c.execute("SELECT count(*) FROM matches WHERE day>?",[meta["cutoff"]]).fetchone()[0],
+                         active_historical_exclusions=c.execute("SELECT count(*) FROM raw p JOIN ov_excluded x USING(match_id) WHERE x.guard_hash=hash(p.day,p.home,p.away,p.home_goals,p.away_goals,p.competition_key,p.kind,p.status)").fetchone()[0],
+                         withdrawn_reviewed_rows=c.execute("SELECT count(*) FROM ov_retained ANTI JOIN raw USING(match_id)").fetchone()[0],
+                         holds=[dict(match_id=k,reason=v) for k,v in c.execute("SELECT DISTINCT * FROM holds ORDER BY 1,2").fetchall()])
+            c.execute("CHECKPOINT")
+        os.replace(p,destination)
+    return summary

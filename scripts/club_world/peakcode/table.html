@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Historical club peaks · NFElo</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbf8f7;--paper:#fffdfc;--ink:#26202a;--muted:#665967;--line:#d9cdd4;--accent:#79294f;--tint:#f5e7ed;--face:Georgia,'Times New Roman',serif;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--bg)}
+@media(prefers-color-scheme:dark){:root{--bg:#19151a;--paper:#211c22;--ink:#f7eef3;--muted:#c0aebc;--line:#50414d;--accent:#f1a9c6;--tint:#372631}}
+*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:30px clamp(16px,4vw,46px) 44px}header{border-bottom:1px solid var(--line);padding-bottom:22px}.brand{color:var(--accent);font-weight:750;letter-spacing:.08em}.stamp{color:var(--muted);font-size:.88rem;margin-left:1rem}h1{font:500 clamp(2.15rem,7vw,4rem)/1.05 var(--face);letter-spacing:-.045em;margin:.32em 0 .2em}p{margin:0;line-height:1.5;max-width:73ch}.controls{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 12px}label{font-size:.82rem;font-weight:650;display:grid;gap:5px}label.search{flex:1;min-width:175px}input,select,button{color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--paper);min-height:40px;padding:7px 12px}select{max-width:100%}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.summary,.foot{color:var(--muted);font-size:.85rem}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:11px 8px;text-align:left;border-bottom:1px solid var(--line)}th{font-size:.77rem;color:var(--muted);background:var(--tint)}td{font-size:.93rem}.n,.value,.interval{text-align:right;font-variant-numeric:tabular-nums}.n{width:9%;color:var(--muted)}td.value{font-weight:700;color:var(--accent)}.mini{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}.rowdate{display:none}nav{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:12px 0}nav span{font-size:.85rem;color:var(--muted)}details.method{margin-top:22px;border-block:1px solid var(--line);padding:13px 0}summary{cursor:pointer;color:var(--accent);font-weight:650}.method p{font-size:.91rem;margin-top:10px}.detail{font-size:.82rem;color:var(--muted);margin-top:4px}details.club summary{color:var(--ink);font-weight:600}.empty{color:var(--muted);padding:25px 8px}caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+@media(max-width:620px){main{padding:20px 12px 30px}.stamp{font-size:.77rem;margin-left:8px}.standate{display:none}.rowdate{display:block}th,td{padding:9px 4px}.value,.interval{white-space:nowrap}.interval{font-size:.76rem}.n{width:auto}.controls{margin-top:15px}label.search{min-width:140px}select{width:min(42vw,190px)}}
+@media(max-width:375px){th.interval,td.interval{display:none}}
+</style></head>
+<body><main><header><span class="brand">NFElo</span><span class="stamp">Results through @@THROUGH@@</span>
+<h1>Historical club peaks</h1><p>Each club’s highest estimated strength relative to the ten strongest active clubs of its day. Their average is 2,000 points.</p></header>
+<section aria-label="Club ranking"><div class="controls"><label class="search">Find a club<input id="query" type="search" placeholder="Club or association" autocomplete="off"></label><label>Association<select id="country"><option value="">All associations</option></select></label></div>
+<div id="found" class="summary" aria-live="polite">@@COUNT@@ clubs</div>
+<table><caption>Historical peak ratings for eligible clubs, highest first</caption><thead><tr><th scope="col" class="n">Rank</th><th scope="col">Club</th><th scope="col" class="standate">Peak date</th><th scope="col" class="value">Rating</th><th scope="col" class="interval">95% interval</th></tr></thead><tbody id="body"></tbody></table>
+<p id="empty" class="empty" hidden>No clubs match these filters.</p><nav aria-label="Ranking pages"><button id="prev" type="button">Previous</button><span id="page"></span><button id="next" type="button">Next</button></nav></section>
+<details class="method"><summary>How to read the rankings</summary><p>The score comes from a reconstruction using all retained results through @@THROUGH@@. It measures how far a club stood above or below its contemporaries. A win over a club from a different era cannot be inferred from these scores.</p>
+<p>A peak must fall on a playing date, after at least 50 recorded games including that day, with uncertainty of at most 145 points. The benchmark uses the ten highest estimated means among clubs seen in the previous 550 days. The model interpolates between recorded appearances.</p>
+<p>The top 20 and cases that changed between numerical estimates received direct uncertainty calculations. Other rows use 128 joint model draws. The approximate 95% interval describes the score at the displayed date, assuming the fitted model and its selected reference clubs. Peak selection and rank uncertainty can be larger. Sparse coverage, particularly in early seasons and across continents, also affects comparisons.</p>
+<p>Open a club’s name for its match, the ten benchmark clubs and the uncertainty calculation. When a club played twice on the same date, the match with the first archive identifier is shown.</p></details>
+<noscript><p>This offline table needs JavaScript for filtering and paging. The companion CSV contains every club.</p></noscript></main>
+<script id="rows" type="application/json">@@DATA@@</script>
+<script>
+"use strict";
+const rows=JSON.parse(document.getElementById("rows").textContent), perPage=40;
+const get=id=>document.getElementById(id), normalize=s=>s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const formatDay=s=>s.split("-").reverse().join("/"), number=v=>v.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});
+const idx=rows.map(r=>normalize(r[1]+" "+r[2])); let result=rows,page=0;
+for(const c of [...new Set(rows.map(r=>r[2]))].sort((a,b)=>a.localeCompare(b)))get("country").add(new Option(c,c));
+function element(tag,text,cls){const node=document.createElement(tag);if(text!==null)node.textContent=text;if(cls)node.className=cls;return node}
+function draw(){
+ const total=result.length, pages=Math.ceil(total/perPage);
+ const frag=document.createDocumentFragment();
+ for(const r of result.slice(page*perPage,(page+1)*perPage)){
+  const tr=element("tr",null);tr.append(element("td",String(r[0]),"n"));
+  const club=element("td",null),detail=element("details",null,"club");detail.append(element("summary",r[1]));
+  detail.append(element("div",r[7].toLocaleString("en-US")+" matches through this date · "+(r[8]==="direct"?"Direct uncertainty calculation":"Uncertainty from 128 draws")+".","detail"));
+  detail.append(element("div",r[12]+" · "+r[1]+" "+r[10]+"–"+r[11]+" "+r[9]+".","detail"));
+  detail.append(element("div","Benchmark associations · "+r[13]+".","detail"),element("div","Benchmark clubs · "+r[14].split(" | ").join(", ")+".","detail"));
+  club.append(detail,element("span",r[2],"mini"),element("span",formatDay(r[3]),"mini rowdate"));
+  tr.append(club,element("td",formatDay(r[3]),"standate"),element("td",number(r[4]),"value"),element("td",number(r[5])+"–"+number(r[6]),"interval"));frag.append(tr);
+ }
+ get("body").replaceChildren(frag);get("empty").hidden=total!==0;
+ get("found").textContent=total?(page*perPage+1).toLocaleString("en-US")+"–"+Math.min((page+1)*perPage,total).toLocaleString("en-US")+" of "+total.toLocaleString("en-US")+" clubs":"0 clubs";
+ get("page").textContent=pages?"Page "+(page+1)+" of "+pages:"";
+ get("prev").disabled=page===0;get("next").disabled=page+1>=pages;
+}
+function filter(){const term=normalize(get("query").value.trim()),c=get("country").value;result=rows.filter((r,i)=>(!c||r[2]===c)&&idx[i].includes(term));page=0;draw()}
+get("query").addEventListener("input",filter);get("country").addEventListener("change",filter);
+get("prev").addEventListener("click",()=>{if(page>0){page--;draw()}});get("next").addEventListener("click",()=>{if((page+1)*perPage<result.length){page++;draw()}});draw();
+</script></body></html>

@@ -1,0 +1,25 @@
+{
+  "base_rating": 1500.0,
+  "home_advantage_domestic": 45.0,
+  "home_advantage_cross_border": 80.0,
+  "draw_peak": 0.285,
+  "tier_gap": 80.0,
+  "club_prior_sd": 185.0,
+  "country_prior_sd": 105.0,
+  "confederation_prior_sd": 95.0,
+  "competition_weights": {
+    "league": 1.0,
+    "state": 0.82,
+    "domestic_cup": 1.0,
+    "playoff": 1.08,
+    "continental": 1.12,
+    "intercontinental": 1.18,
+    "global": 1.22,
+    "super_cup": 0.72
+  },
+  "evidence_half_lives": {
+    "domestic": 365,
+    "cross_country": 730,
+    "cross_confederation": 2920
+  }
+}

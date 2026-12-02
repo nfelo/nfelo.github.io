@@ -1,0 +1,14 @@
+{
+  "files": {
+    "NFElo_Historical_Club_Peaks.html": "d5b7283edd43902b67d94e7a208f7e7bb30289b23c0805d1f9c9cc57b1338e64",
+    "calibration-history.json": "15079b9a96e5c071d8f5bd84e30ac79ee93f3d6cd98d5bc432b209ad0569fa90",
+    "historical-peaks.csv": "8ff83c9c8f13ea38cfd9b7530355c54b1923b19326177e41a67bf16d07c2e7ca",
+    "peak-records.json": "a5584a1dc108797cc9cf202f587503f4d4c03ba61e904795c8644e7f69da6a36",
+    "peak-summary.json": "b4f108016fb69397e431a817e6a12e9b4c0de9e8e5068e65c7ddcd79102a86fe",
+    "state.npz": "cd89a24e9043988d5c696c9d75d3ad8bb5ead1c0222720cc6f956b9a69ae397d"
+  },
+  "model": "2c4c35f27a00b598967e4d3c58f009957340b7d0b230805e4db3be592bc696db",
+  "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
+  "through": "2026-11-30",
+  "upstream": "6996fbbf38cb7a3cfb86bc62676218889519da0b7a6d02159bbe784a5eec2c6e"
+}
