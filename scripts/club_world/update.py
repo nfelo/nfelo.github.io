@@ -2,6 +2,7 @@
 """Refresh the installed NFElo club site from its own exported match feed."""
 import argparse
 import contextlib
+import csv
 import fcntl
 import hashlib
 import json
@@ -90,6 +91,23 @@ def package_fit(fit, dest, through):
     record=read(staged);write_json(staged,dict(peaks=record['peaks'],rules=RULES))
 
 
+def render_cached_peaks(world, snapshot):
+    from export import render
+    from ledger_sync import write_json
+
+    numeric = ('rank', 'matches_at_peak', 'goals_for', 'goals_against',
+               'international_matches_730d', 'international_opponents_730d')
+    with (world/'historical-peaks.csv').open(encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        for field in numeric:
+            row[field] = int(row[field])
+    render(read(world/'peak-summary.json'), rows, world)
+    name = 'NFElo_Historical_Club_Peaks.html'
+    snapshot['files'][name] = sha(world/name)
+    write_json(world/'generation.json', snapshot)
+
+
 def generation(dest, sync, history, missing):
     from ledger_sync import write_json
     write_json(dest/'calibration-history.json',history)
@@ -153,7 +171,10 @@ def run(repo, out, work, previous, workers):
         world=stage/'world';world.mkdir()
         if matched:
             gen=read(matched/'generation.json')
-            for n in [*gen['files'],'calibration-holds.json','generation.json']:shutil.copy2(matched/n,world/n)
+            for n in [*gen['files'],'calibration-holds.json']:
+                if n!='NFElo_Historical_Club_Peaks.html':
+                    shutil.copy2(matched/n,world/n)
+            render_cached_peaks(world,gen)
             write_json(world/'ledger-report.json',sync)
             history=read(world/'calibration-history.json')
         else:
