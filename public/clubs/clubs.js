@@ -1034,12 +1034,12 @@
     return `<div class="record-desktop"><div class="table-shell"><table aria-label="Historical club peaks"><thead><tr><th class="numeric">Rank</th><th>Club</th><th class="numeric">Historical peak</th><th>Match on peak date</th><th class="numeric">Underlying mean</th><th class="numeric">Uncertainty</th></tr></thead><tbody>${rows.map((row, index) => {
       const metadata = clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country, continent: "" };
       const opponent = clubFor(row.opponent) || { code: row.opponent, name: row.opponent_name };
-      return `<tr><td class="rank-cell numeric">${index + 1}</td><td>${clubIdentity(metadata)}</td><td class="numeric"><span class="rating-main">${rating(row.rating)}</span><span class="rating-sub">${number(row.matches_at_peak)} results · ${number(row.international_matches_730d)} international in the preceding 730 days</span></td><td>${validDate(row.date)}<span class="rating-sub">${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)} · ${escapeHTML(row.competition)}</span></td><td class="numeric">${rating(row.mean)}</td><td class="numeric">±${rating(row.se)}</td></tr>`;
+      return `<tr><td class="rank-cell numeric">${index + 1}</td><td>${clubIdentity(metadata)}</td><td class="numeric"><span class="rating-main">${rating(row.rating)}</span><span class="rating-sub">after ${number(row.matches_at_peak)} results</span></td><td>${validDate(row.date)}<span class="rating-sub">${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)} · ${escapeHTML(row.competition)}</span></td><td class="numeric">${rating(row.mean)}</td><td class="numeric">±${rating(row.se)}</td></tr>`;
     }).join("")}</tbody></table></div></div>
     <ol class="record-cards" aria-label="Historical club peaks">${rows.map((row, index) => {
       const metadata = clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country, continent: "" };
       const opponent = clubFor(row.opponent) || { code: row.opponent, name: row.opponent_name };
-      return `<li class="record-card"><header><span>No. ${index + 1}</span><strong>${rating(row.rating)}</strong></header>${clubIdentity(metadata)}<dl><div><dt>Reached</dt><dd>${validDate(row.date)}</dd></div><div><dt>International matches in the preceding 730 days</dt><dd>${number(row.international_matches_730d)}</dd></div><div><dt>Match on peak date</dt><dd>${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)}</dd></div><div><dt>Competition</dt><dd>${escapeHTML(row.competition)}</dd></div><div><dt>Mean · uncertainty</dt><dd>${rating(row.mean)} · ±${rating(row.se)}</dd></div></dl></li>`;
+      return `<li class="record-card"><header><span>No. ${index + 1}</span><strong>${rating(row.rating)}</strong></header>${clubIdentity(metadata)}<dl><div><dt>Reached</dt><dd>${validDate(row.date)}</dd></div><div><dt>Match on peak date</dt><dd>${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)}</dd></div><div><dt>Competition</dt><dd>${escapeHTML(row.competition)}</dd></div><div><dt>Mean · uncertainty</dt><dd>${rating(row.mean)} · ±${rating(row.se)}</dd></div></dl></li>`;
     }).join("")}</ol>`;
   }
 
@@ -1055,8 +1055,8 @@
     const [records] = await Promise.all([getJSON("records.json"), getClubs()]);
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Historical records", "Records", "Peaks compare a club with the ten strongest active clubs linked to it by results in the previous two years. Domestic opponents can supply the international connection. Match records and annual rankings retain their archived estimates.")}
-        <p><a href="world/NFElo_Historical_Club_Peaks.html">Search every eligible historical peak →</a></p><div class="record-tabs" role="tablist" aria-label="Record type">
+        ${pageHeading("Historical records", "Records", "")}
+        <div class="record-tabs" role="tablist" aria-label="Record type">
           <button class="button button-dark" role="tab" data-record="peaks" aria-pressed="true" aria-selected="true">Club peaks</button>
           <button class="button" role="tab" data-record="strongest" aria-pressed="false" aria-selected="false">Highest-rated matches</button>
           <button class="button" role="tab" data-record="upsets" aria-pressed="false" aria-selected="false">Largest upsets</button>
@@ -1071,7 +1071,14 @@
         : name === "aggregate" ? "aggregate_examples"
           : name === "leaders" ? "year_opening_number_ones" : name;
       const definition = records.definitions[key];
-      target.innerHTML = `${recordDefinitionHTML(definition)}<div id="record-results"></div>`;
+      const isPeaks = name === "peaks";
+      content.querySelector(".page-heading .lede").textContent = isPeaks
+        ? "A peak is a club’s highest rating relative to the top ten at the time."
+        : "Match records and year-opening rankings use archived estimates.";
+      const introduction = isPeaks
+        ? '<p><a href="world/NFElo_Historical_Club_Peaks.html">Search all club peaks →</a></p>'
+        : recordDefinitionHTML(definition);
+      target.innerHTML = `${introduction}<div id="record-results"></div>`;
       const results = document.getElementById("record-results");
       if (name === "peaks") {
         results.innerHTML = peakRecordsHTML(records.peaks.slice(0,250));
