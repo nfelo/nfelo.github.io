@@ -1,5 +1,5 @@
 {
-  "source_checked_at": "2026-12-03T22:08:35+00:00",
+  "source_checked_at": "2026-12-04T11:33:29+00:00",
   "mode": "multi-source open-results supplement",
   "base_snapshot_through": "2026-11-17",
   "supplemental_results": 0,
@@ -18,21 +18,12 @@
   "retained_stored_fixture_rows": 0,
   "integrity": "All result and fixture sources passed schema, size, date, score, alias and conflict checks",
   "base_snapshot": {
-    "source_checked_at": "2026-12-03T22:08:29+00:00",
+    "source_checked_at": "2026-12-04T11:33:27+00:00",
     "mode": "rating-change detection",
     "world_teams": 244,
-    "pages_checked": 8,
-    "pages_changed": 8,
-    "changed": [
-      "South_Africa",
-      "Faroe_Islands",
-      "China",
-      "Maldives",
-      "East_Timor",
-      "Cook_Islands",
-      "FS_Micronesia",
-      "Tonga"
-    ],
+    "pages_checked": 0,
+    "pages_changed": 0,
+    "changed": [],
     "unresolved_world_names": [],
     "base_url": "https://www.eloratings.net",
     "first_party_source": "live Eloratings TSV responses",
