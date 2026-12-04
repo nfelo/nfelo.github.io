@@ -5,7 +5,7 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-04T15:06:45+00:00",
+  "checked_at": "2026-12-04T22:38:43+00:00",
   "fixtures": [
     {
       "date": "2026-12-09",
@@ -34,6 +34,20 @@
       "country": "United States",
       "neutral": false,
       "home_sign": 1
+    },
+    {
+      "date": "2027-01-31",
+      "date_precision": "day",
+      "team1_code": "GT",
+      "team2_code": "MX",
+      "team1_name": "Guatemala",
+      "team2_name": "Mexico",
+      "tournament_code": "F",
+      "tournament_name": "Friendly",
+      "city": "",
+      "country": "United States",
+      "neutral": true,
+      "home_sign": 0
     },
     {
       "date": "2027-03-25",
