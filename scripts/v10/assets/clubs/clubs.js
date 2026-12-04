@@ -21,7 +21,6 @@
   let bootstrap = null;
   let clubCatalog = null;
   let clubMap = null;
-  let matchArchiveFiles = null;
   let fixtureRows = null;
 
   const PAGE_FAMILIES = {
@@ -171,10 +170,15 @@
     }).format(parsed);
   };
 
-  async function getJSON(path) {
+  async function getJSON(path, reload = false) {
+    if (reload) cache.delete(path);
     if (!cache.has(path)) {
-      cache.set(path, fetch(`${DATA}${path}`).then(async (response) => {
-        if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
+      const pending = fetch(`${DATA}${path}`, reload ? { cache: "reload" } : {}).then(async (response) => {
+        if (!response.ok) {
+          const error = new Error(`${path} returned HTTP ${response.status}`);
+          error.status = response.status;
+          throw error;
+        }
         if (!path.endsWith(".gz")) return response.json();
         const bytes = new Uint8Array(await response.arrayBuffer());
         if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) {
@@ -187,9 +191,10 @@
           .pipeThrough(new DecompressionStream("gzip"));
         return new Response(stream).json();
       }).catch((error) => {
-        cache.delete(path);
+        if (cache.get(path) === pending) cache.delete(path);
         throw error;
-      }));
+      });
+      cache.set(path, pending);
     }
     return cache.get(path);
   }
@@ -202,12 +207,59 @@
     return clubCatalog;
   }
 
-  async function getMatchYear(year) {
-    if (!matchArchiveFiles) {
-      const index = await getJSON("matches/index.json");
-      matchArchiveFiles = new Map(index.years.map((row) => [String(row.year), row.file]));
+  async function getMatchYear(year, club = null, reload = false) {
+    const root = `matches/web/${year}/`;
+    const home = MATCH_FIELDS.indexOf("home");
+    const away = MATCH_FIELDS.indexOf("away");
+    let index;
+    try {
+      index = await getJSON(root + "index.json", reload);
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      // Older exports only have the canonical yearly archive.
+      const archive = await getJSON("matches/index.json", reload);
+      const entry = archive.years.find((item) => String(item.year) === String(year));
+      if (!entry) throw error;
+      const data = await getJSON("matches/" + entry.file, reload);
+      return club ? { matches: data.matches.filter((r) => r[home] === club || r[away] === club) } : data;
     }
-    return getJSON(`matches/${matchArchiveFiles.get(String(year)) || `${year}.json.gz`}`);
+    const files = club ? (index.clubs[club] || []).map((part) => index.parts[part]) : index.parts;
+    const packets = await Promise.all(files.map((file) => getJSON(root + file, reload)));
+    const found = [];
+    for (const packet of packets) {
+      const strings = Object.entries(packet.strings);
+      packet.matches.forEach((encoded, i) => {
+        const row = encoded.slice();
+        for (const [column, values] of strings) row[column] = values[row[column]];
+        if (!club || row[home] === club || row[away] === club) found.push([packet.order[i], row]);
+      });
+    }
+    found.sort((a, b) => a[0] - b[0]);
+    return { matches: found.map((entry) => entry[1]) };
+  }
+
+  function bindMatchYear(select, target, render, club = null) {
+    let request = 0;
+    const load = async (reload = false) => {
+      const selected = select.value;
+      const current = ++request;
+      if (!selected) {
+        target.innerHTML = '<div class="empty"><p>No match years are available.</p></div>';
+        return;
+      }
+      target.innerHTML = `<div class="loading-shell compact-loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading ${escapeHTML(selected)}…</p></div>`;
+      try {
+        const data = await getMatchYear(selected, club, reload);
+        if (current === request && target.isConnected) render(data.matches, selected);
+      } catch (error) {
+        if (current !== request || !target.isConnected) return;
+        console.error(error);
+        target.innerHTML = `<div class="empty" role="alert"><p>Matches for ${escapeHTML(selected)} could not be loaded.</p><button class="button button-quiet" type="button">Retry match history</button></div>`;
+        target.querySelector("button").addEventListener("click", () => load(true));
+      }
+    };
+    select.addEventListener("change", () => load());
+    return load();
   }
 
   async function getFixtures() {
@@ -770,7 +822,6 @@
     setTitle("Matches");
     loading("Loading the match archive…");
     const [index] = await Promise.all([getJSON("matches/index.json"), getClubs()]);
-    matchArchiveFiles = new Map(index.years.map((row) => [String(row.year), row.file]));
     const latest = index.years.at(-1)?.year;
     content.innerHTML = `
       <div class="page">
@@ -788,20 +839,20 @@
     const kind = document.getElementById("match-kind");
     const target = document.getElementById("match-table");
     let rows = [];
+    let loadedYear;
     const draw = () => {
+      if (loadedYear !== year.value) return;
       const query = search.value.trim().toLocaleLowerCase();
       const filtered = rows.filter((match) => (!kind.value || match.kind === kind.value) && (!query || `${clubFor(match.home)?.name} ${clubFor(match.away)?.name} ${clubFor(match.home)?.country_name} ${clubFor(match.away)?.country_name} ${match.competition}`.toLocaleLowerCase().includes(query)));
       renderPagedMatches(target, filtered, 100);
     };
-    const load = async () => {
-      target.innerHTML = `<div class="loading-shell compact-loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading ${escapeHTML(year.value)}…</p></div>`;
-      rows = (await getMatchYear(year.value)).matches.map(matchObject).reverse();
-      draw();
-    };
-    year.addEventListener("change", load);
     search.addEventListener("input", draw);
     kind.addEventListener("change", draw);
-    await load();
+    await bindMatchYear(year, target, (matches, selected) => {
+      loadedYear = selected;
+      rows = matches.map(matchObject).reverse();
+      draw();
+    });
   }
 
   function v8EventSearchText(row) {
@@ -1224,18 +1275,9 @@
       </div>`;
     const year = document.getElementById("club-match-year");
     const target = document.getElementById("club-matches");
-    const load = async () => {
-      if (!year?.value) {
-        target.innerHTML = `<div class="empty"><p>No match years are available.</p></div>`;
-        return;
-      }
-      target.innerHTML = `<div class="loading-shell compact-loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading ${escapeHTML(year.value)}…</p></div>`;
-      const rows = (await getMatchYear(year.value)).matches.map(matchObject)
-        .filter((match) => match.home === code || match.away === code).reverse();
-      renderPagedMatches(target, rows, 100);
-    };
-    year?.addEventListener("change", load);
-    await load();
+    bindMatchYear(year, target, (matches) => {
+      renderPagedMatches(target, matches.map(matchObject).reverse(), 100);
+    }, code);
   }
 
   async function methodologyPage(query = new URLSearchParams()) {
@@ -1445,7 +1487,6 @@
       bootstrap = null;
       clubCatalog = null;
       clubMap = null;
-      matchArchiveFiles = null;
       fixtureRows = null;
       window.__nfeloBoot.failed = false;
     }
