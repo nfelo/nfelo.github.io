@@ -3,12 +3,12 @@
   "source_url": "https://github.com/BrazilianFootball/Data",
   "licence": "MIT",
   "attribution": "Igor Patricio Michels and contributors; source match reports: CBF",
-  "refreshed_at": "2026-11-29T22:15:15+00:00",
+  "refreshed_at": "2026-12-06T03:59:16+00:00",
   "first": "2013-04-03",
   "last": "2025-12-21",
   "matches": 18929,
   "snapshot_bytes": 206374,
-  "snapshot_sha256": "63d1552baf636676c7fae4a26556d539af816c43e4072ae215e507ab8492fdcf",
+  "snapshot_sha256": "7f3a0118ccb319bea22fdf07acde585937efef3c49e9d1dd44013613c15736e2",
   "upstream_set_sha256": "1e79d8d384b3f64e5b2f59d7635d4755b909508b1a041732fc62f5a078a83a78",
   "upstream_files": [
     {
