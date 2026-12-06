@@ -3,13 +3,13 @@
   "source_url": "https://github.com/FerrerasRP/FootballData",
   "licence": "CC0 1.0",
   "attribution": "FerrerasRP/FootballData contributors",
-  "refreshed_at": "2026-12-06T15:52:52+00:00",
+  "refreshed_at": "2026-12-06T22:27:51+00:00",
   "first": "2018-12-22",
   "last": "2026-03-15",
   "matches": 7347,
   "competitions": 14,
   "snapshot_bytes": 93879,
-  "snapshot_sha256": "c16405b14ae7e88a090542dce44e740a93a6eca5569af51b14e650c29bd345a9",
+  "snapshot_sha256": "180cfabe70b9c2a8517ba3adc36190ee23de5dd44a5597651f013045bab1533a",
   "upstream_set_sha256": "0e67b87c7e5245d04d48f152c468c6dd5e7a8d47cebc5ea740de367120e7aef4",
   "upstream_files": [
     {
