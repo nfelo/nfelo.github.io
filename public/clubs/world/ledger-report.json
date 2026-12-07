@@ -278,6 +278,10 @@
       "reason": "unresolved club identity"
     },
     {
+      "match_id": "live_dd65ec1a47e338d9cee23e938cd",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_df063562ed22c982c6c97609cfd",
       "reason": "regulation outcome unavailable"
     },
@@ -326,11 +330,11 @@
       "reason": "regulation outcome unavailable"
     }
   ],
-  "matches": 1689807,
+  "matches": 1689889,
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "post_cutoff": 4898,
-  "through": "2026-12-06",
-  "upstream": "021d7a2c0fe43af686e136fb19ab2e657cb9220afd9a84418b06bdf54f1bccc9",
-  "upstream_matches": 1695851,
+  "post_cutoff": 4980,
+  "through": "2026-12-07",
+  "upstream": "7f88ff74a4a01b09b9f6f1cea15ef664c8205059c0ccab4f2061c197c9923b8f",
+  "upstream_matches": 1695934,
   "withdrawn_reviewed_rows": 0
 }
