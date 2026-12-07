@@ -7,6 +7,24 @@ from free_sources import FOTMOB,ESPN,fotmob,load_route
 from club_identity import Resolver
 from source_registry import from_catalogue
 
+def discovered_routes(connection, fetcher, clock, days, health):
+    saved = connection.execute("SELECT payload,checked_at FROM source_catalogue WHERE id='fotmob'").fetchone()
+    if saved and (clock - datetime.fromisoformat(saved[1])).days < days:
+        return from_catalogue(json.loads(saved[0]))
+    try:
+        catalogue = fetcher.get(FOTMOB + '/allLeagues')
+        routes = from_catalogue(catalogue)
+        if not routes:
+            raise ValueError('League catalogue contained no supported competitions')
+    except Exception as error:
+        health.append(dict(source='fotmob-catalogue', status='stale' if saved else 'unavailable', error=str(error)))
+        return from_catalogue(json.loads(saved[0])) if saved else []
+    connection.execute('INSERT OR REPLACE INTO source_catalogue VALUES(?,?,?)',
+                       ('fotmob', json.dumps(catalogue), clock.isoformat()))
+    connection.commit()
+    return routes
+
+
 def collect(root,config,as_of,fetcher=None,bootstrap=True):
  c=live.state_db(root);f=fetcher or live.Fetcher(root,c,config.get('http_timeout',20));health=[];batches=[]
  c.executescript('CREATE TABLE IF NOT EXISTS source_fetch_reports(source TEXT PRIMARY KEY,payload TEXT); CREATE TABLE IF NOT EXISTS raw_routes(source TEXT PRIMARY KEY,payload TEXT,checked_at TEXT); CREATE TABLE IF NOT EXISTS source_catalogue(id TEXT PRIMARY KEY,payload TEXT,checked_at TEXT);')
@@ -14,14 +32,8 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
  # Discovery runs weekly. Existing reviewed competition scope is preserved;
  # new unsupported types stay outside the enabled set.
  if config.get('discover',True):
-  saved=c.execute("SELECT payload,checked_at FROM source_catalogue WHERE id='fotmob'").fetchone()
-  try:
-   if not saved or (clock-datetime.fromisoformat(saved[1])).days>=config.get('discovery_days',7):
-    catalogue=f.get(FOTMOB+'/allLeagues');c.execute('INSERT OR REPLACE INTO source_catalogue VALUES(?,?,?)',('fotmob',json.dumps(catalogue),clock.isoformat()));c.commit()
-   else:catalogue=json.loads(saved[0])
-   known={x['id'] for x in sources}
-   sources += [x for x in from_catalogue(catalogue) if x['id'] not in known]
-  except Exception as e:health.append(dict(source='fotmob-catalogue',status='stale' if saved else 'unavailable',error=str(e)))
+  known={x['id'] for x in sources}
+  sources += [x for x in discovered_routes(c,f,clock,config.get('discovery_days',7),health) if x['id'] not in known]
  due=[]
  parser_sha=live.file_sha(live.HERE/'free_sources.py')+live.file_sha(live.HERE/'wider_sources.py')
  for s in sources:

@@ -10,6 +10,7 @@ import shutil
 import numpy as np
 from region_fit import INDEX, REGIONS, change, probabilities, quadrature
 from world_model import DRIFT, day_number
+from profile_data import publish_club_profiles, publish_reviewed_histories
 
 HERE=Path(__file__).resolve().parent
 
@@ -42,7 +43,7 @@ def fixture_forecasts(site, state, clubs, offsets, cov):
         if path.parent!=root or not path.is_file():raise ValueError('Invalid fixture partition')
         partitions[path]=read(path)
     from december import reviewed_fixtures
-    supplemental=reviewed_fixtures(partitions,root,state,clubs)
+    reviewed_fixtures(partitions,root,state,clubs)
     for path,part in partitions.items():
         games=part['fixtures']; eligible=[]
         games.sort(key=lambda r:(r['date'],str(r['id'])))
@@ -77,7 +78,7 @@ def fixture_forecasts(site, state, clubs, offsets, cov):
                      for p,v in sorted(partitions.items()) if v['fixtures']]
     index.update(count=len(result),frozen_after=state.through)
     write(root/'index.json',index)
-    return result,partitions,supplemental
+    return result,partitions
 
 
 def patch_js(path):
@@ -171,10 +172,8 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None):
             new_catalog.append(dict(by_code[code],active=False,provisional=True,rank=None,mean=None,rating=None,se=None))
     packet=matchup_packet(state,table,offsets,cov)
     write(data/'world-forecasts.json',packet)
-    forecast,parts,supplemental=fixture_forecasts(site,state,clubs,offsets,cov)
+    forecast,parts=fixture_forecasts(site,state,clubs,offsets,cov)
     for path,rows in parts.items():write(path,rows)
-    def refresh(rows):
-        for r in rows:r['forecast']=forecast.get(r['id'])
     bootstrap=read(data/'bootstrap.json')
     bootstrap['upcoming_fixtures']=sorted((r for part in parts.values() for r in part['fixtures']),key=lambda r:(r['date'],str(r['id'])))[:10]
     recent=read(data/'results/recent.json')
@@ -192,19 +191,6 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None):
     update_results(recent['results']);update_results(bootstrap.get('recent_results',[]));write(data/'results/recent.json',recent)
     write(data/'rankings.json',dict(active_days=550,clubs=top))
     write(data/'clubs.json',dict(clubs=new_catalog))
-    catalog={r['code']:r for r in new_catalog}
-    for path in (data/'club').glob('*.json'):
-        detail=read(path);code=detail['club']['code']
-        if code in catalog:detail['club'].update(catalog[code])
-        fixtures=[r for r in detail.get('upcoming_fixtures',[]) if r['id'] in forecast]
-        known={r['id'] for r in fixtures}
-        fixtures.extend(r for r in supplemental if r['id'] not in known and code in (r['home']['club'],r['away']['club']))
-        if fixtures or 'upcoming_fixtures' in detail:detail['upcoming_fixtures']=sorted(fixtures,key=lambda r:(r['date'],str(r['id'])))
-        refresh(fixtures);update_results(detail.get('recent_results',[]));write(path,detail)
-    # Reviewed additions can have their own codes. Provide reachable detail pages for these.
-    for r in new_catalog:
-        path=data/'club'/(r['code']+'.json')
-        if not path.is_file():write(path,dict(club=r,annual=[],match_years=[],upcoming_fixtures=[],recent_results=[]))
     meta=read(data/'meta.json')
     meta.update(world_model='regional-clubs-1',model_version='Regional club ratings',results_through=state.through,
                 active_days=550,active_clubs=len(ranked),rated_clubs=len(new_catalog),world_estimated_clubs=len(table),matches=sync['upstream_matches'],
@@ -213,6 +199,9 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None):
     bootstrap.update(meta=meta,top=top[:20]);write(data/'meta.json',meta);write(data/'bootstrap.json',bootstrap)
     definition=read(world/'peak-records.json');records=read(data/'records.json')
     records['peaks']=definition['peaks'];records['definitions']['peaks']=definition['rules'];write(data/'records.json',records)
+    if db is not None:
+        publish_reviewed_histories(data, db)
+    publish_club_profiles(data)
     write(data/'world-method.json',dict(html=(HERE/'method.html').read_text().replace('@@DATE@@',state.through)))
     publication=read(data/'publication.json');publication['fixtures']=len(forecast);write(data/'publication.json',publication)
     dates=read(data/'indexes/dates.json')

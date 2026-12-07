@@ -27,6 +27,7 @@ from model import (
 )
 from forecast_layer import forecast_from_snapshot
 from club_match_pages import publish_match_pages
+from club_world.profile_data import publish_club_profiles
 from tournament_odds import (
     infer_universal_manifest,
     load_configuration as load_tournament_configuration,
@@ -2730,6 +2731,7 @@ def main() -> None:
     # independently; frequent national data refreshes only validate and carry
     # forward that complete, atomic snapshot.
     club_meta = validate_prebuilt_club_site(args.output)
+    publish_club_profiles(args.output / "clubs" / "data")
     publish_match_pages(args.output / "clubs" / "data" / "matches")
     print(
         json.dumps(

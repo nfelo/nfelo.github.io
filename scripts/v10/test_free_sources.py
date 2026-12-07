@@ -70,6 +70,23 @@ class IntegrationRegressions(PipelineTest):
 if __name__=='__main__':unittest.main()
 
 class ArchiveTests(unittest.TestCase):
+ def test_failed_or_empty_catalogue_keeps_discovered_routes(self):
+  import sqlite3
+  from datetime import datetime,timezone
+  from unittest.mock import Mock
+  from free_update import discovered_routes
+  catalogue={'countries':[{'name':'Portugal','leagues':[{'id':61,'name':'Primeira Liga'}]}]}
+  clock=datetime(2026,12,7,tzinfo=timezone.utc)
+  saved='2026-11-20T00:00:00+00:00'
+  with sqlite3.connect(':memory:') as connection:
+   connection.execute('CREATE TABLE source_catalogue(id TEXT PRIMARY KEY,payload TEXT,checked_at TEXT)')
+   connection.execute('INSERT INTO source_catalogue VALUES(?,?,?)',('fotmob',json.dumps(catalogue),saved))
+   for fetch in (Mock(side_effect=OSError('unavailable')),Mock(return_value={})):
+    health=[]
+    routes=discovered_routes(connection,Mock(get=fetch),clock,7,health)
+    self.assertEqual([r['id'] for r in routes],['fotmob-61'])
+    self.assertEqual(health[0]['status'],'stale')
+    self.assertEqual(connection.execute('SELECT checked_at FROM source_catalogue').fetchone()[0],saved)
  def test_unavailable_archive_keeps_current_results(self):
   from free_sources import load_route
   source={'provider':'fotmob','provider_id':'42'};payload=ParsingTests().payload();payload['allAvailableSeasons']=['2025/2026','2024/2025']

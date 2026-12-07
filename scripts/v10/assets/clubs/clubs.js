@@ -224,7 +224,14 @@
       return club ? { matches: data.matches.filter((r) => r[home] === club || r[away] === club) } : data;
     }
     const files = club ? (index.clubs[club] || []).map((part) => index.parts[part]) : index.parts;
-    const packets = await Promise.all(files.map((file) => getJSON(root + file, reload)));
+    let packets;
+    try {
+      packets = await Promise.all(files.map((file) => getJSON(root + file, reload)));
+    } catch (error) {
+      // A new deployment can replace a part while a tab still has the previous index.
+      if (!reload && [404, 410].includes(error.status)) return getMatchYear(year, club, true);
+      throw error;
+    }
     const found = [];
     for (const packet of packets) {
       const strings = Object.entries(packet.strings);
@@ -238,7 +245,7 @@
     return { matches: found.map((entry) => entry[1]) };
   }
 
-  function bindMatchYear(select, target, render, club = null) {
+  function bindMatchYear(select, target, render, club = null, reviewedMatches = null) {
     let request = 0;
     const load = async (reload = false) => {
       const selected = select.value;
@@ -249,7 +256,7 @@
       }
       target.innerHTML = `<div class="loading-shell compact-loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading ${escapeHTML(selected)}…</p></div>`;
       try {
-        const data = await getMatchYear(selected, club, reload);
+        const data = reviewedMatches ? { matches: reviewedMatches[selected] } : await getMatchYear(selected, club, reload);
         if (current === request && target.isConnected) render(data.matches, selected);
       } catch (error) {
         if (current !== request || !target.isConnected) return;
@@ -328,6 +335,7 @@
   }
 
   function v8EventList(rows, options = {}) {
+    if (!rows.length && options.emptyMessage) return `<div class="empty"><p>${escapeHTML(options.emptyMessage)}</p></div>`;
     if (!rows.length) return `<div class="empty"><h2>No matching events</h2><p>Try another date, competition or search term.</p></div>`;
     return `<div class="v8-event-list">${rows.map((row) => v8EventCard(row, options)).join("")}</div>`;
   }
@@ -476,6 +484,7 @@
   }
 
   function probabilityMarkup(match) {
+    if (match.home_probability == null || match.draw_probability == null || match.away_probability == null) return "—";
     const values = [
       Math.max(0, Number(match.home_probability)),
       Math.max(0, Number(match.draw_probability)),
@@ -491,7 +500,8 @@
       if (numeric === 0) return "the tie was level";
       return `the home club ${numeric > 0 ? "led" : "trailed"} by ${Math.abs(numeric)}`;
     };
-    return `Before this leg, ${margin(match.aggregate_before_home)}; afterwards, ${margin(match.aggregate_after_home)}. This result supplied ${number(Number(match.aggregate_weight) * 100, 1)}% of ordinary match information.`;
+    const weight = match.aggregate_weight == null ? "" : ` This result supplied ${number(Number(match.aggregate_weight) * 100, 1)}% of ordinary match information.`;
+    return `Before this leg, ${margin(match.aggregate_before_home)}; afterwards, ${margin(match.aggregate_after_home)}.${weight}`;
   }
 
   function matchStatus(match) {
@@ -1143,13 +1153,13 @@
     draw("peaks");
   }
 
-  async function comparePage() {
+  async function comparePage(query) {
     setTitle("Compare");
     loading("Loading comparison data…");
     const [rankings] = await Promise.all([getJSON("rankings.json"), getClubs()]);
     const choices = [...clubCatalog].sort((a, b) => a.name.localeCompare(b.name));
-    const first = rankings.clubs[0]?.code;
-    const second = rankings.clubs[1]?.code;
+    const first = clubMap.has(query.get("club")) ? query.get("club") : rankings.clubs[0]?.code;
+    const second = rankings.clubs.find((club) => club.code !== first)?.code;
     content.innerHTML = `
       <div class="page">
         ${pageHeading("Head to head", "Compare clubs", "Compare two clubs’ current ratings, results and rating histories.")}
@@ -1173,6 +1183,7 @@
         return;
       }
       const [one, two] = await Promise.all([getJSON(`club/${a.value}.json`), getJSON(`club/${b.value}.json`)]);
+      if (one.club.code !== a.value || two.club.code !== b.value) return;
       target.innerHTML = `
         <section class="section">
           <div class="section-heading"><div><p class="eyebrow">Latest published state</p><h2>Comparison summary</h2></div></div>
@@ -1202,13 +1213,13 @@
     return [home / total, draw / total, away / total];
   }
 
-  async function predictPage() {
+  async function predictPage(query) {
     setTitle("Predict a match");
     loading("Loading current predictor state…");
     const [rankings, meta] = await Promise.all([getJSON("rankings.json"), getJSON("meta.json")]);
     const clubs = rankings.clubs;
-    const first = clubs[0]?.code;
-    const second = clubs[1]?.code;
+    const first = clubs.some((club) => club.code === query.get("club")) ? query.get("club") : clubs[0]?.code;
+    const second = clubs.find((club) => club.code !== first)?.code;
     content.innerHTML = `
       <div class="page predict-page">
         ${pageHeading("Current match calculator", "Predict a match", "Choose two active clubs and a venue. The forecast uses underlying club strength plus the relevant domestic or cross-border home adjustment; the displayed ranking uses the same strength estimate.")}
@@ -1252,7 +1263,13 @@
     const payload = await getJSON(`club/${encodeURIComponent(code)}.json`);
     const club = payload.club;
     setTitle(club.name);
-    const latestYear = payload.match_years.at(-1)?.[0];
+    const matchYears = payload.reviewed_matches
+      ? Object.entries(payload.reviewed_matches).map(([year, rows]) => [Number(year), rows.length]).sort((a, b) => a[0] - b[0])
+      : payload.match_years;
+    const latestYear = matchYears.at(-1)?.[0];
+    const archived = matchYears.reduce((sum, year) => sum + year[1], 0);
+    const peak = payload.historical_peak;
+    const selected = encodeURIComponent(code);
     content.innerHTML = `
       <div class="page">
         <section class="team-hero">
@@ -1260,24 +1277,24 @@
           <div class="team-rating"><strong>${rating(club.rating)}</strong><span>uncertainty ${rating(club.se)}</span></div>
         </section>
         <div class="team-stats">
-          <div><span>Matches</span><strong>${number(club.matches)}</strong></div>
+          <div><span>Historical peak</span><strong>${peak ? rating(peak.rating) : "—"}</strong>${peak ? `<small>${validDate(peak.date)}</small>` : ""}</div>
           <div><span>Nation</span><strong>${escapeHTML(club.country_name)}</strong></div>
           <div><span>Confederation</span><strong>${escapeHTML(club.continent)}</strong></div>
           <div><span>Latest tier</span><strong>${number(club.tier)}</strong></div>
           <div><span>Coverage</span><strong>${validDate(club.first)} – ${validDate(club.last)}</strong></div>
         </div>
-        <nav class="context-actions team-context-actions" aria-label="Club tools"><a class="button button-quiet" href="#/compare">Compare this club</a><a class="button button-quiet" href="#/predict">Predict a matchup</a><a class="button button-quiet" href="#/rankings">Current rankings</a></nav>
-        <div class="v8-health-grid" aria-label="Club event coverage"><div><span>Completed results</span><strong>${number(payload.coverage?.results ?? club.matches)}</strong></div><div><span>Rated results</span><strong>${number(payload.coverage?.rated_results ?? club.matches)}</strong></div><div><span>Fixtures</span><strong>${number(payload.coverage?.fixtures ?? 0)}</strong></div><div><span>Unresolved</span><strong>${number(payload.coverage?.unresolved ?? 0)}</strong></div></div>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed only</p><h2>Recent results</h2></div><a href="#/results">All recent results →</a></div>${v8EventList(payload.recent_results || [])}</section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Future only · zero rating effect</p><h2>Upcoming fixtures</h2></div><a href="#/fixtures">All fixtures →</a></div>${v8EventList(payload.upcoming_fixtures || [], { fixture: true })}</section>
+        <nav class="context-actions team-context-actions" aria-label="Club tools"><a class="button button-quiet" href="#/compare?club=${selected}">Compare this club</a>${club.rank ? `<a class="button button-quiet" href="#/predict?club=${selected}">Predict a matchup</a>` : ""}<a class="button button-quiet" href="#/rankings">Current rankings</a></nav>
+        <div class="v8-health-grid" aria-label="Club event coverage"><div><span>Archived matches</span><strong>${number(archived)}</strong></div><div><span>Matches used in ratings</span><strong>${club.rating == null ? "—" : number(club.matches)}</strong></div><div><span>Recent results</span><strong>${number(payload.recent_results?.length ?? 0)}</strong></div><div><span>Upcoming fixtures</span><strong>${number(payload.upcoming_fixtures?.length ?? payload.coverage?.fixtures ?? 0)}</strong></div></div>
+        <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed only</p><h2>Recent results</h2></div><a href="#/results">All recent results →</a></div>${v8EventList(payload.recent_results || [], { emptyMessage: "No results for this club in the recent feed." })}</section>
+        <section class="section"><div class="section-heading"><div><h2>Upcoming fixtures</h2></div><a href="#/fixtures">All fixtures →</a></div>${v8EventList(payload.upcoming_fixtures || [], { fixture: true, emptyMessage: "No upcoming fixtures are listed for this club." })}</section>
         <section class="section"><div class="section-heading"><div><p class="eyebrow">Opening of each year</p><h2>Rating history</h2></div></div>${lineChart([{ name: club.name, points: payload.annual.map((row) => [row[0], row[1]]) }], `${club.name} annual ratings`)}</section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Retained competitive record</p><h2>Matches</h2></div></div><div class="toolbar"><div class="field"><label for="club-match-year">Calendar year</label><select id="club-match-year">${[...payload.match_years].reverse().map((row) => `<option value="${row[0]}"${row[0] === latestYear ? " selected" : ""}>${row[0]} · ${number(row[1])} matches</option>`).join("")}</select></div></div><div id="club-matches"></div></section>
+        <section class="section"><div class="section-heading"><div><p class="eyebrow">${payload.reviewed_matches ? "Reviewed match history" : "Retained competitive record"}</p><h2>Matches</h2></div></div><div class="toolbar"><div class="field"><label for="club-match-year">Calendar year</label><select id="club-match-year">${[...matchYears].reverse().map((row) => `<option value="${row[0]}"${row[0] === latestYear ? " selected" : ""}>${row[0]} · ${number(row[1])} matches</option>`).join("")}</select></div></div><div id="club-matches"></div></section>
       </div>`;
     const year = document.getElementById("club-match-year");
     const target = document.getElementById("club-matches");
     bindMatchYear(year, target, (matches) => {
       renderPagedMatches(target, matches.map(matchObject).reverse(), 100);
-    }, code);
+    }, code, payload.reviewed_matches);
   }
 
   async function methodologyPage(query = new URLSearchParams()) {
@@ -1514,8 +1531,8 @@
         competition: () => current.value ? competitionPage(current.value) : coveragePage(),
         date: () => current.value ? datePage(current.value) : resultsPage(),
         records: recordsPage,
-        compare: comparePage,
-        predict: predictPage,
+        compare: () => comparePage(current.query),
+        predict: () => predictPage(current.query),
         club: () => current.value ? clubPage(current.value) : rankingsPage(),
         methodology: () => methodologyPage(current.query),
         faq: faqPage,

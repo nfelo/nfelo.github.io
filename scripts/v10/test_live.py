@@ -84,6 +84,15 @@ class PipelineTest(unittest.TestCase):
    f.prefetch([self.base+'/a',self.base+'/b']);n=f.requests
    self.assertEqual(f.get(self.base+'/a')['schema'],1);self.assertEqual(f.requests,n)
   finally:c.close()
+ def test_prefetch_does_not_repeat_a_denied_request(self):
+  self.responses['/denied']=401
+  c=live.state_db(self.state);f=live.Fetcher(self.state,c)
+  try:
+   f.prefetch([self.base+'/denied'])
+   with self.assertRaises(live.urllib.error.HTTPError):
+    f.get(self.base+'/denied')
+   self.assertEqual(f.requests,1)
+  finally:c.close()
  def test_ambiguous_physical_date_is_held(self):
   from identity_refresh import local_day
   with self.assertRaisesRegex(ValueError,'ambiguous_physical_local_date'):

@@ -23,6 +23,7 @@ FIELDS=('match_id','day','season','home','away','home_goals','away_goals','compe
  'tie_key','round_name','source','source_ref','aggregate_before_home','aggregate_after_home')
 ENGINE_SHA='ba74406f8d3002c727ff6780bec74e38cd30063aad17bb12db3ab59ee01a9ff2'
 CONFIG_SHA='0accb8c8666c8041d49b0ebadf7ab89519eb4bbeb525742e4134c94479cb9a72'
+RETRYABLE_HTTP = {429, 500, 502, 503, 504}
 
 def encoded(v):
  return (json.dumps(v,sort_keys=True,ensure_ascii=False,separators=(',',':'),allow_nan=False,
@@ -101,6 +102,10 @@ class Fetcher:
      if len(raw)>32*1024*1024:raise ValueError('Source response exceeds 32 MiB')
      if raw[:2]==b'\x1f\x8b':raw=gzip.decompress(raw)
      value=json.loads(raw);return url,value,raw,etag,modified,attempt+1
+    except urllib.error.HTTPError as e:
+     if attempt==0 and e.code in RETRYABLE_HTTP:
+      time.sleep(0.5);continue
+     return url,e,None,None,None,attempt+1
     except (urllib.error.URLError,TimeoutError) as e:
      if attempt==0:continue
      return url,e,None,None,None,attempt+1
@@ -137,7 +142,7 @@ class Fetcher:
      raw=gzip.decompress((self.root/'objects'/(old[0]+'.json.gz')).read_bytes())
      if digest(raw)!=old[0]:raise ValueError('Cached response hash differs')
      self.unchanged+=1;return json.loads(raw)
-    if attempt==0 and e.code in (429,500,502,503,504):time.sleep(0.5);continue
+    if attempt==0 and e.code in RETRYABLE_HTTP:time.sleep(0.5);continue
     raise
    except (urllib.error.URLError,TimeoutError):
     if attempt==0:continue
