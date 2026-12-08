@@ -245,7 +245,29 @@
     return { matches: found.map((entry) => entry[1]) };
   }
 
-  function bindMatchYear(select, target, render, club = null, reviewedMatches = null) {
+  async function getReviewedYear(year, reload, revision, hasArchive, code = null) {
+    if (!revision) return getMatchYear(year, code, reload);
+    const [archive, changes] = await Promise.all([
+      hasArchive ? getMatchYear(year, code, reload) : { matches: [] },
+      getJSON("matches/reviewed/" + revision, reload),
+    ]);
+    const id = MATCH_FIELDS.indexOf("id");
+    const day = MATCH_FIELDS.indexOf("date");
+    const removed = new Set(code ? changes.removed[code] || [] : Object.values(changes.removed).flat());
+    const matches = archive.matches.filter((row) => !removed.has(row[id]));
+    const added = code ? (changes.added[code] || []).map((i) => changes.matches[i]) : changes.matches;
+    for (const row of added) matches.push(row);
+    const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+    matches.sort((a, b) => compare(a[day], b[day]) || compare(a[id], b[id]));
+    return { matches };
+  }
+
+  function getLedgerYear(index, year, reload = false) {
+    const revision = index.reviewed_years?.find((row) => row.year === Number(year))?.revision;
+    return getReviewedYear(year, reload, revision, index.years.some((row) => row.year === Number(year)));
+  }
+
+  function bindMatchYear(select, target, render, fetchYear = (year, reload) => getMatchYear(year, null, reload)) {
     let request = 0;
     const load = async (reload = false) => {
       const selected = select.value;
@@ -256,7 +278,7 @@
       }
       target.innerHTML = `<div class="loading-shell compact-loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading ${escapeHTML(selected)}…</p></div>`;
       try {
-        const data = reviewedMatches ? { matches: reviewedMatches[selected] } : await getMatchYear(selected, club, reload);
+        const data = await fetchYear(selected, reload);
         if (current === request && target.isConnected) render(data.matches, selected);
       } catch (error) {
         if (current !== request || !target.isConnected) return;
@@ -832,12 +854,14 @@
     setTitle("Matches");
     loading("Loading the match archive…");
     const [index] = await Promise.all([getJSON("matches/index.json"), getClubs()]);
-    const latest = index.years.at(-1)?.year;
+    const yearOptions = (years) => [...years].reverse().map((row) =>
+      `<option value="${row.year}">${row.year} · ${number(row.count)}</option>`).join("");
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Every retained competitive result", "Matches", "Browse the canonical ledger by calendar year. Scores show football goals only; a shootout decision never gets mixed into the displayed score.")}
+        ${pageHeading("Completed results", "Matches", "Browse competitive matches by calendar year. Scores exclude penalty shootouts.")}
         <div class="toolbar">
-          <div class="field"><label for="match-year">Calendar year</label><select id="match-year">${[...index.years].reverse().map((row) => `<option value="${row.year}"${row.year === latest ? " selected" : ""}>${row.year} · ${number(row.count)}</option>`).join("")}</select></div>
+          ${index.reviewed_years ? '<div class="field"><label for="match-edition">Match history</label><select id="match-edition"><option value="reviewed">Reviewed results</option><option value="archive">Original archive</option></select></div>' : ""}
+          <div class="field"><label for="match-year">Calendar year</label><select id="match-year">${yearOptions(index.reviewed_years || index.years)}</select></div>
           <div class="field field-grow"><label for="match-search">Club or competition</label><input id="match-search" type="search" placeholder="Club, nation or competition…"></div>
           <div class="field"><label for="match-kind">Competition type</label><select id="match-kind"><option value="">All types</option><option value="league">League</option><option value="state">State</option><option value="domestic_cup">Domestic cup</option><option value="playoff">Playoff</option><option value="continental">Continental</option><option value="intercontinental">Intercontinental</option><option value="global">Global</option><option value="super_cup">Super cup</option></select></div>
         </div>
@@ -845,6 +869,13 @@
         <div id="match-table"></div>
       </div>`;
     const year = document.getElementById("match-year");
+    const edition = document.getElementById("match-edition");
+    edition?.addEventListener("change", () => {
+      const previous = year.value;
+      year.innerHTML = yearOptions(edition.value === "archive" ? index.years : index.reviewed_years);
+      if ([...year.options].some((option) => option.value === previous)) year.value = previous;
+      year.dispatchEvent(new Event("change"));
+    });
     const search = document.getElementById("match-search");
     const kind = document.getElementById("match-kind");
     const target = document.getElementById("match-table");
@@ -862,7 +893,8 @@
       loadedYear = selected;
       rows = matches.map(matchObject).reverse();
       draw();
-    });
+    }, (selected, reload) => edition?.value === "archive"
+      ? getMatchYear(selected, null, reload) : getLedgerYear(index, selected, reload));
   }
 
   function v8EventSearchText(row) {
@@ -1057,10 +1089,13 @@
       getJSON("indexes/dates.json"), getJSON("results/recent.json"), getFixtures(), getJSON("unresolved/index.json"), getClubs(),
     ]);
     const counts = dateIndex.dates.find((row) => row.date === value) || { results: 0, fixtures: 0, unresolved: 0 };
-    let results = recent.results.filter((row) => row.date === value);
-    let archivedMatches = [];
-    if (!results.length && counts.results) {
-      archivedMatches = (await getMatchYear(value.slice(0, 4))).matches.map(matchObject).filter((row) => row.date === value);
+    const results = recent.results.filter((row) => row.date === value);
+    let historical = [];
+    if ((counts.reviewed_results ?? counts.results) > results.filter((row) => row.in_reviewed_history !== false).length) {
+      const index = await getJSON("matches/index.json");
+      const recentIds = new Set(results.map((row) => row.id));
+      historical = (await getLedgerYear(index, value.slice(0, 4))).matches.map(matchObject)
+        .filter((row) => row.date === value && !recentIds.has(row.id));
     }
     const fixtureRowsForDate = fixtures.filter((row) => row.date === value);
     const unresolvedArchive = unresolvedIndex.archives.find((row) => row.period === value.slice(0, 4));
@@ -1068,8 +1103,8 @@
       ? (await getJSON(`unresolved/${unresolvedArchive.file}`)).observations.filter((row) => row.date === value)
       : [];
     content.innerHTML = `<div class="page">
-      ${pageHeading("Completed · scheduled · unresolved", validDate(value), `${number(counts.results)} completed results, ${number(counts.fixtures)} future fixtures and ${number(counts.unresolved)} unresolved observations are kept in separate lifecycle views.`)}
-      <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed</p><h2>Results</h2></div></div>${results.length ? v8EventList(results) : archivedMatches.length ? matchTableHTML(archivedMatches) : v8EventList([])}</section>
+      ${pageHeading("Completed · scheduled · unresolved", validDate(value), `${number(results.length + historical.length)} completed results, ${number(counts.fixtures)} future fixtures and ${number(counts.unresolved)} unresolved observations.`)}
+      <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed</p><h2>Results</h2></div></div>${results.length || !historical.length ? v8EventList(results) : ""}${historical.length ? matchTableHTML(historical) : ""}</section>
       <section class="section"><div class="section-heading"><div><p class="eyebrow">Future</p><h2>Fixtures</h2></div></div>${v8EventList(fixtureRowsForDate, { fixture: true })}</section>
       <section class="section"><div class="section-heading"><div><p class="eyebrow">Quarantine</p><h2>Unresolved</h2></div></div>${v8EventList(unresolvedRows, { unresolved: true })}</section>
     </div>`;
@@ -1263,11 +1298,16 @@
     const payload = await getJSON(`club/${encodeURIComponent(code)}.json`);
     const club = payload.club;
     setTitle(club.name);
-    const matchYears = payload.reviewed_matches
-      ? Object.entries(payload.reviewed_matches).map(([year, rows]) => [Number(year), rows.length]).sort((a, b) => a[0] - b[0])
-      : payload.match_years;
-    const latestYear = matchYears.at(-1)?.[0];
-    const archived = matchYears.reduce((sum, year) => sum + year[1], 0);
+    const nativeYears = new Map(payload.match_years);
+    const counts = new Map(nativeYears);
+    for (const [year, revision] of Object.entries(payload.history_revisions || {})) {
+      counts.set(Number(year), (counts.get(Number(year)) || 0) + revision.delta);
+    }
+    for (const [year, rows] of Object.entries(payload.reviewed_matches || {})) counts.set(Number(year), rows.length);
+    const matchYears = [...counts].filter(([, count]) => count > 0).sort((a, b) => a[0] - b[0]);
+    const yearOptions = (years) => [...years].reverse().map(([year, count]) =>
+      `<option value="${year}">${year} · ${number(count)} matches</option>`).join("");
+    const historyCount = matchYears.reduce((sum, year) => sum + year[1], 0);
     const peak = payload.historical_peak;
     const selected = encodeURIComponent(code);
     content.innerHTML = `
@@ -1284,17 +1324,28 @@
           <div><span>Coverage</span><strong>${validDate(club.first)} – ${validDate(club.last)}</strong></div>
         </div>
         <nav class="context-actions team-context-actions" aria-label="Club tools"><a class="button button-quiet" href="#/compare?club=${selected}">Compare this club</a>${club.rank ? `<a class="button button-quiet" href="#/predict?club=${selected}">Predict a matchup</a>` : ""}<a class="button button-quiet" href="#/rankings">Current rankings</a></nav>
-        <div class="v8-health-grid" aria-label="Club event coverage"><div><span>Archived matches</span><strong>${number(archived)}</strong></div><div><span>Matches used in ratings</span><strong>${club.rating == null ? "—" : number(club.matches)}</strong></div><div><span>Recent results</span><strong>${number(payload.recent_results?.length ?? 0)}</strong></div><div><span>Upcoming fixtures</span><strong>${number(payload.upcoming_fixtures?.length ?? payload.coverage?.fixtures ?? 0)}</strong></div></div>
+        <div class="v8-health-grid" aria-label="Club event coverage"><div><span>Matches in history</span><strong>${number(historyCount)}</strong></div><div><span>Matches used in ratings</span><strong>${club.rating == null ? "—" : number(club.matches)}</strong></div><div><span>Recent results</span><strong>${number(payload.recent_results?.length ?? 0)}</strong></div><div><span>Upcoming fixtures</span><strong>${number(payload.upcoming_fixtures?.length ?? payload.coverage?.fixtures ?? 0)}</strong></div></div>
         <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed only</p><h2>Recent results</h2></div><a href="#/results">All recent results →</a></div>${v8EventList(payload.recent_results || [], { emptyMessage: "No results for this club in the recent feed." })}</section>
         <section class="section"><div class="section-heading"><div><h2>Upcoming fixtures</h2></div><a href="#/fixtures">All fixtures →</a></div>${v8EventList(payload.upcoming_fixtures || [], { fixture: true, emptyMessage: "No upcoming fixtures are listed for this club." })}</section>
         <section class="section"><div class="section-heading"><div><p class="eyebrow">Opening of each year</p><h2>Rating history</h2></div></div>${lineChart([{ name: club.name, points: payload.annual.map((row) => [row[0], row[1]]) }], `${club.name} annual ratings`)}</section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">${payload.reviewed_matches ? "Reviewed match history" : "Retained competitive record"}</p><h2>Matches</h2></div></div><div class="toolbar"><div class="field"><label for="club-match-year">Calendar year</label><select id="club-match-year">${[...matchYears].reverse().map((row) => `<option value="${row[0]}"${row[0] === latestYear ? " selected" : ""}>${row[0]} · ${number(row[1])} matches</option>`).join("")}</select></div></div><div id="club-matches"></div></section>
+        <section class="section"><div class="section-heading"><div><p class="eyebrow">${payload.reviewed_matches || payload.history_revisions ? "Reviewed match history" : "Retained competitive record"}</p><h2>Matches</h2></div></div><div class="toolbar">${payload.history_revisions && nativeYears.size ? `<div class="field"><label for="club-match-edition">Match history</label><select id="club-match-edition"><option value="reviewed">Reviewed results</option><option value="archive">Original archive</option></select></div>` : ""}<div class="field"><label for="club-match-year">Calendar year</label><select id="club-match-year">${yearOptions(matchYears)}</select></div></div><div id="club-matches"></div></section>
       </div>`;
     const year = document.getElementById("club-match-year");
     const target = document.getElementById("club-matches");
+    const edition = document.getElementById("club-match-edition");
+    edition?.addEventListener("change", () => {
+      const previous = year.value;
+      year.innerHTML = yearOptions(edition.value === "archive" ? nativeYears : matchYears);
+      if ([...year.options].some((option) => option.value === previous)) year.value = previous;
+      year.dispatchEvent(new Event("change"));
+    });
     bindMatchYear(year, target, (matches) => {
       renderPagedMatches(target, matches.map(matchObject).reverse(), 100);
-    }, code, payload.reviewed_matches);
+    }, (selected, reload) => {
+      if (edition?.value === "archive") return getMatchYear(selected, code, reload);
+      if (payload.reviewed_matches) return { matches: payload.reviewed_matches[selected] };
+      return getReviewedYear(selected, reload, payload.history_revisions?.[selected]?.file, nativeYears.has(Number(selected)), code);
+    });
   }
 
   async function methodologyPage(query = new URLSearchParams()) {

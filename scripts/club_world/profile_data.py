@@ -79,6 +79,8 @@ def publish_club_profiles(data: Path):
     }
     reviewed_path = data / "results/reviewed-club-histories.json"
     reviewed = read(reviewed_path) if reviewed_path.is_file() else {}
+    revision_index = data / "matches/reviewed/index.json"
+    revisions = read(revision_index)["clubs"] if revision_index.is_file() else None
 
     for club in read(data / "clubs.json")["clubs"]:
         code = club["code"]
@@ -93,7 +95,11 @@ def publish_club_profiles(data: Path):
             detail["historical_peak"] = peaks[code]
         else:
             detail.pop("historical_peak", None)
-        if code in reviewed and not detail["match_years"]:
+        if revisions is not None and code in revisions:
+            detail["history_revisions"] = revisions[code]
+        else:
+            detail.pop("history_revisions", None)
+        if revisions is None and code in reviewed and not detail["match_years"]:
             detail["reviewed_matches"] = reviewed[code]
         else:
             detail.pop("reviewed_matches", None)

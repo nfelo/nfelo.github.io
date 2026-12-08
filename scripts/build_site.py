@@ -43,6 +43,29 @@ from tournament_classification import (
 )
 
 
+def ensure_club_history_revisions(data: Path) -> None:
+    import subprocess
+    import sys
+
+    generation = data.parent / "world/generation.json"
+    if not generation.is_file():
+        return
+    published = json.loads(generation.read_bytes())
+    release = {k: published[k] for k in ("model", "upstream", "overlay")}
+    directory = data / "matches/reviewed"
+    index = directory / "index.json"
+    if index.is_file():
+        cached = json.loads(index.read_bytes())
+        if cached.get("format") == 2 and cached.get("release") == release:
+            parts = {p["file"] for years in cached["clubs"].values() for p in years.values()}
+            if all((directory / p.split("?")[0]).is_file() for p in parts):
+                return
+    # Deployments can also start from a previous-format club export.
+    repo = Path(__file__).resolve().parents[1]
+    subprocess.run([sys.executable, str(repo / "scripts/club_world/update.py"),
+                    "--repo", str(repo), "--republish-profiles", str(data.parent)], check=True)
+
+
 def validate_prebuilt_club_site(output: Path) -> dict[str, Any]:
     """Validate the separately generated club archive without replaying it.
 
@@ -2731,8 +2754,10 @@ def main() -> None:
     # independently; frequent national data refreshes only validate and carry
     # forward that complete, atomic snapshot.
     club_meta = validate_prebuilt_club_site(args.output)
-    publish_club_profiles(args.output / "clubs" / "data")
-    publish_match_pages(args.output / "clubs" / "data" / "matches")
+    club_data = args.output / "clubs" / "data"
+    ensure_club_history_revisions(club_data)
+    publish_club_profiles(club_data)
+    publish_match_pages(club_data / "matches")
     print(
         json.dumps(
             {

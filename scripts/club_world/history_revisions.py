@@ -1,0 +1,171 @@
+"""Publish verified match and identity corrections alongside the original match archive."""
+
+from collections import Counter, defaultdict
+import hashlib
+import json
+
+import duckdb
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+
+
+def write(path, content):
+    if path.is_file() and path.read_bytes() == content:
+        return
+    temp = path.with_suffix(".tmp")
+    temp.write_bytes(content)
+    temp.replace(path)
+
+
+def revisions(connection, files):
+    for table in ("clubs", "matches"):
+        parquet = connection.read_parquet(files[table]).sql_query()
+        connection.execute(f"CREATE TEMP VIEW native_{table} AS {parquet}")
+    for prefix, clubs, matches in [("original", "native_clubs", "native_matches"), ("review", "clubs", "matches")]:
+        connection.execute(f"""CREATE TEMP VIEW {prefix} AS
+            SELECT m.match_id AS id, CAST(m.day AS VARCHAR) AS date, h.code AS home, a.code AS away,
+                   m.home_goals, m.away_goals, m.competition, m.kind, m.home_tier, m.away_tier, m.neutral,
+                   m.cross_border, m.status, m.leg, m.tie_key, m.aggregate_before_home, m.aggregate_after_home,
+                   m.source, m.source_ref, m.round_name AS round
+            FROM {matches} m JOIN {clubs} h ON h.club=m.home JOIN {clubs} a ON a.club=m.away""")
+    changed = connection.execute("""
+        SELECT o.id AS old_id, o.date AS old_date, o.home AS old_home, o.away AS old_away, r.*
+        FROM original o FULL JOIN review r USING(id)
+        WHERE o IS DISTINCT FROM r
+        ORDER BY coalesce(r.date,o.date), coalesce(r.id,o.id)
+    """)
+    keys = [field[0] for field in changed.description]
+    return (dict(zip(keys, row)) for row in changed.fetchall())
+
+
+def publish_history_revisions(data, database, files, release):
+    directory = data / "matches/reviewed"
+    directory.mkdir(exist_ok=True)
+    archive_path = data / "matches/index.json"
+    archive = json.loads(archive_path.read_bytes())
+    schema = archive["schema"]
+    years = defaultdict(lambda: {"removed": defaultdict(list), "added": defaultdict(list), "matches": []})
+    with duckdb.connect(str(database), read_only=True) as conn:
+        conn.execute("SET threads=2")
+        daily = dict(conn.execute("SELECT day::VARCHAR,count(*) FROM matches GROUP BY day").fetchall())
+        for row in revisions(conn, files):
+            if row["old_id"] is not None:
+                packet = years[row["old_date"][:4]]
+                for code in (row["old_home"], row["old_away"]):
+                    packet["removed"][code].append(row["old_id"])
+            if row["id"] is not None:
+                packet = years[row["date"][:4]]
+                for code in (row["home"], row["away"]):
+                    packet["added"][code].append(len(packet["matches"]))
+                packet["matches"].append([row.get(field) for field in schema])
+
+    clubs = defaultdict(dict)
+    year_files = {}
+    keep = {"index.json"}
+    for year, packet in sorted(years.items()):
+        raw = encode(packet)
+        filename = year + ".json"
+        version = hashlib.sha256(raw).hexdigest()[:20]
+        write(directory / filename, raw)
+        keep.add(filename)
+        year_files[year] = filename + "?v=" + version
+        for code in sorted(packet["removed"].keys() | packet["added"].keys()):
+            delta = len(packet["added"].get(code, ())) - len(packet["removed"].get(code, ()))
+            clubs[code][year] = {"file": year_files[year], "delta": delta}
+    yearly = Counter()
+    for day, count in daily.items():
+        yearly[day[:4]] += count
+    archive["reviewed_years"] = [
+        {"year": int(year), "count": count, "revision": year_files.get(year)}
+        for year, count in sorted(yearly.items())
+    ]
+    write(archive_path, encode(archive))
+    dates_path = data / "indexes/dates.json"
+    if dates_path.is_file():
+        dates = json.loads(dates_path.read_bytes())
+        dated = {row["date"]: row for row in dates["dates"]}
+        for day in daily.keys() | dated.keys():
+            row = dated.setdefault(day, {"date": day, "results": 0, "fixtures": 0, "unresolved": 0})
+            if daily.get(day, 0) != row["results"]:
+                row["reviewed_results"] = daily.get(day, 0)
+            else:
+                row.pop("reviewed_results", None)
+        dates["dates"] = [dated[day] for day in sorted(dated)]
+        write(dates_path, encode(dates))
+    write(directory / "index.json", encode({"format": 2, "release": release, "clubs": clubs}))
+    for old in directory.glob("*.json"):
+        if old.name not in keep:
+            old.unlink()
+
+
+def reconcile_recent_results(data, database):
+    recent_path = data / "results/recent.json"
+    recent = json.loads(recent_path.read_bytes())
+    catalog = {c["code"]: c for c in json.loads((data / "clubs.json").read_bytes())["clubs"]}
+    ids = [row["id"] for row in recent["results"]]
+    with duckdb.connect(str(database), read_only=True) as conn:
+        facts = conn.execute("""
+            SELECT m.match_id, h.code, a.code, m.home_goals, m.away_goals, m.status, m.day::VARCHAR
+            FROM matches m JOIN clubs h ON h.club=m.home JOIN clubs a ON a.club=m.away
+            WHERE m.match_id IN (SELECT unnest(?::VARCHAR[]))
+        """, [ids]).fetchall()
+    by_id = {row[0]: row[1:] for row in facts}
+    for event in recent["results"]:
+        fact = by_id.get(event["id"])
+        event["in_reviewed_history"] = fact is not None
+        if fact is None:
+            event["rating_eligible"] = False
+            continue
+        home, away, hg, ag, status, day = fact
+        event["date"] = day
+        for side, code in (("home", home), ("away", away)):
+            club = catalog[code]
+            event[side].update(club=code, name=club["name"], association=club["country"])
+        if event.get("score") is not None:
+            event["score"].update(displayed=[hg, ag], model_status=status)
+    recent["results"] = sorted((r for r in recent["results"] if recent["window_start"] <= r["date"] <= recent["as_of"]),
+                               key=lambda r: r["date"], reverse=True)
+    bootstrap_path = data / "bootstrap.json"
+    bootstrap = json.loads(bootstrap_path.read_bytes())
+    bootstrap["recent_results"] = recent["results"][:10]
+    write(recent_path, encode(recent))
+    write(bootstrap_path, encode(bootstrap))
+
+
+def resolve_fixture_clubs(partitions, clubs, overlay):
+    """Apply the ledger's dated competition and identity rules before computing a forecast."""
+    participants = defaultdict(list)
+    for partition in partitions.values():
+        for event in partition["fixtures"]:
+            for side in (event["home"], event["away"]):
+                original = side.get("source_club", side.get("club"))
+                if original:
+                    participants[original, event["competition"]["scope"], int(event["date"][:4])].append(side)
+    if not participants:
+        return
+    with duckdb.connect() as conn:
+        codes, scopes, years = zip(*participants)
+        conn.execute("""CREATE TEMP TABLE sides AS SELECT unnest(?::VARCHAR[]) AS code,
+                     unnest(?::VARCHAR[]) AS competition_key, unnest(?::INTEGER[]) AS y""",
+                     [list(codes), list(scopes), list(years)])
+        for name in ("year_rules", "scope_rules", "recent_rules", "global_rules", "ambiguous"):
+            conn.read_parquet(str(overlay / (name + ".parquet"))).create_view(name)
+        resolved = conn.execute("""
+            SELECT s.*, coalesce(y.dest, scope.dest, recent.dest, g.dest,
+                       CASE WHEN amb.code IS NULL THEN s.code END) AS dest
+            FROM sides s LEFT JOIN year_rules y USING(code,competition_key,y)
+            LEFT JOIN scope_rules scope USING(code,competition_key)
+            LEFT JOIN recent_rules recent ON recent.code=s.code AND recent.competition_key=s.competition_key AND s.y>=recent.y
+            LEFT JOIN global_rules g ON g.code=s.code LEFT JOIN ambiguous amb ON amb.code=s.code
+        """).fetchall()
+    for code, scope, year, dest in resolved:
+        for side in participants[code, scope, year]:
+            if dest == side.get("club"):
+                continue
+            side["source_club"] = code
+            club = clubs.get(dest)
+            side["club"] = dest if club else None
+            if club:
+                side.update(name=club["name"], association=club["country"])

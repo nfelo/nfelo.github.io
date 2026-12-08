@@ -124,6 +124,30 @@ def bundle_lock(path):
     file=path.open('a+');fcntl.flock(file,fcntl.LOCK_EX);return contextlib.closing(file)
 
 
+def republish_profiles(site, bundle):
+    """Upgrade an existing Pages export using its verified, already-fitted ratings."""
+    from ledger_sync import build, verified_parts
+    from presentation import publish
+    from world_model import Current, adjusted, roster
+
+    world = site / 'world'
+    release = verified_snapshot(world)
+    if not release:
+        raise ValueError('Missing regional club rating snapshot')
+    with tempfile.TemporaryDirectory() as work:
+        db = Path(work) / 'reviewed.duckdb'
+        sync = build(bundle, db)
+        if any(sync[k] != release[k] for k in ('upstream', 'overlay', 'through')):
+            raise ValueError('Club match history differs from the published ratings generation')
+        files, _, _ = verified_parts(bundle)
+        state = Current(world / 'state.npz')
+        if state.through != sync['through']:
+            raise ValueError('Rating cutoff differs from the reviewed results')
+        history = read(world / 'calibration-history.json')
+        offsets, covariance = adjusted(history, state.through, True)
+        publish(site, world, state, roster(db), history, offsets, covariance, sync, db, files)
+
+
 def swap(temp, target):
     backup=target.with_name('.'+target.name+'-world-previous')
     if target.exists():
@@ -146,7 +170,7 @@ def run(repo, out, work, previous, workers):
     if out!=source and (out.is_relative_to(source) or source.is_relative_to(out)):raise ValueError('Choose a separate staging directory')
     if out.is_dir() and not (out/'data/records.json').is_file():raise ValueError('Destination is not a club site')
     if not (source/'clubs.js').is_file():raise ValueError('Missing source club site')
-    _,source_key,_=verified_parts(upstream)
+    source_parts,source_key,_=verified_parts(upstream)
     model=model_key(); root=work/(source_key[:24]+'-'+model[:16])
     db=root/'data/club-matches-cups.duckdb';log=root/'ledger.json';root.mkdir(parents=True,exist_ok=True)
     if log.is_file() and db.is_file() and read(log)['database_sha256']==sha(db):
@@ -204,7 +228,7 @@ def run(repo, out, work, previous, workers):
         current=Current(world/'state.npz')
         if current.through!=sync['through']:raise ValueError('Rating cutoff differs from result feed')
         off,cov=adjusted(history,current.through,True)
-        info=publish(stage,world,current,roster(db),history,off,cov,sync,db)
+        info=publish(stage,world,current,roster(db),history,off,cov,sync,db,source_parts)
         from standalone import render
         render(stage)
         write_json(world/'status.json',dict(**info,through=current.through,retained=sync['matches'],
@@ -216,9 +240,13 @@ def run(repo, out, work, previous, workers):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--republish-profiles',type=Path,help='Upgrade the profiles of an existing fitted club export')
     parser.add_argument('--repo',type=Path,default=Path('.'));parser.add_argument('--stage',type=Path)
     parser.add_argument('--work',type=Path);parser.add_argument('--previous',type=Path);parser.add_argument('--workers',type=int,default=2)
     a=parser.parse_args();repo=a.repo.resolve();out=(a.stage or repo/'public/clubs').resolve()
+    if a.republish_profiles:
+        republish_profiles(a.republish_profiles.resolve(), repo/'club-state')
+        return
     work=(a.work or repo/'.club-cache/club-world').resolve()
     if not 1<=a.workers<=8:parser.error('workers must be between 1 and 8')
     with bundle_lock(repo/'.club-cache/club-world'/('world-target-'+hashlib.sha256(str(out).encode()).hexdigest()[:20]+'.lock')):

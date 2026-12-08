@@ -11,6 +11,7 @@ import numpy as np
 from region_fit import INDEX, REGIONS, change, probabilities, quadrature
 from world_model import DRIFT, day_number
 from profile_data import publish_club_profiles, publish_reviewed_histories
+from history_revisions import publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs
 
 HERE=Path(__file__).resolve().parent
 
@@ -43,6 +44,7 @@ def fixture_forecasts(site, state, clubs, offsets, cov):
         if path.parent!=root or not path.is_file():raise ValueError('Invalid fixture partition')
         partitions[path]=read(path)
     from december import reviewed_fixtures
+    resolve_fixture_clubs(partitions, clubs, HERE/'overlay')
     reviewed_fixtures(partitions,root,state,clubs)
     for path,part in partitions.items():
         games=part['fixtures']; eligible=[]
@@ -134,7 +136,7 @@ def patch_js(path):
     path.write_text(source,encoding='utf-8')
 
 
-def publish(site, world, state, clubs, history, offsets, cov, sync, db=None):
+def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, source_parts=None):
     # 'site' is an isolated generation built from the site's normal source export.
     data=site/'data'
     original=read(data/'clubs.json')['clubs'];by_code={r['code']:r for r in original}
@@ -200,7 +202,12 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None):
     definition=read(world/'peak-records.json');records=read(data/'records.json')
     records['peaks']=definition['peaks'];records['definitions']['peaks']=definition['rules'];write(data/'records.json',records)
     if db is not None:
-        publish_reviewed_histories(data, db)
+        reconcile_recent_results(data, db)
+        if source_parts is None:
+            publish_reviewed_histories(data, db)
+        else:
+            release = read(world/'generation.json')
+            publish_history_revisions(data, db, source_parts, {k: release[k] for k in ('model','upstream','overlay')})
     publish_club_profiles(data)
     write(data/'world-method.json',dict(html=(HERE/'method.html').read_text().replace('@@DATE@@',state.through)))
     publication=read(data/'publication.json');publication['fixtures']=len(forecast);write(data/'publication.json',publication)
