@@ -219,8 +219,10 @@ FRN	2				2012_French_Territory_Cup
 FRN	3	2012	2012-09-21	2012-09-29	2012_French_Territory_Cup
 FRN	3	2010	2010-09-21	2010-10-02	2010_French_Territory_Cup
 FRN	3	2008	2008-09-23	2008-10-04	2008_French_Territory_Cup
-E	1				2024_European_Championship
-EC	2				2024_European_Championship
+E	1				2028_European_Championship_qualifying
+EC	2				2028_European_Championship_qualifying
+EC	3	2028			2028_European_Championship_qualifying
+EQT	4	Q			2028_European_Championship_qualifying
 EC	3	2024	2024-06-13	2024-07-14	2024_European_Championship
 EQT	4	Q	2023-03-22	2024-03-26	2024_European_Championship_qualifying
 EC	3	2021	2021-06-10	2021-07-11	2021_European_Championship
@@ -1209,11 +1211,11 @@ AFC	1	SC			AFC
 AFF	2	SNF			AFF
 CAA	2	CSA			CAFA
 EAF	2	EAS			EAFF
-SAF	2	SSF		2026-12-04	SAFF
+SAF	2	SSF		2026-12-07	SAFF
 WAF	2	WSF			WAFF
-OFC	1	OF		2026-12-04	OFC
+OFC	1	OF		2026-12-07	OFC
 UAF	1	AFA			UAFA
-UN	1	UFL		2026-12-04	Unaffiliated
+UN	1	UFL		2026-12-07	Unaffiliated
 R	0				
 AF	1				Africa
 CF	2				Central_Africa
@@ -1231,7 +1233,7 @@ AS	1				Asia
 CS	2				Central_Asia
 ES	2				Eastern_Asia
 SES	2				Southeast_Asia
-SS	2			2026-12-04	Southern_Asia
+SS	2			2026-12-07	Southern_Asia
 WS	2				Western_Asia
 E	1				Europe
 CE	2				Central_Europe
@@ -1241,12 +1243,12 @@ SEE	2				Southeast_Europe
 SE	2				Southern_Europe
 WE	2				Western_Europe
 O	1				Oceania
-ME	2			2026-12-04	Melanesia
-MI	2			2026-12-04	Micronesia
-PO	2			2026-12-04	Polynesia
+ME	2			2026-12-07	Melanesia
+MI	2			2026-12-07	Micronesia
+PO	2			2026-12-07	Polynesia
 YR	0	YRL			2026
 2020-26	1
-YR	2	2026	2025-12-31	2026-12-04	2026
+YR	2	2026	2025-12-31	2026-12-07	2026
 YR	2	2025	2024-12-31	2025-12-31	2025
 YR	2	2024	2023-12-31	2024-12-31	2024
 YR	2	2023	2022-12-31	2023-12-31	2023
