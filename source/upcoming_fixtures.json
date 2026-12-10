@@ -5,22 +5,8 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-09T21:24:56+00:00",
+  "checked_at": "2026-12-10T05:50:15+00:00",
   "fixtures": [
-    {
-      "date": "2026-12-09",
-      "date_precision": "day",
-      "team1_code": "PE",
-      "team2_code": "PA",
-      "team1_name": "Peru",
-      "team2_name": "Panama",
-      "tournament_code": "F",
-      "tournament_name": "Friendly",
-      "city": "",
-      "country": "Peru",
-      "neutral": false,
-      "home_sign": 1
-    },
     {
       "date": "2026-12-13",
       "date_precision": "day",
