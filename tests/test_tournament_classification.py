@@ -320,10 +320,11 @@ class PublicCopyTests(unittest.TestCase):
             spell for spell in summary["number_ones"]
             if spell["to"] is None
         )
-        as_of = max(
-            date.today(),
-            date.fromisoformat(summary["meta"]["results_through"]),
-        )
+        # A build can start before midnight and finish testing the next day.
+        calculated = date.fromisoformat(summary["meta"]["calculation_date"])
+        self.assertIn((date.today() - calculated).days, (0, 1))
+        as_of = max(calculated, date.fromisoformat(summary["meta"]["results_through"]))
+        self.assertEqual(summary["meta"]["rankings_as_of"], as_of.isoformat())
         expected = (
             as_of - date.fromisoformat(current["from"])
         ).days + 1

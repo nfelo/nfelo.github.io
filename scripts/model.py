@@ -1224,6 +1224,7 @@ class NetworkEloReplay:
                 "methodology_version": "2026-07-27-country-home-dependence",
                 "results_through": last_match.date_text,
                 "rankings_as_of": public_date,
+                "calculation_date": today_text,
                 "matches": len(self.matches),
                 "teams": self.count,
                 "minimum_record_matches": MINIMUM_RECORD_MATCHES,

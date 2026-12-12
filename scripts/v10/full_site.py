@@ -76,11 +76,11 @@ def build(input_path,model_path,destination,fixtures,exceptions,health,limitatio
   r['fixtures']+=1;r['latest_fixture']=max(r['latest_fixture'] or '',event['date']);r['coverage_status']='automatic_route_partial'
  live.atomic(data/'coverage.json',dict(coverage=coverage,statuses=sorted({r['coverage_status'] for r in coverage}),limitations=limitations))
  hrows=[]
- for h in health:
+ for h in sorted(health,key=lambda h:h['status']=='archived'):
   latest=c.execute("SELECT max(day) FROM matches WHERE source_ref LIKE ?",[h['source']+':%']).fetchone()[0]
   horizon=max([r['date'] for r in future if r['source']['key']==h['source']],default=None)
-  hrows.append(dict(source_key=h['source'],source_name=h['source'],authority=h['source'].split('-')[0].upper()+' public feed',competition_scope=h['source'],health=h['status'],latest_result=str(latest) if latest else None,result_lag_days=(as_of-latest).days if latest else None,fixture_horizon_days=(date.fromisoformat(horizon)-as_of).days if horizon else None,latest_retrieved_at=h.get('last_success'),error=h.get('error'),normalised_results=h.get('normalised_results',0),held=h.get('held',0),archive_warnings=h.get('archive_warnings',[]),backfill=h.get('backfill')))
- live.atomic(data/'source-health.json',dict(source_health=hrows,summary=dict(routes=len([h for h in health if 'rows' in h]),routes_with_results=sum(bool(h.get('normalised_results')) for h in health),partial=sum(h['status']=='partial' for h in health),unavailable=sum(h['status'] in ('stale','unavailable') for h in health))))
+  hrows.append(dict(source_key=h['source'],source_name=h['source'],authority=h['source'].split('-')[0].upper()+' public feed',competition_scope=h.get('competition',h['source']),replaces=h.get('replaces'),health=h['status'],latest_result=str(latest) if latest else None,result_lag_days=(as_of-latest).days if latest else None,fixture_horizon_days=(date.fromisoformat(horizon)-as_of).days if horizon else None,latest_retrieved_at=h.get('last_success'),error=h.get('error'),normalised_results=h.get('normalised_results',0),held=h.get('held',0),archive_warnings=h.get('archive_warnings',[]),backfill=h.get('backfill')))
+ live.atomic(data/'source-health.json',dict(source_health=hrows,summary=dict(routes=len([h for h in health if 'rows' in h]),routes_with_results=sum(bool(h.get('normalised_results')) for h in health),archived=sum(h['status']=='archived' for h in health),partial=sum(h['status']=='partial' for h in health),unavailable=sum(h['status'] in ('stale','unavailable') for h in health))))
  dates={r['date']:r for r in live.query(c,'SELECT cast(day as varchar) date,count(*) results,0 fixtures,0 unresolved FROM matches GROUP BY day ORDER BY day')}
  for kind,rows in [('fixtures',future),('unresolved',held)]:
   for r in rows:

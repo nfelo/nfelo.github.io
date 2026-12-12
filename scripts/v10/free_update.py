@@ -25,27 +25,84 @@ def discovered_routes(connection, fetcher, clock, days, health):
     return routes
 
 
+def replacement_routes(sources, mapping):
+    """Each reviewed season URL inherits the corresponding league's tier and scope."""
+    by_id = {s['id']:s for s in sources}
+    seen = set(by_id)
+    for key, urls in mapping.items():
+        prior = by_id[key]
+        if prior['provider'] != 'fotmob' or prior['kind'] != 'league' or not prior.get('tier'):
+            raise ValueError('invalid_replacement_scope:' + key)
+        for url in urls:
+            pid = url.rstrip('/').split('/')[-1]
+            sid = 'gsa-' + pid
+            if not url.startswith('https://globalsportsarchive.com/en/soccer/competition/') or not pid.isdigit() or sid in seen:
+                raise ValueError('invalid_replacement_url:' + url)
+            seen.add(sid)
+            yield dict(prior, id=sid, provider='gsa', provider_id=pid, url=url,
+                       replaces=key, rounds_per_refresh=4, refresh_hours=20)
+
+
+def prefer_live_schedules(observations):
+    """An archived listing must not withdraw a final or duplicate a rescheduled fixture."""
+    from collections import defaultdict
+    from datetime import date
+    live_days = defaultdict(set)
+    def key(row):
+        return row['competition_key'],row['home'],row['away']
+    for sid,row in observations:
+        if sid.startswith('fotmob-') or row['lifecycle'] not in ('fixture','result','withdrawn','in_progress'):
+            continue
+        if row.get('date') and all(k in row for k in ('competition_key','home','away')):
+            live_days[key(row)].add(date.fromisoformat(row['date']))
+    selected=[]
+    for sid,row in observations:
+        if sid.startswith('fotmob-'):
+            if row['lifecycle'] in ('withdrawn','in_progress'):
+                continue
+            if row['lifecycle']=='fixture':
+                day=date.fromisoformat(row['date'])
+                tolerance=7 if row.get('kind')=='league' else 0
+                if any(abs((other-day).days)<=tolerance for other in live_days.get(key(row),())):
+                    continue
+        selected.append((sid,row))
+    return selected
+
+
 def collect(root,config,as_of,fetcher=None,bootstrap=True):
  c=live.state_db(root);f=fetcher or live.Fetcher(root,c,config.get('http_timeout',20));health=[];batches=[]
  c.executescript('CREATE TABLE IF NOT EXISTS source_fetch_reports(source TEXT PRIMARY KEY,payload TEXT); CREATE TABLE IF NOT EXISTS raw_routes(source TEXT PRIMARY KEY,payload TEXT,checked_at TEXT); CREATE TABLE IF NOT EXISTS source_catalogue(id TEXT PRIMARY KEY,payload TEXT,checked_at TEXT);')
  sources=[dict(x) for x in config['sources']];clock=datetime.now(timezone.utc)
  # Discovery runs weekly. Existing reviewed competition scope is preserved;
  # new unsupported types stay outside the enabled set.
- if config.get('discover',True):
+ archive=config.get('fotmob_archive_only',False)
+ if archive:
+  saved=c.execute("SELECT payload FROM source_catalogue WHERE id='fotmob'").fetchone()
+  known={x['id'] for x in sources}
+  if saved:sources += [s for s in from_catalogue(json.loads(saved[0])) if s['id'] not in known]
+ elif config.get('discover',True):
   known={x['id'] for x in sources}
   sources += [x for x in discovered_routes(c,f,clock,config.get('discovery_days',7),health) if x['id'] not in known]
+ sources += list(replacement_routes(sources,config.get('league_replacements',{})))
  due=[]
  parser_sha=live.file_sha(live.HERE/'free_sources.py')+live.file_sha(live.HERE/'wider_sources.py')
  for s in sources:
   saved=c.execute('SELECT payload,checked_at FROM raw_routes WHERE source=?',(s['id'],)).fetchone()
   parser=c.execute('SELECT payload FROM source_catalogue WHERE id=?',(s['id']+'-parser',)).fetchone()
   refresh=not saved or not parser or parser[0]!=parser_sha or (clock-datetime.fromisoformat(saved[1])).total_seconds()>=3600*s.get('refresh_hours',20)
+  if archive and s['provider']=='fotmob':refresh=False
   due.append((s,saved,refresh))
  if fetcher is None:
   urls=[FOTMOB+'/leagues?id='+s['provider_id'] if s['provider']=='fotmob' else ESPN+'/'+s['provider_id']+'/scoreboard?dates='+str(as_of.year)+'&limit=1000' for s,_,refresh in due if refresh and s['provider'] in ('fotmob','espn')]
   f.prefetch(urls,workers=4)
  for s,saved,refresh in due:
   old=json.loads(saved[0]) if saved else None
+  if archive and s['provider']=='fotmob':
+   health.append(dict(source=s['id'],status='archived' if saved else 'unavailable',rows=len(old or []),
+                      last_success=saved[1] if saved else None,
+                      error=None if saved else 'No saved records for this retired feed'))
+   batches.append((s,old or []))
+   continue
   try:
    if refresh:
     boot=c.execute('SELECT payload FROM source_catalogue WHERE id=?',(s['id']+'-bootstrap',)).fetchone()
@@ -69,7 +126,7 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
   batches.append((s,rows))
  # A small dated feed updates active FotMob competitions between season scans.
  # Carry the cached season and bracket context forward for daily observations.
- if config.get('daily',True):
+ if not archive and config.get('daily',True):
   by_id={str(s['provider_id']):(s,rows) for s,rows in batches if s['provider']=='fotmob'}
   for offset in range(-config.get('daily_lookback_days',3),2):
    day=as_of+timedelta(days=offset)
@@ -91,6 +148,7 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
    except Exception as e:health.append(dict(source='fotmob-daily-'+str(day),status='unavailable',error=str(e)))
  resolver=Resolver(root/live.read_json(root/'current.json')['input'],c)
  try:
+  resolver.review_ids(config.get('reviewed_provider_ids',[]))
   resolver.prepare(batches,as_of)
   live.atomic(root/'pending_clubs.json',[r for club,r in sorted(resolver.clubs.items()) if club not in resolver.original_ids])
   for s,rows in batches:
@@ -102,11 +160,14 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
     if r.get('date') and r['date']>str(as_of+timedelta(days=35)):continue
     result.append(r);p=live.encoded(r);c.execute('INSERT OR REPLACE INTO observations VALUES(?,?,?,?,?)',(s['id'],r['id'],p.decode(),live.digest(p),live.now()))
    h=next(x for x in health if x['source']==s['id']);h['normalised_results']=sum(r['lifecycle']=='result' for r in result);h['held']=sum(r['lifecycle']=='unresolved' for r in result)
+   h['competition']=' · '.join(filter(None,[s.get('country'),s['competition']]))
+   if s.get('replaces'):h['replaces']=s['replaces']
    h['latest_result']=max((r['date'] for r in result if r['lifecycle']=='result'),default=None)
    h['next_fixture']=min((r['date'] for r in result if r['lifecycle']=='fixture' and r.get('date') and r['date']>=str(as_of)),default=None)
    if h['status'] in ('retrieved','cached'):h['status']='partial' if h['held'] or h.get('archive_warnings') else 'healthy' if result else 'empty'
   c.commit()
   enabled={s['id'] for s,_ in batches}
   obs=[(sid,json.loads(p)) for sid,p in c.execute('SELECT source,payload FROM observations ORDER BY source,event_id') if sid in enabled]
+  if archive:obs=prefer_live_schedules(obs)
   return obs,health,{'http_requests':f.requests,'unchanged_responses':f.unchanged}
  finally:resolver.close();c.close()

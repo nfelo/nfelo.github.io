@@ -18,6 +18,23 @@ def norm(text):
  words=re.findall(r'[a-z0-9]+',text)
  return ' '.join(x for x in words if x not in ('fc','cf','afc','sc','fk','sk','ac','as','cd','club','football','futbol'))
 
+def scoped_label(text):
+ # These legal and sporting prefixes are ignored only inside a reviewed
+ # competition and with a matching dated appearance on the same side.
+ words=norm((text or '').replace("'",'').replace('’','')).split()
+ while len(words)>1 and words[0] in {'mh','mk','ms','ma','ihoud','kf','af','ks','mks','kks','wks','nk','mfk','pfc','sk','gks','rks','kghm','rc','sv','tsv','vfb','vfl','us','ssd','ss','asd'}:
+  words.pop(0)
+ return ' '.join(words)
+
+
+def single_round(r,source):
+ if r.get('leg') not in (None,0) or any(r.get(k) is not None for k in ('home_aggregate','away_aggregate','aggregate_before_home','aggregate_after_home')):
+  return False
+ label=r.get('round_name') or ''
+ if re.search(r'\b(?:group|league phase|league stage)\b',label,re.I):return True
+ return label.isdigit() and source['id'] in {'fotmob-42','fotmob-73','fotmob-10216','fotmob-525','fotmob-526','fotmob-132'}
+
+
 class Resolver:
  def __init__(self,ledger,connection):
   self.db=connection;self.c=live.duckdb.connect(str(ledger),read_only=True)
@@ -67,6 +84,93 @@ class Resolver:
   except (ValueError,TypeError):return []
   rows=[m for offset in (-1,0,1) for m in self.by_date[str(day+timedelta(days=offset))]+(self.witness_date[str(day+timedelta(days=offset))] if witness else []) if m['home_goals']==r.get('home_goals') and m['away_goals']==r.get('away_goals')]
   return list({(m['day'],m['home'],m['away']):m for m in rows}.values())
+ def review_ids(self,entries):
+  # Pin reviewed cross-border clubs and aliases to existing public codes,
+  # independent of the database's internal numbering.
+  by_code={r['code']:r for r in self.clubs.values()}
+  for entry in entries:
+   club=by_code.get(entry['code'])
+   if not club or any(club[k]!=entry[k] for k in ('country','name')):
+    raise ValueError('reviewed_club_changed:'+entry['code'])
+   for provider in ('fotmob','espn'):
+    if provider in entry:
+     self.bind(provider,entry[provider],club['club'],entry['label'],
+               dict(rule='reviewed_provider_id',code=entry['code']))
+
+ def link_replacements(self,batches):
+  # Treat a change of feed as an identity migration, not a new league or a
+  # reason to manufacture new clubs. Keep the evidence on each provider ID.
+  index={s['id']:(s,rows) for s,rows in batches}
+  for source,rows in batches:
+   if not source.get('replaces') or not rows:continue
+   prior,previous=index[source['replaces']]
+   labels=defaultdict(set);appearances=defaultdict(set);opponents=defaultdict(set)
+   for r in previous:
+    if r.get('lifecycle') not in ('fixture','result'):continue
+    h,a=[self.bindings.get((prior['provider'],str(r.get(side+'_id')))) for side in ('home','away')]
+    if h is None or a is None:continue
+    try:day=str(self.local_day(r,prior,h))
+    except (KeyError,ValueError,TypeError):continue
+    for side,club,other in [('home',h,a),('away',a,h)]:
+     for name in (r.get(side+'_name'),self.clubs[club]['name']):
+      label=scoped_label(name)
+      if label:labels[label].add(club)
+     appearances[day,side].add(club)
+     opponents[day,side,other].add(club)
+   provider=source['provider']
+   members=defaultdict(list)
+   for r in rows:
+    if r.get('lifecycle') not in ('fixture','result'):continue
+    for side,other in [('home','away'),('away','home')]:
+     pid=str(r.get(side+'_id') or '')
+     if pid:members[pid].append((r['date'],side,r.get(side+'_name'),str(r.get(other+'_id'))))
+   for _ in range(4):
+    proposals={};used={self.bindings[provider,pid] for pid in members if (provider,pid) in self.bindings}
+    for pid,records in members.items():
+     if (provider,pid) in self.bindings:continue
+     names=set();evidence=set()
+     for day,side,name,other in records:
+      match=labels.get(scoped_label(name),set())
+      if len(match)==1 and match & appearances[day,side]:names.update(match)
+      known=self.bindings.get((provider,other))
+      candidates=opponents.get((day,side,known),set())
+      if len(candidates)==1:evidence.add((next(iter(candidates)),day,known))
+     targets=names|{x[0] for x in evidence}
+     if len(targets)!=1 or targets & used:continue
+     if not names and (len({x[1] for x in evidence})<2 or len({x[2] for x in evidence})<2):continue
+     proposals[pid]=(next(iter(targets)),records[0][2],dict(source=prior['id'],
+         rule='dated_league_label' if names else 'two_dated_league_opponents',witnesses=sorted(evidence)))
+    counts=Counter(x[0] for x in proposals.values())
+    for pid,(club,name,proof) in proposals.items():
+     if counts[club]==1:self.bind(provider,pid,club,name,proof)
+    if not proposals:break
+
+ def link_rounds(self,batches):
+  # Fixtures can establish a stage, never a score. The directed pairing,
+  # competition and local match date must all match. Reject conflicting legs.
+  scheduled=defaultdict(list);missing=[]
+  for source,rows in batches:
+   if source['kind'] not in ('continental','domestic_cup'):continue
+   for r in rows:
+    life=r.get('lifecycle')
+    if life=='fixture' and source['provider']=='fotmob':pass
+    elif life=='result' and source['provider']=='espn' and not r.get('round_name') and r.get('leg') is None:
+     if any(r.get(k) is not None for k in ('home_aggregate','away_aggregate','aggregate_before_home','aggregate_after_home')):continue
+    else:continue
+    h,a=[self.bindings.get((source['provider'],str(r.get(side+'_id')))) for side in ('home','away')]
+    if h is None or a is None:continue
+    try:day=self.local_day(r,source,h)
+    except (KeyError,TypeError,ValueError):continue
+    key=(source['competition_key'],source['kind'],day,h,a)
+    if life=='fixture':scheduled[key].append((source,r))
+    else:missing.append((key,r))
+  for key,r in missing:
+   candidates=scheduled.get(key,[])
+   if len(candidates)!=1:continue
+   source,fixture=candidates[0]
+   if not single_round(fixture,source):continue
+   r.update(leg=0,round_name=fixture['round_name'],round_source=source['id']+':'+fixture['id'])
+
  def prepare(self,batches,as_of=None):
   as_of=as_of or date.today()
   for source,rows in batches:
@@ -77,6 +181,7 @@ class Resolver:
      if not pid or (provider,pid) in self.bindings or not country:continue
      found=self.names[country,norm(name)]
      if len(found)==1:self.bind(provider,pid,next(iter(found)),name,{'rule':'unique_normalised_country_label'})
+  self.link_replacements(batches)
   # Two independent dated fixtures connect spelling variants and foreign clubs
   # in a domestic league. A lone matching score can never merge identities.
   for _ in range(3):
@@ -110,6 +215,11 @@ class Resolver:
   for source,rows in batches:
    country=self.countries.get(norm(source.get('country')));provider=source['provider']
    if source['kind']!='league' or not country or not source.get('tier'):continue
+   if source.get('replaces'):
+    # During migration, unresolved names may be aliases of archived clubs.
+    prior=next(items for src,items in batches if src['id']==source['replaces'])
+    last=max((r.get('season') or 0 for r in prior),default=0)
+    rows=[r for r in rows if (r.get('season') or 0)>last]
    candidates=defaultdict(list)
    for r in rows:
     if r.get('lifecycle')!='result' or (r.get('kickoff') or r.get('date') or '')[:10]>as_of.isoformat():continue
@@ -143,7 +253,10 @@ class Resolver:
     matches=[m for m in self.near(r) if m['home']==h and m['away']==a and m['kind']==source['kind']]
     if len(matches)==1:votes[matches[0]['competition_key']]+=1
    saved=self.competitions.get(source['id'])
-   if saved:source.update(saved)
+   if source.get('replaces'):
+    original=next(s for s,_ in batches if s['id']==source['replaces'])
+    source['competition_key']=original['competition_key']
+   elif saved:source.update(saved)
    elif votes:
     key,count=votes.most_common(1)[0]
     if count>=3 and count/sum(votes.values())>=.8:
@@ -158,6 +271,7 @@ class Resolver:
       except ValueError:continue
       self.tiers[club].append((day,source['tier']))
   for club in self.tiers:self.tiers[club]=sorted(set(self.tiers[club]))
+  self.link_rounds(batches)
   # Reuse explicit leg/venue facts from an agreeing independent observation.
   facts=defaultdict(list)
   for source,rows in batches:
@@ -166,7 +280,7 @@ class Resolver:
     if h is None or a is None or r.get('lifecycle')!='result':continue
     try:day=self.local_day(r,source,h)
     except (ValueError,KeyError,TypeError):continue
-    facts[day,h,a,r.get('home_goals'),r.get('away_goals'),r.get('status')].append(r)
+    facts[source['competition_key'],day,h,a,r.get('home_goals'),r.get('away_goals'),r.get('status')].append(r)
   for records in facts.values():
    explicit=[r for r in records if r.get('leg') is not None]
    signatures={(r.get('leg'),r.get('aggregate_before_home'),r.get('aggregate_after_home')) for r in explicit}

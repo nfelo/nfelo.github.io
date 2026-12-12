@@ -83,6 +83,12 @@ def espn(payload,source):
     r[side+'_shootout']=t.get('shootoutScore');r[side+'_aggregate']=t.get('aggregateScore')
    groups={str((t.get('team',{}).get('groups') or {}).get('name') or '') for t in teams.values()}
    if len(groups)==1 and next(iter(groups)):r['round_name']=next(iter(groups))
+   # ESPN provides the tournament phase on the event, including on scoreboards
+   # whose competition.type and team.groups are absent. Only recognise explicit
+   # group/league labels. Knockout rounds still need their own leg evidence.
+   slug=str((e.get('season') or {}).get('slug') or '').lower()
+   if not r['round_name'] and re.fullmatch(r'(?:(?:first|second)-)?(?:league-phase|league-stage|group-stage|group-phase|group-[a-z])',slug):
+    r['round_name']=slug.replace('-',' ').title()
    notes=' '.join(str(x) for x in r['notes']);leg=re.search(r'([12])(?:st|nd) leg',notes,re.I)
    if leg:r['leg']=int(leg[1])
    if r.get('leg')==1:r.update(aggregate_before_home=0,aggregate_after_home=(r['home_goals']-r['away_goals']) if r['home_goals'] is not None and r['away_goals'] is not None else None)
@@ -169,18 +175,24 @@ def gsa(text,source):
  from lxml import html
  tree=html.fromstring(text);out=[]
  for node in tree.xpath('//*[@data-match_id]'):
-  logos=node.xpath('.//img[contains(@src,"/clubs/")]');teams=[]
+  logos=node.xpath('.//img[contains(@src,"/clubs/") or contains(@src,"/sport_entity/")]');teams=[]
   for logo in logos:
-   m=re.search(r'/clubs/[^/]+/(\d+)\.',logo.get('src',''))
+   m=re.search(r'/(?:clubs|sport_entity)/[^/]+/(\d+)(?:_\d+)?\.',logo.get('src',''))
    if m:teams.append((m[1],(logo.get('alt') or '').removeprefix('logo of ')))
   raw=' '.join(node.text_content().split());day=re.search(r'(\d\d)\.(\d\d)\.(20\d\d)',raw)
   if len(teams)!=2 or not day:continue
   goals=[''.join(x.itertext()).strip() for x in node.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," gsa-match-played ")]')]
-  r=dict(id=str(node.get('data-match_id')),provider='gsa',date=f'{day[3]}-{day[2]}-{day[1]}',date_basis='provider_local_date',season=int(day[3]),home_id=teams[0][0],away_id=teams[1][0],home_name=teams[0][1],away_name=teams[1][1],round_name='',leg=0 if source['kind']=='league' else None,neutral=None,lifecycle='unresolved',reasons=['unconfirmed_score_phase'],status=None,home_goals=None,away_goals=None)
+  r=dict(id=str(node.get('data-match_id')),provider='gsa',date=f'{day[3]}-{day[2]}-{day[1]}',date_basis='provider_local_date',season=source.get('season_year') or int(day[3]),home_id=teams[0][0],away_id=teams[1][0],home_name=teams[0][1],away_name=teams[1][1],round_name='',leg=0 if source['kind']=='league' else None,neutral=None,lifecycle='unresolved',reasons=['unconfirmed_score_phase'],status=None,home_goals=None,away_goals=None)
   if len(goals)==1:
    try:goals=list(map(str,score(goals[0])))
    except ValueError:pass
-  if source['kind']=='league' and len(goals)==2 and all(x.isdigit() for x in goals):r.update(lifecycle='result',status='F',home_goals=int(goals[0]),away_goals=int(goals[1]),reasons=[])
+  panel=node.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," gsa-match-row__score ")]')
+  label=' '.join(panel[0].text_content().split()) if len(panel)==1 else ''
+  if source['kind']=='league' and len(goals)==2 and all(x.isdigit() for x in goals):
+   if not panel or re.fullmatch(r'\d+\s*[-:]\s*\d+',label):
+    r.update(lifecycle='result',status='F',home_goals=int(goals[0]),away_goals=int(goals[1]),reasons=[])
+  elif source['kind']=='league' and not goals and re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',label) and panel[0].xpath('./p') and not node.xpath('.//*[contains(@class,"-live")]'):
+   r.update(lifecycle='fixture',reasons=[])
   out.append(r)
  return unique(out)
 

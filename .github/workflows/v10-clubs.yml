@@ -1,6 +1,14 @@
 name: Update club ratings
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - config/club_sources.json
+      - scripts/v10/free_update.py
+      - scripts/v10/free_sources.py
+      - scripts/v10/wider_sources.py
+      - scripts/v10/club_identity.py
   schedule:
     - cron: '45 5,14,22 * * *'
 permissions:

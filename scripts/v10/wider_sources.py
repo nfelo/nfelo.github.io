@@ -21,6 +21,31 @@ def round_keys(text,season_id):
   if isinstance(raw,dict):keys.extend(k for k in raw if re.fullmatch(r'\d+_\d+',k))
  return sorted(set(keys),key=lambda k:tuple(map(int,k.split('_'))))
 
+def prioritise_rounds(page, season, keys, checked, budget):
+ """Current rounds are on the page. Fetch nearby weeks, reserving a rotating slot."""
+ current=[]
+ for node in html.fromstring(page).xpath('//*[@data-weeks and @data-current]'):
+  key=node.get('data-current')
+  if node.get('data-competition_id')==str(season) and key in keys and key not in current:
+   current.append(key)
+ rest=[k for k in keys if k not in current]
+ def neighbours(step):
+  group=[]
+  for key in current:
+   stage,week=key.split('_')
+   target=stage+'_'+str(int(week)+step)
+   if target in rest:group.append(target)
+  return sorted(group,key=lambda k:checked.get(k,''))
+ # Multi-group leagues have several independent current weeks. Rotate them.
+ nearby=list(dict.fromkeys(k for d in (-1,-2,1,-3) for k in neighbours(d)))
+ ordered=sorted(rest,key=lambda k:checked.get(k,''))
+ if not current:return ordered[:budget]
+ recent=[k for k in nearby if k not in checked]
+ slots=max(0,budget-1) if budget>1 else 1
+ priority=(recent+[k for k in nearby if k in checked])[:slots]
+ if not checked and len(nearby)>=budget:priority=nearby[:budget]
+ return list(dict.fromkeys(priority+ordered))[:budget]
+
 def collect_gsa(source,fetcher,as_of,connection,old=()):
  connection.execute('CREATE TABLE IF NOT EXISTS gsa_rounds(source TEXT,season TEXT,round TEXT,checked_at TEXT,PRIMARY KEY(source,season,round))')
  connection.execute('CREATE TABLE IF NOT EXISTS wider_seasons(source TEXT PRIMARY KEY,url TEXT,season TEXT)')
@@ -30,17 +55,38 @@ def collect_gsa(source,fetcher,as_of,connection,old=()):
   candidate=urljoin(url,links[0][1]);newpid=candidate.rstrip('/').rsplit('/',1)[-1]
   if newpid!=pid:page=fetcher.text(candidate);url,pid=candidate,newpid
  if str(pid) not in page:raise ValueError('season_identity_missing')
+ if source.get('replaces'):
+  if not html.fromstring(page).xpath('//*[@data-competition_id=$pid]',pid=str(pid)):
+   raise ValueError('season_identity_missing')
+  source['season_year']=max(years(url),default=as_of.year)
  source['provider_id']=pid;connection.execute('INSERT OR REPLACE INTO wider_seasons VALUES(?,?,?)',(source['id'],url,pid))
- rows={r['id']:r for r in old};rows.update({r['id']:r for r in gsa(page,source)});keys=round_keys(page,pid)
+ rows={r['id']:r for r in old};current=gsa(page,source);keys=round_keys(page,pid)
+ def merge(records):
+  for r in records:
+   # A feed can temporarily revert to a clock or a suspended score.
+   # Retain a previously confirmed final until there is a confirmed correction.
+   if rows.get(r['id'],{}).get('lifecycle')=='result' and r['lifecycle']!='result':
+    source.setdefault('_warnings',[]).append({'event':r['id'],'error':'prior_final_retained'})
+    continue
+   rows[r['id']]=r
+ merge(current)
  checked=dict(connection.execute('SELECT round,checked_at FROM gsa_rounds WHERE source=? AND season=?',(source['id'],pid)))
- selected=sorted(keys,key=lambda k:(checked.get(k,''),keys.index(k)))[:source.get('rounds_per_refresh',4)]
+ selected=prioritise_rounds(page,pid,keys,checked,source.get('rounds_per_refresh',4))
+ if current:
+  for node in html.fromstring(page).xpath('//*[@data-weeks and @data-current]'):
+   key=node.get('data-current')
+   if node.get('data-competition_id')==str(pid) and key in keys:
+    connection.execute('INSERT OR REPLACE INTO gsa_rounds VALUES(?,?,?,?)',(source['id'],pid,key,datetime.now(timezone.utc).isoformat()))
+    checked[key]='on_page'
  for key in selected:
   try:
    text=fetcher.text('https://globalsportsarchive.com/en/widget/match_competition_round_gameweek',{'sport':'soccer','roundKey':key.split('_')[0],'activeSubRoundKey':key,'competitionId':pid,'user_timezone':source.get('timezone','UTC')})
    part=gsa(text,source)
    if not part:raise ValueError('round_returned_no_match_records')
-   rows.update({r['id']:r for r in part});connection.execute('INSERT OR REPLACE INTO gsa_rounds VALUES(?,?,?,?)',(source['id'],pid,key,datetime.now(timezone.utc).isoformat()));checked[key]='retrieved'
+   merge(part);connection.execute('INSERT OR REPLACE INTO gsa_rounds VALUES(?,?,?,?)',(source['id'],pid,key,datetime.now(timezone.utc).isoformat()));checked[key]='retrieved'
   except Exception as e:source.setdefault('_warnings',[]).append({'round':key,'error':str(e)})
+ if source.get('replaces') and not current and not any(v=='retrieved' for v in checked.values()):
+  raise ValueError('no_current_season_match_records')
  remaining=len(set(keys)-set(checked))
  if remaining or not keys:source.setdefault('_warnings',[]).append({'rounds_remaining':remaining,'round_enumeration_available':bool(keys)})
  source['_backfill']={'season_id':pid,'rounds_listed':len(keys),'rounds_retrieved':len(set(keys)&set(checked)),'rounds_remaining':remaining};connection.commit()
