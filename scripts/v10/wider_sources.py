@@ -1,6 +1,6 @@
 """Automatic season discovery and bounded, persistent GSA round reconciliation."""
 import json,re
-from datetime import datetime,timezone
+from datetime import datetime,timezone,timedelta
 from urllib.parse import urljoin
 from lxml import html
 from free_sources import gsa,years
@@ -53,7 +53,19 @@ def collect_gsa(source,fetcher,as_of,connection,old=()):
  url,pid=saved if saved else (source['url'],source['provider_id']);page=fetcher.text(url);links=season_links(page)
  if links and links[0][0]>=max(years(url),default=0) and links[0][0]<=as_of.year+1:
   candidate=urljoin(url,links[0][1]);newpid=candidate.rstrip('/').rsplit('/',1)[-1]
-  if newpid!=pid:page=fetcher.text(candidate);url,pid=candidate,newpid
+  if newpid!=pid:
+   # The season menu can list next year's competition months before it has
+   # a schedule. A placeholder or an outage must not displace the active feed.
+   try:
+    next_page=fetcher.text(candidate)
+    identified=html.fromstring(next_page).xpath('//*[@data-competition_id=$pid]',pid=newpid)
+    upcoming=gsa(next_page,source) if identified else []
+    usable=any(r['lifecycle'] in ('fixture','result') and r['date']<=str(as_of+timedelta(days=35)) for r in upcoming)
+    current_pending=any(r['lifecycle']=='fixture' and r['date']>=str(as_of) for r in gsa(page,source))
+    if usable and not current_pending:page,url,pid=next_page,candidate,newpid
+    else:source.setdefault('_warnings',[]).append({'next_season':newpid,'info':'current_season_retained'})
+   except Exception as error:
+    source.setdefault('_warnings',[]).append({'next_season':newpid,'error':str(error)})
  if str(pid) not in page:raise ValueError('season_identity_missing')
  if source.get('replaces'):
   if not html.fromstring(page).xpath('//*[@data-competition_id=$pid]',pid=str(pid)):

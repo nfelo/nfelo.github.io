@@ -11,7 +11,8 @@ import numpy as np
 from region_fit import INDEX, REGIONS, change, probabilities, quadrature
 from world_model import DRIFT, day_number
 from profile_data import publish_club_profiles, publish_reviewed_histories
-from history_revisions import publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs
+from history_revisions import (publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs,
+                               remove_archived_duplicates, update_fixture_counts)
 
 HERE=Path(__file__).resolve().parent
 
@@ -46,6 +47,8 @@ def fixture_forecasts(site, state, clubs, offsets, cov):
     from december import reviewed_fixtures
     resolve_fixture_clubs(partitions, clubs, HERE/'overlay')
     reviewed_fixtures(partitions,root,state,clubs)
+    removed=remove_archived_duplicates(partitions)
+    update_fixture_counts(site/'data',partitions,removed)
     for path,part in partitions.items():
         games=part['fixtures']; eligible=[]
         games.sort(key=lambda r:(r['date'],str(r['id'])))

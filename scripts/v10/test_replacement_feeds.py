@@ -144,3 +144,24 @@ class ReplacementTests(unittest.TestCase):
             resolver.review_ids([entry])
         with self.assertRaisesRegex(ValueError,'reviewed_club_changed'):
             resolver.review_ids([dict(entry,country='england')])
+
+    def test_season_transition_keeps_the_last_populated_page(self):
+        final=match('<div class="gsa-match-played">2:0</div>')
+        base='https://globalsportsarchive.com/en/soccer/competition/test-'
+        current=('<div class="gsa-comp-dropdown__list"><a href="'+base+'2027/2">2027</a></div>'
+                 '<div data-competition_id="1">'+final+'</div>')
+        good='<div data-competition_id="2">'+match('<p>18:00</p>').replace('05.12.2026','02.01.2027')+'</div>'
+        for candidate,expected in [('<div>2027</div>','1'),(OSError('outage'),'1'),(good,'2')]:
+            fetch=Mock()
+            fetch.text.side_effect=[current,candidate]
+            route=dict(id='gsa-1',provider_id='1',kind='league',url=base+'2026/1',replaces='fotmob-1')
+            with sqlite3.connect(':memory:') as db:
+                rows=collect_gsa(route,fetch,date(2026,12,12),db)
+                self.assertEqual(db.execute('SELECT season FROM wider_seasons').fetchone()[0],expected)
+                self.assertEqual(rows[0]['lifecycle'],'result' if expected=='1' else 'fixture')
+
+    def test_provider_affixes_stay_scoped_to_dated_league_matching(self):
+        from club_identity import scoped_label, norm
+        for old,new in [('Al-Adalah','Al Adalah Saudi Club'),('Hà Nội FC','CLB Hà Nội'),('Ararat Armenia','Ararat-Armenia FA')]:
+            self.assertEqual(scoped_label(old),scoped_label(new))
+            self.assertNotEqual(norm(old),norm(new))

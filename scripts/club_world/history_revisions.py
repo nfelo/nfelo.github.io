@@ -169,3 +169,63 @@ def resolve_fixture_clubs(partitions, clubs, overlay):
             side["club"] = dest if club else None
             if club:
                 side.update(name=club["name"], association=club["country"])
+
+
+def remove_archived_duplicates(partitions):
+    """A dated alias can collapse two distinct provider IDs to one pairing."""
+    removed = []
+    for part in partitions.values():
+        def key(row):
+            return row["date"], row["home"].get("club"), row["away"].get("club")
+
+        def archived(row):
+            return row["source"]["key"].startswith("fotmob-")
+
+        live = {key(row) for row in part["fixtures"] if not archived(row) and all(key(row))}
+        kept = []
+        for row in part["fixtures"]:
+            if archived(row) and key(row) in live:
+                removed.append(row)
+            else:
+                kept.append(row)
+        part["fixtures"] = kept
+    return removed
+
+
+def update_fixture_counts(data, partitions, removed):
+    """Reconcile calendar, competition and source totals after identity corrections."""
+    if not removed:
+        return
+    days = Counter()
+    scopes = defaultdict(list)
+    horizons = {}
+    for part in partitions.values():
+        for row in part["fixtures"]:
+            day, co, source = row["date"], row["competition"], row["source"]["key"]
+            days[day] += 1
+            scopes[co["scope"], str(co["season_anchor"])].append(day)
+            horizons[source] = max(day, horizons.get(source, ""))
+    def load(file):
+        return json.loads((data / file).read_bytes())
+
+    publication = load("publication.json")
+    publication["fixtures"] = sum(days.values())
+    write(data / "publication.json", encode(publication))
+    calendar = load("indexes/dates.json")
+    for day in calendar["dates"]:
+        day["fixtures"] = days[day["date"]]
+    write(data / "indexes/dates.json", encode(calendar))
+    coverage = load("coverage.json")
+    for row in coverage["coverage"]:
+        dates = scopes.get((row["competition_scope"], str(row["season_anchor"])), [])
+        row.update(fixtures=len(dates), latest_fixture=max(dates, default=None))
+    write(data / "coverage.json", encode(coverage))
+    from datetime import date
+    health = load("source-health.json")
+    affected = {row["source"]["key"] for row in removed}
+    for row in health["source_health"]:
+        if row["source_key"] in affected:
+            last = horizons.get(row["source_key"])
+            row["fixture_horizon_days"] = ((date.fromisoformat(last) - date.fromisoformat(publication["as_of"])).days
+                                           if last else None)
+    write(data / "source-health.json", encode(health))

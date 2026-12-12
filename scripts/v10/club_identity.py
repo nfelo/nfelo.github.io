@@ -21,9 +21,10 @@ def norm(text):
 def scoped_label(text):
  # These legal and sporting prefixes are ignored only inside a reviewed
  # competition and with a matching dated appearance on the same side.
- words=norm((text or '').replace("'",'').replace('’','')).split()
- while len(words)>1 and words[0] in {'mh','mk','ms','ma','ihoud','kf','af','ks','mks','kks','wks','nk','mfk','pfc','sk','gks','rks','kghm','rc','sv','tsv','vfb','vfl','us','ssd','ss','asd'}:
+ words=norm((text or '').replace('Đ','D').replace('đ','d').replace("'",'').replace('’','')).split()
+ while len(words)>1 and words[0] in {'mh','mk','ms','ma','ihoud','kf','af','ks','mks','kks','wks','nk','mfk','pfc','sk','gks','rks','kghm','rc','sv','tsv','vfb','vfl','us','ssd','ss','asd','clb','umf'}:
   words.pop(0)
+ while len(words)>1 and words[-1] in {'fa','saudi'}:words.pop()
  return ' '.join(words)
 
 
