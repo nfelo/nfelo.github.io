@@ -3,338 +3,338 @@
   "source_url": "https://github.com/BrazilianFootball/Data",
   "licence": "MIT",
   "attribution": "Igor Patricio Michels and contributors; source match reports: CBF",
-  "refreshed_at": "2026-12-06T22:27:49+00:00",
+  "refreshed_at": "2026-12-13T21:59:25+00:00",
   "first": "2013-04-03",
   "last": "2025-12-21",
-  "matches": 18929,
-  "snapshot_bytes": 206374,
-  "snapshot_sha256": "5a7d2f77dc13d8d1c74ccb656c702b68046349ef0155d6a462fb03f06dd8774a",
-  "upstream_set_sha256": "1e79d8d384b3f64e5b2f59d7635d4755b909508b1a041732fc62f5a078a83a78",
+  "matches": 18942,
+  "snapshot_bytes": 206502,
+  "snapshot_sha256": "2f55fc8a8c0ca4a65b1db87dbd4c88bf83e55e17f3b0d09c969e6f8dc21e6e15",
+  "upstream_set_sha256": "8b45e10d3210653877ac150642224264951a856b097a7429312175f5eeaea22a",
   "upstream_files": [
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2013_games.json",
-      "bytes": 1461381,
-      "sha256": "9f0bf5bf32dce923bfff2cf5deecd6c5a6f2c4ee8360f30ea53f3c43bfacc9cd"
+      "bytes": 1478517,
+      "sha256": "a7a6de88f255cd33f14180c4da3c25ac774d3ab0c17aa10d9a541827359372d6"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2014_games.json",
-      "bytes": 1477491,
-      "sha256": "40444a9dd1b3bb614722637370addb7ee1526169963658582fee695d25bee09f"
+      "bytes": 1495832,
+      "sha256": "e9df0851adc3a6fd62d6c281449f39294a2a2574e5b412e8e584be3fb27cf3ca"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2015_games.json",
-      "bytes": 1532040,
-      "sha256": "d38c6891503a12536e4282fdc55139af9d9c431bb09c4130365eed6e6de7c847"
+      "bytes": 1549049,
+      "sha256": "408693f227ed397350abb049b30a808d264eb66bbbd0b47eb9e1c216409cbc0f"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2016_games.json",
-      "bytes": 1544998,
-      "sha256": "54e92a7166bddc2755c2135adc05864be0a092fccbbaf2f53cced1a57d01af89"
+      "bytes": 1562772,
+      "sha256": "345b6d519f8c120dc38f7d36aee35bb0d2c86ae036f358e251173646f804a815"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2017_games.json",
-      "bytes": 1577692,
-      "sha256": "dfbc1c78f00fc0bc6d0cca6f3a875e91e930f608844db86b4b4abdd248e7c483"
+      "bytes": 1595351,
+      "sha256": "c01e10fe6a9241c4268672303149af3b0d30c368bbc8f8f21bba1c418007c247"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2018_games.json",
-      "bytes": 1585127,
-      "sha256": "adb997290c362d9cf5d94ca626daf87c18891ccf000120793341c3235938fef6"
+      "bytes": 1603057,
+      "sha256": "9c4f157fbeb84b26cab25ceb90a9abcda2f84d1b2e82d992fe6ab3f1681af3aa"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2019_games.json",
-      "bytes": 1589413,
-      "sha256": "c97ef1dd2f64c1b85f4dd825f04cb7516f76ab5a162473ded46d4b97547fa678"
+      "bytes": 1608577,
+      "sha256": "e0593e6abcd0d35d97ef5dba419892667ec5e9cffec561b43de5fd86c3ae45a2"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2020_games.json",
-      "bytes": 1734533,
-      "sha256": "139d941d1405b6672c429d8e9962eda0f832329f9f88826de862b94d80038ebe"
+      "bytes": 1758128,
+      "sha256": "775af7ec85ad58338f65c209d81d4453227ed0577002f37a1701aa279e7bd6a7"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2021_games.json",
-      "bytes": 1742830,
-      "sha256": "1e4ab6aa897a86c82c956bc3b13c28a3236aef0a0c8e5759e336d83abd91f343"
+      "bytes": 1766627,
+      "sha256": "60f523b277038b33df66b1edf2ebeb4c56eac9034b030607bf3bdbd2e05b23d0"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2022_games.json",
-      "bytes": 1785157,
-      "sha256": "308074f77f4401e8e7f831666f68b21e75e1a0219130ddbbd7d7b97f414be3dc"
+      "bytes": 1807873,
+      "sha256": "e64325b3dfa55c24b18ed2fc3cea105a27e5b73aede6d4bb495afb2a97b84071"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2023_games.json",
-      "bytes": 1798677,
-      "sha256": "a9daa501e07d10b61c032c4d5f3a5a27e3c7c91a9a0b2c8f074211edfa6c7b34"
+      "bytes": 1822319,
+      "sha256": "2c310e484d488353ab5241938b9c8620d267faf9f29b5bb77210c4ecd8bad6e2"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2024_games.json",
-      "bytes": 1776650,
-      "sha256": "463aeaf3deef533d3e46543556a5ea20f4e345f88e145acc6b8766c7e63f8d37"
+      "bytes": 1835586,
+      "sha256": "277f7a104fb60e91f3b07161055bdb0c80242b77cc147a5c5e01101a3c3c912a"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_A_2025_games.json",
-      "bytes": 1750821,
-      "sha256": "12625540b968822140ed2f397ef354261682939be5c967ef2ffbeee7be09ac4b"
+      "bytes": 1810157,
+      "sha256": "8ba0002f92f51ac0f93f4244da6732ffab967f6b6b4a8a646ec00bb012b0e741"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2013_games.json",
-      "bytes": 1415424,
-      "sha256": "b902e6f45e1c852eba217c612b0d078d4f100d01c6b139b82816eeebe0836972"
+      "bytes": 1431422,
+      "sha256": "d79d252a9b4726899c72267934ab0f475bf3624598b1234e82ce18a3a62996b7"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2014_games.json",
-      "bytes": 1448324,
-      "sha256": "fe205806c19ccf97182530ae80f01301e8f92ebe4b04349c36852e8b4e3d3172"
+      "bytes": 1466066,
+      "sha256": "209c1bfe6d47ae57860edb5c567dfac1127c2aa096dab51a8ec6e535942595de"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2015_games.json",
-      "bytes": 1465027,
-      "sha256": "59b0086ed3c290f585731aa71a367fc5cf304390d1cc6a7130cfa5e88401fd52"
+      "bytes": 1482451,
+      "sha256": "b04cfd17c07fa2fe9f2d85c659efb1e23c7d52cb8b759356cd55cd58f0999240"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2016_games.json",
-      "bytes": 1476821,
-      "sha256": "5a440c5d3849bbafdeeddea9542cc3d99f86f04462b5d10c0f202177d2801140"
+      "bytes": 1494933,
+      "sha256": "a56acc4e886db5f71219a3c2f794b970a04689a891106b0ab80f60fd6520fcb0"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2017_games.json",
-      "bytes": 1440258,
-      "sha256": "9f382252e4370e0eb22ee36944d207eb9c68afb3f5f98065b45d32b75ed3b947"
+      "bytes": 1458536,
+      "sha256": "0504c5eeef929775a545aa5e081bed16ef3636083cc69072bd0e09da5dc1e513"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2018_games.json",
-      "bytes": 1496388,
-      "sha256": "663f2c4fa1e86f266e7941b72f250cad031d3c5d612a50af31a163bdf59835d6"
+      "bytes": 1513345,
+      "sha256": "3f177be8e602426bb3f27e9f878e58ca0621b67fb40125e9590b265eceb69bb8"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2019_games.json",
-      "bytes": 1525294,
-      "sha256": "2381180d16ab2dc08995e7102cb4481e1e7d9aa51aa386064880266dc965ffd4"
+      "bytes": 1543405,
+      "sha256": "efdb333fa5196ca8a9c4cbdb5999f26a89e5500cc711d3095b0036e04f2d4a6f"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2020_games.json",
-      "bytes": 1613994,
-      "sha256": "98bae604c189edfb4b513fe6932e22d80e0d3fbce3b327c57e4e6e1d6d5b783f"
+      "bytes": 1635275,
+      "sha256": "4f6a297f7e47f8ec00dda919737e9a329748d4a8a87acdac253acd19c848ba31"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2021_games.json",
-      "bytes": 1644842,
-      "sha256": "848a715ccc10f2a44b401f5877a3ae2586d305b5eda2dc59210f828f0943e6d6"
+      "bytes": 1667388,
+      "sha256": "941eed8a31c212272f79bda1c8f70332b0eb72fd6775552a3735c39313a3db45"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2022_games.json",
-      "bytes": 1673039,
-      "sha256": "7aeaf52c6cea8499ef485aff2c2659a0028b8f6f4c2c78ce04fc14af84f20310"
+      "bytes": 1692906,
+      "sha256": "8e82f29134162335175cf26001d5c1c5bb726e4edbd15dbfad2109768a676bb8"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2023_games.json",
-      "bytes": 1707903,
-      "sha256": "4be0503942607ac885976f43706bda0b16528e56134fda9b6f260d4f91687242"
+      "bytes": 1729627,
+      "sha256": "e19e396bb3adeadeb2e9deac1533f87b319f5491c60188c35aa765b4804fafd2"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2024_games.json",
-      "bytes": 1666148,
-      "sha256": "d6778e06fe9707000fb05d8fd0e312ebebedda0d5b05e770c3ca0abaa88a97ee"
+      "bytes": 1737921,
+      "sha256": "022d6050371c9162e916b006ea6dc2563db6392bc247d18bbc216f68de94e5c6"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_B_2025_games.json",
-      "bytes": 1715242,
-      "sha256": "712771bc5de790cf5713fab993c8f6075996eb19647b9058925a956f38918320"
+      "bytes": 1807122,
+      "sha256": "5ae120604cc9f7502eb17d0af2613e79c7ed568814407fa29d54d67d56ea7c93"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2013_games.json",
-      "bytes": 778528,
-      "sha256": "247ca4817dfb3973a89d29931306c6fcfbe56dae7e41c14bd6fe6f12538f0423"
+      "bytes": 788451,
+      "sha256": "e095ff8606de4d7bb0618a1d75498d05082b9b1066f0aed393d05b0ec378e294"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2014_games.json",
-      "bytes": 717105,
-      "sha256": "46f91b5975bc5e6cb4898ba9cae5caeefa850352de7bae22fed9b1bfc670dc86"
+      "bytes": 725449,
+      "sha256": "d2263f70f4f228db844a40d6de0b67fde912f306ede50cb96e4e476cf783874b"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2015_games.json",
-      "bytes": 729238,
-      "sha256": "e3924732708e9055df47f6a2e372ce007ddd6fb9cbf44cfbc858d491c6355a1c"
+      "bytes": 738812,
+      "sha256": "822e1b469e7fc6563caf9f70ca2910e63f7916127a7cb62c34bf8613a0c59e7c"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2016_games.json",
-      "bytes": 722834,
-      "sha256": "8ab54535af9fb844c23ab99b9b88c0ea6521be923ba539f69996a8a7d9a7db91"
+      "bytes": 732144,
+      "sha256": "0dc32a9e1455500f7af200cb5dcadc996a5874a7f1b66f9a44c03eb3662a6664"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2017_games.json",
-      "bytes": 747101,
-      "sha256": "6cec9f026720b0b2140e8cf2055fc40cc2864510d22d3aadf8ef2995a3d316a0"
+      "bytes": 756843,
+      "sha256": "fa5331685aa7374487d32be0585e8fb4471d3f54ad857a6face2d1a69a61cece"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2018_games.json",
-      "bytes": 773103,
-      "sha256": "3ec27bdae424e903b25f4196406a6056b6e10bc0afe70e12b909beedcc72f038"
+      "bytes": 782225,
+      "sha256": "46f0d8e20c14dcb987b0b019b7712d1701e3214acd00d3574155a1745c0085e3"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2019_games.json",
-      "bytes": 774592,
-      "sha256": "ebcddf0bf157c3df687d45c8b8ea41d714aaf1146fd4fc564b76552060996b43"
+      "bytes": 784261,
+      "sha256": "3e9f221de1a2ca556335a8e7741ea32e51d2d1b561b6b996601f5fdddba00402"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2020_games.json",
-      "bytes": 862487,
-      "sha256": "8d2e6b829e43b52ad94a167ff19249d8500362f9830e5c4c2f39c40aca3eea4f"
+      "bytes": 874260,
+      "sha256": "4883e293a66b06421b00ce84dbca81d97a5bd8155273c449836e7e84bdbc7589"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2021_games.json",
-      "bytes": 883882,
-      "sha256": "edc650b244fe4a24cc6d581f3dee6fe76246aee4ab0b71061bd24e1c4ae169ca"
+      "bytes": 895517,
+      "sha256": "29c70bdba1243784b58276570a96f31dfcbfd02e2fec549dcd9b081177b42685"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2022_games.json",
-      "bytes": 957526,
-      "sha256": "045dbaf351bb17ac4d382a9b57f82f4aec5dc56550627178f86e7e73e81b80b8"
+      "bytes": 969961,
+      "sha256": "189699b798b873772bc66ae35d5bd3d3ee807711f0d89443c2f2386ad9df8ce9"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2023_games.json",
-      "bytes": 973866,
-      "sha256": "2b2de95cf340e30ad13c93e33667e796a0b5c78b1a3b28039a4b4d11a8c618d0"
+      "bytes": 985431,
+      "sha256": "c679cba1c166b4ac2bebe4381b17758c750124a21c06859de7046894d76a8812"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2024_games.json",
-      "bytes": 969905,
-      "sha256": "8786b84221e38cd586e488b920b1ffb6283360d7650bc5d6cac250a6c246416a"
+      "bytes": 1006572,
+      "sha256": "63de9b13d0870c93c20fad340ec4cb0ff617968c567e41f2b6c62a4dc30346ec"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_C_2025_games.json",
-      "bytes": 939977,
-      "sha256": "87e3a58dea842a233702d509502436667f825a6c6372244468c57bfe35e43ec9"
+      "bytes": 988275,
+      "sha256": "ac967b9ef194e6c915a56834ea611358e807a419a36fd6d3a0ea5d5a03cd8c04"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2013_games.json",
-      "bytes": 676016,
-      "sha256": "860b0a495936ba860d21342ac62a81001a673ce8ca0a99b0793efb36da563a30"
+      "bytes": 684744,
+      "sha256": "d7541c7fb6478b41eb2305c7b3ca5ef8ce9fbe5dd0670d06becebeb6d8df2a0c"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2014_games.json",
-      "bytes": 735742,
-      "sha256": "2fef8187a310661d0e745735ecbd5f03e7e3ce31c79495c5610036a586c177da"
+      "bytes": 744383,
+      "sha256": "788adcf90341e4076629f61b5cb653aa26bcc43c71a0928245d5575a93382cf9"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2015_games.json",
-      "bytes": 699962,
-      "sha256": "49ea88a6dc0d847cf3455239bc2a42897543786fdde334fd36121755a567cafc"
+      "bytes": 709550,
+      "sha256": "12b8d93e4c90b827448ef53ed44f017e61818592469cb4e25cd4c33445128e1b"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2016_games.json",
-      "bytes": 997755,
-      "sha256": "7b2e13fab934a313584b48438cebbe97f252e3f4d9ae1bcac512b3be17a3c0d8"
+      "bytes": 1010412,
+      "sha256": "00619f5ea05cda4244f3c93596074478def7d37fb5ad385a22d9fa78bc566a39"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2017_games.json",
-      "bytes": 1013233,
-      "sha256": "d00ba6bc71b05af07746b0f32381bf792309c3152a0df1a7ecff5ee4ca19080b"
+      "bytes": 1026720,
+      "sha256": "d4dfec8541c8e9401f7c8d29006f6476a2fa05e7477688c91571c3aae7c2be9f"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2018_games.json",
-      "bytes": 1017525,
-      "sha256": "12828eb027ade58d027d4bf5ba78a2ec20f35a89b38794e3d046cf95edbc21c0"
+      "bytes": 1029533,
+      "sha256": "a11ff6d25ae1299d18ae9844897d29bb9a5e275f63cebd2446a883709e168ade"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2019_games.json",
-      "bytes": 1020814,
-      "sha256": "3db873d8782d709c902ea81b3abd6bcd9d26df2b11b2a0e6ac5776e6e5d52761"
+      "bytes": 1033337,
+      "sha256": "29c3b6a7a2c3dec6a86d4b2e2f8e3baf4b251833f285aaa5461059fd4e261e00"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2020_games.json",
-      "bytes": 2107265,
-      "sha256": "8ea2018c65824f680a56f914e105cad400eaa01a42d6325e38c964406b409f4c"
+      "bytes": 2138231,
+      "sha256": "9c3e82e2dc45209876d6e0d2369b6b24d59471854468a90cf0fca8cec5ffc3c2"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2021_games.json",
-      "bytes": 2160042,
-      "sha256": "8062e0200f3e6a87ee91fb314c8c0d006f5a442b9e19fc84df6dcc32069ba99b"
+      "bytes": 2192197,
+      "sha256": "cbeac2cca157e71b5b8b27b454ba53634bf1a69c243061ee266581b89d45b59f"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2022_games.json",
-      "bytes": 2190956,
-      "sha256": "b9a4e102318874421ad3b632231fe0dade6a847eea7f99d7cd611359dd651633"
+      "bytes": 2219493,
+      "sha256": "8ef74fdfe9abd4c7de3bc221690732053759e0eda65a6b682d94f34b304e040c"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2023_games.json",
-      "bytes": 2305094,
-      "sha256": "6368b98f6ef0c01517e478cc8a1b3aaafb74b18a93480ac5528d4f29bfa4acef"
+      "bytes": 2336138,
+      "sha256": "a96869ef7182df2ed452d9144e421582d1dfc2e754c881eb755b421b8eb4f8eb"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2024_games.json",
-      "bytes": 2241143,
-      "sha256": "682ec573d16249f4dea2be8817da0436d18155c97de6cf99de743134e83fde56"
+      "bytes": 2342874,
+      "sha256": "8efdf01b12dea844760eb0d7a8a28927217a3688dabf7dbac53675c92cc05519"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/Serie_D_2025_games.json",
-      "bytes": 2265812,
-      "sha256": "e73eb7465691d6078379f3176775110c04af2d649907c58e587cf6c1e9c47cec"
+      "bytes": 2371857,
+      "sha256": "67f0af8d203572278df3c1e9c1ffb4c2a363925de4b4e31ef59103dd89fa654f"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2013_games.json",
-      "bytes": 560288,
-      "sha256": "020b9fee781e160b80343d8c82060d3b9c7279c0cc6ad33d69348005e509953e"
+      "bytes": 567381,
+      "sha256": "1014351a9cd1e8b48cf8c346cf121b0aa8127c42eaa99b8876f35817549e20b0"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2014_games.json",
-      "bytes": 604213,
-      "sha256": "44c6ec7ccdd7e84171fce9e3034316d17811f335dcb15f09b2054aae137c6004"
+      "bytes": 611240,
+      "sha256": "3804251cb70d22b6db18ef4d4ab1f02507ed6c081f47c31c4cdc9e72940a10cd"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2015_games.json",
-      "bytes": 609071,
-      "sha256": "5144a3d3d0e40535987f71f5530be4ca9bce98dbbfda4bed66282820dce41062"
+      "bytes": 616192,
+      "sha256": "307743f034ee50e37d2c477dc9c60691f2c22165bfefc4e45382d0bb7aafc0fe"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2016_games.json",
-      "bytes": 624578,
-      "sha256": "825c421a9a2bd273018a5c36d696ba0a1bd84baf240b9a914ca27a6f37c5b08d"
+      "bytes": 632194,
+      "sha256": "f918b2ae4b1b57a62926e03043f0d18107c207031f5dadf137bd0e4792dbcca2"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2017_games.json",
-      "bytes": 471502,
-      "sha256": "faa3443019dc9bf7977dc3e75273e4600a8154334cd9b4b65e769fc6997337ee"
+      "bytes": 477151,
+      "sha256": "fba144ab90647ce54c234d92034215a4ae3613f616bb2f83a13c2b761f055409"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2018_games.json",
-      "bytes": 478170,
-      "sha256": "757e9867a22b12bcbde0234f704ff4cc0c5a2d49f4e1f8bdbc498eb4a469b0da"
+      "bytes": 483995,
+      "sha256": "c67265999db15898e3351755db189a9aedce333bd21e0c26f365950346402060"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2019_games.json",
-      "bytes": 482396,
-      "sha256": "a809d91b0843dd91c1621633ab5a626e9da053d9ae20bac479a9865cfb4592f6"
+      "bytes": 488602,
+      "sha256": "0b8c98aaf0f49ada86fb6ecbc395dcd7ddbe1f9c450280d51930d39c7c15b4e6"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2020_games.json",
-      "bytes": 506369,
-      "sha256": "bfb5f813da72345eec8692c876cf97dedffb3cbd4d0d4dbf66f189a87b79489a"
+      "bytes": 512971,
+      "sha256": "4f3e9e167174ca613bb0af321a53c6ac44d3814328d4b392189a596db9af37b4"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2021_games.json",
-      "bytes": 537148,
-      "sha256": "5af20f6e6113a1e26dbb74ea39a1fca7b6fef1b1e7ae24703df2bead07a2109f"
+      "bytes": 543875,
+      "sha256": "16c9a6ff0956d5b01e49e9b1ba4cce2a96a5f1762484781aa23a1cb732e8b5ab"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2022_games.json",
-      "bytes": 547725,
-      "sha256": "28337c9aa7c0d61f099d983df4f2e23d4e9c6feee06f812399a98136bd07c067"
+      "bytes": 555823,
+      "sha256": "b5465af8ee22d6375187b66d59cfe654e2ab930158740acb5055101d505401d7"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2023_games.json",
-      "bytes": 555233,
-      "sha256": "965bf3c115562169332c9f6ad44f6a07f858afeffb34c846f2df7bb8bf0e4fd4"
+      "bytes": 562022,
+      "sha256": "e3dd5c7bc0a5b7001983520eae9226b50ab7f22a870de65419da1f77f7769937"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2024_games.json",
-      "bytes": 562776,
-      "sha256": "8436d50bec3643f2137b6ee63fa383ac507813b253692823251c38db4b259174"
+      "bytes": 575801,
+      "sha256": "47c52d150b2cf2a70478971f346ca66264bc93dd175eb0f351b96d874c91d2a1"
     },
     {
       "url": "https://raw.githubusercontent.com/BrazilianFootball/Data/master/results/processed/CdB_2025_games.json",
-      "bytes": 545656,
-      "sha256": "672f0800012276a759cfdb9cdc5a10504e2e29e4bded82cd4c94d5cd2760c240"
+      "bytes": 572627,
+      "sha256": "d17e0498eed962d7cc6017b301946e68b5587481d4ce36fbaa29ff76b1ac67d9"
     }
   ]
 }
