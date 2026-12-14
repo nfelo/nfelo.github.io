@@ -118,6 +118,10 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_4a1ab36d1de01654202460ca8a1",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_4ac31012f04fd43614ce0ea9937",
       "reason": "regulation outcome unavailable"
     },
@@ -210,6 +214,10 @@
       "reason": "different ID for a retained fixture"
     },
     {
+      "match_id": "live_7f3c9bd6fdc6523d971f65b7a85",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_8714724f50a0786bd300e228cef",
       "reason": "regulation outcome unavailable"
     },
@@ -220,6 +228,10 @@
     {
       "match_id": "live_8d4f348892cc794655249b01f14",
       "reason": "unresolved club identity"
+    },
+    {
+      "match_id": "live_8dc3de7835299ccda0f92f92468",
+      "reason": "regulation outcome unavailable"
     },
     {
       "match_id": "live_8ffc3a417e1792a6249a99d3fe2",
@@ -394,11 +406,11 @@
       "reason": "regulation outcome unavailable"
     }
   ],
-  "matches": 1693080,
+  "matches": 1693397,
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "post_cutoff": 6259,
-  "through": "2026-12-12",
-  "upstream": "e3cd35661b835bc6c4e16459fb232d7222b71be0d7a5638716b71c4bd278235a",
-  "upstream_matches": 1699141,
+  "post_cutoff": 6499,
+  "through": "2026-12-14",
+  "upstream": "330f3596f4667f34877f51023dafe96216533d5dcd1ef9c24a2f348ab3632185",
+  "upstream_matches": 1699461,
   "withdrawn_reviewed_rows": 0
 }
