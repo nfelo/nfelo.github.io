@@ -5,7 +5,7 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-15T12:06:26+00:00",
+  "checked_at": "2026-12-15T16:51:31+00:00",
   "fixtures": [
     {
       "date": "2027-01-09",
@@ -1607,9 +1607,9 @@
       "date": "2027-03-30",
       "date_precision": "day",
       "team1_code": "OM",
-      "team2_code": "RU",
+      "team2_code": "IR",
       "team1_name": "Oman",
-      "team2_name": "Russia",
+      "team2_name": "Iran",
       "tournament_code": "F",
       "tournament_name": "Friendly",
       "city": "",
