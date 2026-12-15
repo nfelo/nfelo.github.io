@@ -5,8 +5,22 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-15T02:14:25+00:00",
+  "checked_at": "2026-12-15T12:06:26+00:00",
   "fixtures": [
+    {
+      "date": "2027-01-09",
+      "date_precision": "day",
+      "team1_code": "OM",
+      "team2_code": "JO",
+      "team1_name": "Oman",
+      "team2_name": "Jordan",
+      "tournament_code": "F",
+      "tournament_name": "Friendly",
+      "city": "",
+      "country": "Oman",
+      "neutral": false,
+      "home_sign": 1
+    },
     {
       "date": "2027-01-31",
       "date_precision": "day",
@@ -410,6 +424,20 @@
       "tournament_name": "African Nations Cup qualifier",
       "city": "",
       "country": "Nigeria",
+      "neutral": false,
+      "home_sign": 1
+    },
+    {
+      "date": "2027-03-25",
+      "date_precision": "day",
+      "team1_code": "OM",
+      "team2_code": "RU",
+      "team1_name": "Oman",
+      "team2_name": "Russia",
+      "tournament_code": "F",
+      "tournament_name": "Friendly",
+      "city": "",
+      "country": "Oman",
       "neutral": false,
       "home_sign": 1
     },
@@ -1572,6 +1600,20 @@
       "tournament_name": "European Nations League B/C Play-off",
       "city": "",
       "country": "Georgia",
+      "neutral": false,
+      "home_sign": 1
+    },
+    {
+      "date": "2027-03-30",
+      "date_precision": "day",
+      "team1_code": "OM",
+      "team2_code": "RU",
+      "team1_name": "Oman",
+      "team2_name": "Russia",
+      "tournament_code": "F",
+      "tournament_name": "Friendly",
+      "city": "",
+      "country": "Oman",
       "neutral": false,
       "home_sign": 1
     },
