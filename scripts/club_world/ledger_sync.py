@@ -49,6 +49,11 @@ def verified_parts(bundle):
             fingerprint.update((name+"\0"+sums[name]).encode())
             files.append(str(path))
         paths[table]=files
+    if "cup-evidence.json" in sums:
+        path=bundle/"cup-evidence.json"
+        if digest(path)!=sums[path.name]:
+            raise ValueError("Cup evidence checksum mismatch")
+        fingerprint.update((path.name+"\0"+sums[path.name]).encode())
     return paths, fingerprint.hexdigest(), manifest["tables"]["input"]
 
 
@@ -84,7 +89,37 @@ def overlay_objects(con, overlay):
     return metadata
 
 
-def resolve_changes(con):
+def confirm_regulation(con,evidence):
+    """Only verified timed goals for the exact incoming tie can clear the hold."""
+    con.execute("""CREATE TEMP TABLE timed_scores(
+        match_id VARCHAR PRIMARY KEY, ref VARCHAR, played DATE, home VARCHAR, away VARCHAR,
+        hg INTEGER, ag INTEGER, status VARCHAR, leg INTEGER, margin INTEGER,
+        gh90 INTEGER, ga90 INTEGER, source_url VARCHAR)""")
+    rows=[]
+    for mid,r in evidence.items():
+        goals=r.get("goals")
+        if not goals or len(goals)!=2 or not all(type(g) is int and g>=0 for g in goals):
+            continue
+        eid=r['ref'].split(':')[-1]
+        if not eid.isdigit() or not r['ref'].startswith('espn-'):
+            continue
+        rows.append([mid, r['ref'],r['day'],r['home'],r['away'],r['hg'],r['ag'],r['status'],
+                     r['leg'],r['before'],*goals,'https://www.espn.com/soccer/match/_/gameId/'+eid])
+    if rows:
+        con.executemany("INSERT INTO timed_scores VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",rows)
+    con.execute("""CREATE TEMP TABLE live_regulation AS
+        SELECT i.match_id, CASE WHEN gh90>ga90 THEN 0 WHEN gh90=ga90 THEN 1 ELSE 2 END AS outcome_90,
+               t.source_url
+        FROM incoming i JOIN timed_scores t ON i.match_id=t.match_id AND i.source_ref=t.ref
+            AND i.home=t.home AND i.away=t.away AND i.day=t.played
+            AND i.home_goals=t.hg AND i.away_goals=t.ag AND i.status=t.status
+            AND i.leg=t.leg AND i.aggregate_before_home IS NOT DISTINCT FROM t.margin
+        WHERE i.source='v10-live' AND i.status IN ('P','E') AND i.leg IN (0,2)
+          AND t.gh90<=t.hg AND t.ga90<=t.ag
+          AND t.gh90 + CASE WHEN i.leg=0 THEN 0 ELSE t.margin END = t.ga90
+          AND (i.status!='P' OR (i.leg=0 AND t.hg=t.ag) OR (i.leg=2 AND i.aggregate_after_home=0))""")
+
+def resolve_changes(con,evidence=None):
     fields=", ".join(
         f"CASE WHEN p.f_{f} AND r.{f} IS NOT DISTINCT FROM p.b_{f} THEN p.a_{f} ELSE r.{f} END AS {f}"
         for f in FIELDS)
@@ -129,8 +164,10 @@ def resolve_changes(con):
        UNION ALL SELECT match_id,'unresolved club identity' FROM incoming WHERE home IS NULL OR away IS NULL OR home=away
        UNION ALL SELECT match_id,CASE WHEN n=1 AND same_score THEN 'different ID for a retained fixture' ELSE 'conflicting fixture on the same day' END FROM candidate_clashes
        UNION ALL SELECT match_id,'overlapping new source fixtures' FROM new_collisions""")
+    confirm_regulation(con,evidence or {})
     con.execute("""INSERT INTO holds SELECT i.match_id,'regulation outcome unavailable' FROM incoming i
         WHERE (i.status LIKE 'P%' OR i.status LIKE 'E%' OR i.status LIKE 'AET%')
+        AND NOT EXISTS (SELECT 1 FROM live_regulation r WHERE r.match_id=i.match_id)
         AND NOT EXISTS (SELECT 1 FROM ov_reviewed_regulation r WHERE r.match_id=i.match_id)""")
     con.execute("""INSERT INTO holds SELECT s.match_id,'changed knockout without verified regulation'
          FROM seen s WHERE (upper(s.status) LIKE 'P%' OR upper(s.status) LIKE 'E%' OR upper(s.status) LIKE 'AET%')
@@ -157,7 +194,8 @@ def build(bundle, destination, overlay=OVERLAY):
         p=Path(tmp)/"club-matches-cups.duckdb"
         with duckdb.connect(str(p)) as c:
             c.execute("SET threads=2");meta=overlay_objects(c,overlay);source(c,parts,specs)
-            resolve_changes(c)
+            evidence=json.loads(read_json(bundle/"cup-evidence.json")) if "cup-evidence.json" in json.loads(read_json(bundle/"CHECKSUMS.json")) else {}
+            resolve_changes(c,evidence)
             # Keep known research IDs stable. New source clubs are sorted by code at every rebuild.
             roster=", ".join(ROSTER)
             attributes=", ".join(f"CASE WHEN u.{k} IS NOT NULL AND u.{k} IS DISTINCT FROM r.old_{k} AND r.{k} IS NOT DISTINCT FROM r.old_{k} THEN u.{k} ELSE r.{k} END AS {k}" for k in ROSTER[1:])
@@ -178,6 +216,10 @@ def build(bundle, destination, overlay=OVERLAY):
                     JOIN ov_guard g USING(match_id) JOIN accepted a USING(match_id)
                     WHERE g.day=a.day AND g.home=a.home AND g.away=a.away
                     AND g.home_goals=a.home_goals AND g.away_goals=a.away_goals AND g.status=a.status""")
+            c.execute("""INSERT INTO reviewed_regulation
+                SELECT r.* FROM live_regulation r JOIN accepted a USING(match_id)
+                ANTI JOIN reviewed_regulation using(match_id)
+                WHERE NOT EXISTS (SELECT 1 FROM additions e WHERE e.match_id=r.match_id)""")
             c.execute("CREATE TABLE reviewed_league_region AS FROM ov_reviewed_league_region")
             # The three announced December matches are in Qatar, including conditional later pairings.
             with (ROOT/"evidence/december-original.csv").open(newline="",encoding="utf-8") as f:

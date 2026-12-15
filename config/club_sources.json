@@ -5019,7 +5019,9 @@
       "tier": null,
       "neutral_final": false,
       "neutral_all": false,
-      "refresh_hours": 20
+      "refresh_hours": 6,
+      "single_rounds": {"2026": ["first-round", "second-round", "third-round", "fourth-round", "final"]},
+      "neutral_finals": [2026]
     },
     {
       "id": "espn-chi.1",
@@ -5603,11 +5605,14 @@
       "provider_id": "fifa.intercontinental_cup",
       "competition": "FIFA Intercontinental Cup",
       "country": "International",
-      "kind": "continental",
+      "kind": "intercontinental",
       "tier": null,
       "neutral_final": false,
       "neutral_all": false,
-      "refresh_hours": 20
+      "refresh_hours": 6,
+      "competition_key": "public:fotmob-10703",
+      "single_rounds": {"2026": ["first-round", "second-round", "playoff", "final"]},
+      "neutral_hosts": {"2026": ["Qatar"]}
     },
     {
       "id": "espn-concacaf.leagues.cup",
@@ -6180,7 +6185,7 @@
       "competition": "USL Championship",
       "country": "United States",
       "kind": "league",
-      "tier": 1,
+      "tier": 2,
       "neutral_final": false,
       "neutral_all": false,
       "refresh_hours": 20

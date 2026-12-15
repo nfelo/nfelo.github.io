@@ -528,7 +528,10 @@
 
   function matchStatus(match) {
     if (match.status === "P?") return "Decided on penalties · exact football score unavailable in the source";
-    if (String(match.status).startsWith("P")) return "Decided on penalties";
+    if (String(match.status).startsWith("P")) {
+      const kicks = bootstrap?.shootouts?.[match.id];
+      return kicks ? `Penalties ${kicks.join("–")}` : "Decided on penalties";
+    }
     if (match.status === "E") return "After extra time";
     return "Full time";
   }
@@ -1002,10 +1005,13 @@
     setTitle("Data health");
     loading("Loading source freshness…");
     const payload = await getJSON("source-health.json");
+    for (const row of payload.source_health) {
+      if (row.archive_only && row.health === "unavailable") row.health = "no_archive";
+    }
     const counts = payload.source_health.reduce((result, row) => ({ ...result, [row.health]: (result[row.health] || 0) + 1 }), {});
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Freshness · horizon · provenance", "Data health", "Fresh completed results, future schedule horizon and retrieval time are reported independently for every observed source and competition scope.")}
+        ${pageHeading("Freshness · horizon · provenance", "Data health", "The latest result is the most recent score matched to both clubs in each feed. A match reported by several feeds counts once. No archive means a retired feed has no saved data.")}
         <div class="v8-health-grid">${Object.entries(counts).map(([name, count]) => `<div><span>${escapeHTML(slugLabel(name))}</span><strong>${number(count)}</strong></div>`).join("")}</div>
         <div class="toolbar"><div class="field field-grow"><label for="v8-health-search">Source or competition</label><input id="v8-health-search" type="search" placeholder="Search source health…"></div><div class="field"><label for="v8-health-status">Health</label><select id="v8-health-status"><option value="">All statuses</option>${Object.keys(counts).sort().map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(slugLabel(name))}</option>`).join("")}</select></div></div>
         <div id="v8-health-table"></div>
@@ -1016,7 +1022,7 @@
     const draw = () => {
       const query = search.value.trim().toLocaleLowerCase();
       const rows = payload.source_health.filter((row) => (!status.value || row.health === status.value) && (!query || `${row.source_name} ${row.source_key} ${row.competition_scope}`.toLocaleLowerCase().includes(query)));
-      target.innerHTML = `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Source health and freshness"><thead><tr><th>Source</th><th>Competition scope</th><th>Status</th><th>Latest result</th><th>Fixture horizon</th><th>Retrieved</th></tr></thead><tbody>${rows.map((row) => `<tr><td><b>${escapeHTML(row.source_name)}</b><span class="rating-sub">${escapeHTML(row.authority || "")}</span></td><td>${escapeHTML(row.competition_scope)}</td><td><span class="status-pill status-${["fresh", "healthy"].includes(row.health) ? "good" : "warning"}">${escapeHTML(slugLabel(row.health))}</span>${row.backfill ? `<span class="rating-sub">Season rounds: ${number(row.backfill.rounds_retrieved)} / ${number(row.backfill.rounds_listed)}</span>` : ""}${row.error ? `<span class="rating-sub">${escapeHTML(row.error)}</span>` : ""}</td><td>${validDate(row.latest_result)}<span class="rating-sub">${row.result_lag_days == null ? "No current result" : `${number(row.result_lag_days)} day lag`}</span></td><td>${row.fixture_horizon_days == null ? "—" : `${number(row.fixture_horizon_days)} days`}</td><td>${validTimestamp(row.latest_retrieved_at)}</td></tr>`).join("")}</tbody></table></div>`;
+      target.innerHTML = `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Source health and freshness"><thead><tr><th>Source</th><th>Competition scope</th><th>Status</th><th>Latest result</th><th>Fixture horizon</th><th>Retrieved</th></tr></thead><tbody>${rows.map((row) => `<tr><td><b>${escapeHTML(row.source_name)}</b><span class="rating-sub">${escapeHTML(row.authority || "")}</span></td><td>${escapeHTML(row.competition_scope)}</td><td><span class="status-pill status-${["fresh", "healthy"].includes(row.health) ? "good" : "warning"}">${escapeHTML(slugLabel(row.health))}</span>${row.normalised_results != null ? `<span class="rating-sub">${number(row.normalised_results)} results · ${number(row.held || 0)} held</span>` : ""}${row.backfill ? `<span class="rating-sub">${number(row.backfill.rounds_retrieved)} of ${number(row.backfill.rounds_listed)} rounds checked</span>` : ""}${row.error ? `<span class="rating-sub">${escapeHTML(row.error)}</span>` : ""}</td><td>${validDate(row.latest_result)}<span class="rating-sub">${row.result_lag_days == null ? "No current result" : `${number(row.result_lag_days)} day lag`}</span></td><td>${row.fixture_horizon_days == null ? "—" : `${number(row.fixture_horizon_days)} days`}</td><td>${validTimestamp(row.latest_retrieved_at)}</td></tr>`).join("")}</tbody></table></div>`;
       syncResponsivePresentation();
     };
     [search, status].forEach((field) => field.addEventListener("input", draw));

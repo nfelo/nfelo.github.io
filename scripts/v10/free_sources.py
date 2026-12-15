@@ -67,6 +67,31 @@ def fotmob(payload,source):
     if isinstance(x,(list,dict)):bracket(x)
  bracket(payload.get('playoff') or {})
  return unique(out)
+def espn_tie(r,source,slug):
+ """Keep a single-match stage distinct from either leg of a knockout tie.
+
+ Rules are scoped to the reviewed competition edition. In particular, the
+ 2025 Copa do Brasil final had two legs and the 2026 final had only one.
+ """
+ notes=' '.join(str(x) for x in r['notes'])
+ leg=r.get('leg')
+ if isinstance(leg,dict):leg=leg.get('value')
+ if leg not in (None,0,1,2,'1','2'):raise ValueError('unsupported_leg')
+ leg=int(leg) if leg is not None else None
+ numbers={int(n) for n in re.findall(r'([12])(?:st|nd) leg',notes,re.I)}
+ if leg is not None:numbers.add(leg)
+ if len(numbers)>1:raise ValueError('conflicting_leg_information')
+ r['leg']=next(iter(numbers),None)
+ edition=str(r['season'])
+ if slug not in source.get('single_rounds',{}).get(edition,[]):return
+ if r['leg'] or any(r.get(side+'_aggregate') is not None for side in ('home','away')) or re.search(r'\baggregate\b',notes,re.I):
+  raise ValueError('single_match_stage_has_aggregate_or_leg')
+ r.update(leg=0,round_name=slug.replace('-',' ').title(),round_source='reviewed_format:'+edition+':'+slug)
+ if slug=='final' and r['season'] in source.get('neutral_finals',[]):
+  r['neutral']=True
+ if r.get('venue_country') in source.get('neutral_hosts',{}).get(edition,[]):
+  r['neutral']=True
+
 def espn(payload,source):
  if not isinstance(payload.get('events'),list):raise ValueError('missing_events')
  out=[]
@@ -89,14 +114,17 @@ def espn(payload,source):
    slug=str((e.get('season') or {}).get('slug') or '').lower()
    if not r['round_name'] and re.fullmatch(r'(?:(?:first|second)-)?(?:league-phase|league-stage|group-stage|group-phase|group-[a-z])',slug):
     r['round_name']=slug.replace('-',' ').title()
-   notes=' '.join(str(x) for x in r['notes']);leg=re.search(r'([12])(?:st|nd) leg',notes,re.I)
-   if leg:r['leg']=int(leg[1])
+   espn_tie(r,source,slug)
    if r.get('leg')==1:r.update(aggregate_before_home=0,aggregate_after_home=(r['home_goals']-r['away_goals']) if r['home_goals'] is not None and r['away_goals'] is not None else None)
    if r.get('leg')==2 and r.get('home_aggregate') is not None and r.get('away_aggregate') is not None and r['home_goals'] is not None:
     after=int(float(r['home_aggregate']))-int(float(r['away_aggregate']));r.update(aggregate_after_home=after,aggregate_before_home=after-r['home_goals']+r['away_goals'])
    name=s.get('name');r['status']={'STATUS_FULL_TIME':'F','STATUS_FINAL_AET':'E','STATUS_FINAL_PEN':'P'}.get(name)
    if name in ('STATUS_CANCELED','STATUS_POSTPONED','STATUS_SUSPENDED'):r['lifecycle']='withdrawn'
-   elif s.get('completed') and r['status']:r['lifecycle']='result'
+   elif s.get('completed') and r['status']:
+    r['lifecycle']='result'
+    if r['status'] in ('P','E'):
+     from cup_evidence import regulation_score
+     r['regulation_goals']=regulation_score(r,c.get('details'))
    elif s.get('state')=='pre':r['lifecycle']='fixture'
    elif s.get('state')=='in':r['lifecycle']='in_progress'
    else:r['reasons']=['unsupported_score_phase:'+str(name)]

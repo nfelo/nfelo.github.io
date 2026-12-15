@@ -40,7 +40,7 @@ def replacement_routes(sources, mapping):
                 raise ValueError('invalid_replacement_url:' + url)
             seen.add(sid)
             yield dict(prior, id=sid, provider='gsa', provider_id=pid, url=url,
-                       replaces=key, rounds_per_refresh=4, refresh_hours=20)
+                       replaces=key, rounds_per_refresh=4, refresh_hours=6)
 
 
 def prefer_live_schedules(observations):
@@ -90,6 +90,9 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
   saved=c.execute('SELECT payload,checked_at FROM raw_routes WHERE source=?',(s['id'],)).fetchone()
   parser=c.execute('SELECT payload FROM source_catalogue WHERE id=?',(s['id']+'-parser',)).fetchone()
   refresh=not saved or not parser or parser[0]!=parser_sha or (clock-datetime.fromisoformat(saved[1])).total_seconds()>=3600*s.get('refresh_hours',20)
+  if s['provider']=='gsa':
+   retry=c.execute('SELECT 1 FROM source_catalogue WHERE id=?',(s['id']+'-retry',)).fetchone()
+   refresh=refresh or bool(retry)
   if archive and s['provider']=='fotmob':refresh=False
   due.append((s,saved,refresh))
  if fetcher is None:
@@ -98,7 +101,7 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
  for s,saved,refresh in due:
   old=json.loads(saved[0]) if saved else None
   if archive and s['provider']=='fotmob':
-   health.append(dict(source=s['id'],status='archived' if saved else 'unavailable',rows=len(old or []),
+   health.append(dict(source=s['id'],archive_only=True,status='archived' if saved else 'unavailable',rows=len(old or []),
                       last_success=saved[1] if saved else None,
                       error=None if saved else 'No saved records for this retired feed'))
    batches.append((s,old or []))
@@ -123,6 +126,12 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
    health.append(dict(source=s['id'],status='retrieved' if refresh else 'cached',rows=len(rows),last_success=clock.isoformat() if refresh else saved[1],archive_warnings=s.get('_warnings',[]),backfill=s.get('_backfill')))
   except Exception as e:
    rows=old or [];health.append(dict(source=s['id'],status='stale' if saved else 'unavailable',rows=len(rows),last_success=saved[1] if saved else None,error=str(e)))
+  if s['provider']=='gsa' and refresh:
+   marker=s['id']+'-retry'
+   if health[-1]['status'] in ('stale','unavailable') or s.get('_retry'):
+    c.execute('INSERT OR REPLACE INTO source_catalogue VALUES(?,?,?)',(marker,'1',clock.isoformat()))
+   else:c.execute('DELETE FROM source_catalogue WHERE id=?',(marker,))
+   c.commit()
   batches.append((s,rows))
  # A small dated feed updates active FotMob competitions between season scans.
  # Carry the cached season and bracket context forward for daily observations.
@@ -169,5 +178,8 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
   enabled={s['id'] for s,_ in batches}
   obs=[(sid,json.loads(p)) for sid,p in c.execute('SELECT source,payload FROM observations ORDER BY source,event_id') if sid in enabled]
   if archive:obs=prefer_live_schedules(obs)
-  return obs,health,{'http_requests':f.requests,'unchanged_responses':f.unchanged}
+  transport={'http_requests':f.requests,'unchanged_responses':f.unchanged}
+  if isinstance(f,live.Fetcher):
+   transport.update(html_retries=f.html_retries,html_recovered=f.html_recovered)
+  return obs,health,transport
  finally:resolver.close();c.close()

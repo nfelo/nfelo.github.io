@@ -3,6 +3,27 @@ from collections import defaultdict
 from datetime import date
 import v10_live as live
 CORE=('home_goals','away_goals','kind','status','neutral','leg','aggregate_before_home','aggregate_after_home')
+def invalid_badge_matches(observations,ids):
+ """Quarantine only an exact live event credited to an unrelated badge owner.
+
+ Keep its raw observation. A verified replacement is reconciled as a normal
+ result below. Other feeds and historical matches cannot be removed here.
+ """
+ flagged=set()
+ for source,e in observations:
+  rejected=e.get('rejected_badge_bindings')
+  if not source.startswith('gsa-') or not rejected:continue
+  ref=source+':'+e['id']
+  mid='live_'+live.digest(ref.encode())[:27]
+  old=ids.get(mid)
+  if not old or old['source_ref']!=ref or old['source']!='v10-live':continue
+  if any(old[k]!=e.get(k) for k in ('home_goals','away_goals','status')):continue
+  if not e.get('date') or abs((old['day']-date.fromisoformat(e['date'])).days)>1:continue
+  if any(old[side]==club and e.get(side)!=club for side,club in rejected.items() if side in ('home','away')):
+   flagged.add(mid)
+ return flagged
+
+
 def reconcile(input_path,observations,as_of,pending_clubs=()):
  c=live.duckdb.connect(str(input_path),read_only=True)
  clubs={r['club']:r for r in live.query(c,'SELECT * FROM clubs')}
@@ -12,8 +33,11 @@ def reconcile(input_path,observations,as_of,pending_clubs=()):
  dates=[e.get('date') for _,e in observations if e.get('date')]
  first=min(dates,default=str(as_of));ledger=live.query(c,'SELECT * FROM matches WHERE day>=?',[first]);c.close()
  ids={r['match_id']:r for r in ledger};pairs=defaultdict(list);days=defaultdict(set)
- for r in ledger:pairs[r['day'],r['home'],r['away']].append(r);days[r['day']].update((r['home'],r['away']))
- groups=defaultdict(list);fixtures={};changes={};exceptions=[];unchanged=0;withdrawals=[]
+ invalid=invalid_badge_matches(observations,ids)
+ for r in ledger:
+  if r['match_id'] in invalid:continue
+  pairs[r['day'],r['home'],r['away']].append(r);days[r['day']].update((r['home'],r['away']))
+ groups=defaultdict(list);fixtures={};changes=dict.fromkeys(sorted(invalid));exceptions=[];unchanged=0;withdrawals=[]
  def held(source,e,reason,old=False):exceptions.append(dict(source=source,id=e['id'],reason=reason,date=e.get('date'),home=e.get('home_name'),away=e.get('away_name'),previous_result_retained=old,competition=e.get('competition'),competition_key=e.get('competition_key'),season=e.get('season')))
  for source,e in observations:
   mid='live_'+live.digest((source+':'+e['id']).encode())[:27];life=e.get('lifecycle')
@@ -24,7 +48,7 @@ def reconcile(input_path,observations,as_of,pending_clubs=()):
   try:
    if life=='unresolved':raise ValueError(';'.join(e.get('reasons') or ['unresolved_source_record']))
    row=live.model_record(source,e,clubs,as_of);groups[row['day'],row['home'],row['away']].append((source,e,row))
-  except (KeyError,TypeError,ValueError) as error:held(source,e,str(error),mid in ids)
+  except (KeyError,TypeError,ValueError) as error:held(source,e,str(error),mid in ids and mid not in invalid)
  reserved=defaultdict(set)
  for key,items in sorted(groups.items()):
   signatures={tuple(row[x] for x in CORE) for _,_,row in items};existing=pairs[key]

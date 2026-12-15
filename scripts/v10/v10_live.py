@@ -65,6 +65,41 @@ class Fetcher:
   self.root,self.connection,self.timeout=root,connection,timeout
   self.requests=self.unchanged=0
   self.prefetched={}
+  self.html_retries=self.html_recovered=0
+  self.retry_seconds=360.
+ def read_public_page(self,request):
+  """Retry transient failures on public GETs and read-only calendar queries."""
+  import email.utils, http.client, ssl
+  started=None
+  for attempt in range(3):
+   if attempt:
+    self.html_retries+=1
+    started=time.monotonic()
+   self.requests+=1
+   try:
+    timeout=self.timeout if not attempt else min(max(self.timeout,40),self.retry_seconds)
+    with urllib.request.urlopen(request,timeout=timeout) as response:
+     raw=response.read(32*1024*1024+1)
+     if len(raw)>32*1024*1024:raise ValueError('Source response exceeds 32 MiB')
+     if attempt:
+      self.html_recovered+=1;self.retry_seconds-=time.monotonic()-started
+     return raw,response.headers.get('ETag'),response.headers.get('Last-Modified')
+   except (urllib.error.URLError,TimeoutError,ConnectionError,http.client.IncompleteRead) as error:
+    if started is not None:self.retry_seconds-=time.monotonic()-started
+    delay=1 if attempt==0 else 4
+    if isinstance(error,urllib.error.HTTPError):
+     if error.code not in RETRYABLE_HTTP|{408}:raise
+     retry=(error.headers or {}).get('Retry-After')
+     if retry:
+      try:
+       seconds=float(retry) if retry.isdigit() else email.utils.parsedate_to_datetime(retry).timestamp()-time.time()
+       delay=max(delay,seconds)
+      except (TypeError,ValueError,OverflowError):pass
+    elif isinstance(error,urllib.error.URLError) and isinstance(error.reason,ssl.SSLCertVerificationError):
+     raise
+    if attempt==2 or delay>60 or self.retry_seconds<delay+5:raise
+    self.retry_seconds-=delay
+    time.sleep(delay)
  def text(self,url,form=None):
   """Bounded public HTML transport; POST bodies are part of the cache key."""
   import urllib.parse
@@ -75,11 +110,8 @@ class Fetcher:
   if old and body is None:
    if old[1]:headers['If-None-Match']=old[1]
    if old[2]:headers['If-Modified-Since']=old[2]
-  self.requests+=1
   try:
-   with urllib.request.urlopen(urllib.request.Request(url,data=body,headers=headers),timeout=self.timeout) as response:
-    raw=response.read(32*1024*1024+1);etag=response.headers.get('ETag');modified=response.headers.get('Last-Modified')
-   if len(raw)>32*1024*1024:raise ValueError('Source response exceeds 32 MiB')
+   raw,etag,modified=self.read_public_page(urllib.request.Request(url,data=body,headers=headers))
   except urllib.error.HTTPError as e:
    if e.code!=304 or not old:raise
    raw=gzip.decompress((self.root/'objects'/(old[0]+'.json.gz')).read_bytes())
@@ -270,7 +302,7 @@ def initialize(root,input_path,model_path,config):
 
 def site_code_sha(full_site):
  files=['v10_live.py']
- if full_site:files+=['full_site.py','club_site_export.py','publication_checks.py']
+ if full_site:files+=['cup_evidence.py','full_site.py','club_site_export.py','publication_checks.py']
  if full_site:files += [str(p.relative_to(HERE)) for p in sorted((HERE/'assets').rglob('*')) if p.is_file()]
  return digest(encoded({name:file_sha(HERE/name) for name in files}))
 
@@ -289,7 +321,9 @@ def update(root,as_of=None,*,fail_before_publish=False):
    finally:repair_connection.close()
   model_changed=current.get('model_identity')!=ENGINE_SHA+CONFIG_SHA
   export_sha=site_code_sha(config.get('full_site',False))
-  view_sha=digest(encoded(dict(site_version=3,site_code_sha=export_sha,full_site=config.get('full_site',False),fixtures=fixtures,exceptions=exceptions,health=[{k:v for k,v in h.items() if k!='last_success'} for h in health],limitations=config['limitations'],as_of=as_of.isoformat())))
+  cup_rows=[(sid,r) for sid,r in observations if r.get('status') in ('P','E') and sid.startswith('espn-')]
+  score_sha=digest(encoded([(sid,r['id'],r.get('regulation_goals'),r.get('home_shootout'),r.get('away_shootout')) for sid,r in cup_rows]))
+  view_sha=digest(encoded(dict(site_version=3,score_sha=score_sha,site_code_sha=export_sha,full_site=config.get('full_site',False),fixtures=fixtures,exceptions=exceptions,health=[{k:v for k,v in h.items() if k!='last_success'} for h in health],limitations=config['limitations'],as_of=as_of.isoformat())))
   if not changes and not model_changed and current.get('view_sha')==view_sha and current.get('site'):
    report=dict(result='no_change',generation=current['generation'],model_ran=False,changed_matches=0,fixtures=len(fixtures),exceptions=len(exceptions),sources=health,elapsed_seconds=round(time.monotonic()-started,3),**transport)
    atomic(root/'last_run.json',report);return report
@@ -306,6 +340,10 @@ def update(root,as_of=None,*,fail_before_publish=False):
     result=run_club_model(input_path,load_club_config(HERE/'engine/club_model.json'),output_database=model_path,resume_checkpoint=checkpoint,checkpoint_directory=gen/'checkpoints',checkpoint_identity=identity)
     atomic(gen/'model_run.json',result);atomic(gen/'validation.json',validate_model(input_path,model_path));atomic(gen/'changes.json',changes)
    previous=root/current['site'] if current.get('site') and not changes and not model_changed and current.get('site_code_sha')==export_sha else None
+   if config.get('full_site'):
+    from cup_evidence import checked_scores
+    with duckdb.connect(str(input_path),read_only=True) as db:
+     atomic(gen/'cup-evidence.json',checked_scores(cup_rows,db))
    meta=build_site(input_path,model_path,gen/'site',fixtures,exceptions,health,config['limitations'],as_of,config.get('full_site',False),previous)
    next_current=dict(current,generation=identifier,input=str(input_path.relative_to(root)),model=str(model_path.relative_to(root)),site=str((gen/'site').relative_to(root)),view_sha=view_sha,site_code_sha=export_sha,created_at=now(),model_identity=ENGINE_SHA+CONFIG_SHA,model_runs=current.get('model_runs',0)+bool(changes or model_changed))
    atomic(gen/'receipt.json',dict(schema=1,prior_generation=current['generation'],input_sha256=file_sha(input_path),model_sha256=file_sha(model_path),engine_sha256=ENGINE_SHA,config_sha256=CONFIG_SHA,changes=len(changes),site=meta))

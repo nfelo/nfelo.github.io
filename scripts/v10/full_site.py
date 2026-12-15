@@ -32,11 +32,15 @@ def build(input_path,model_path,destination,fixtures,exceptions,health,limitatio
  shutil.copytree(live.HERE/'assets',destination,dirs_exist_ok=True);version_club_assets(destination/'clubs')
  c=live.duckdb.connect(str(input_path),read_only=True);c.execute("ATTACH '"+str(model_path).replace("'","''")+"' AS model (READ_ONLY)")
  data=destination/'clubs/data';config=live.read_json(live.HERE/'engine/club_model.json')
+ evidence_path=destination.parent/'cup-evidence.json'
+ evidence=live.read_json(evidence_path) if evidence_path.exists() else {}
+ shootouts={mid:r['kicks'] for mid,r in evidence.items() if r.get('kicks')}
  def compact(row,fixture=False):
   def side(k):
    x=clubs.get(row.get(k),{});return dict(club=x.get('code'),name=x.get('name') or row.get(k+'_name'),association=x.get('country'))
   r=dict(id=str(row.get('match_id') or row.get('id')),date=str(row['day']) if row.get('day') else row.get('date'),home=side('home'),away=side('away'),competition=dict(scope=row.get('competition_key','unresolved'),name=row.get('competition','Unresolved competition'),season=row.get('season'),season_anchor=str(row.get('season','unknown'))),source=dict(key=row.get('source_key') or row.get('source',''),ref=row.get('source_ref','')),round=row.get('round_name',''),leg=row.get('leg'),neutral=row.get('neutral'),lifecycle='fixture' if fixture else row.get('lifecycle','result'),rating_eligible=not fixture and row.get('lifecycle')!='unresolved')
   if row.get('home_goals') is not None:r['score']=dict(displayed=[row['home_goals'],row['away_goals']],model_status=row.get('status'))
+  if r.get('id') in shootouts and r.get('score'):r['score']['shootout']=shootouts[r['id']]
   if fixture and row.get('home') in clubs and row.get('away') in clubs:
    h,a=clubs[row['home']],clubs[row['away']];adv=0 if row['neutral'] else config['home_advantage_cross_border' if row['cross_border'] else 'home_advantage_domestic']
    probabilities=three_way_probabilities(h['mean']-a['mean']+adv,config['draw_peak'])
@@ -76,11 +80,15 @@ def build(input_path,model_path,destination,fixtures,exceptions,health,limitatio
   r['fixtures']+=1;r['latest_fixture']=max(r['latest_fixture'] or '',event['date']);r['coverage_status']='automatic_route_partial'
  live.atomic(data/'coverage.json',dict(coverage=coverage,statuses=sorted({r['coverage_status'] for r in coverage}),limitations=limitations))
  hrows=[]
- for h in sorted(health,key=lambda h:h['status']=='archived'):
-  latest=c.execute("SELECT max(day) FROM matches WHERE source_ref LIKE ?",[h['source']+':%']).fetchone()[0]
+ for h in sorted(health,key=lambda h:h.get('archive_only',False)):
+  latest=date.fromisoformat(h['latest_result']) if h.get('latest_result') else None
   horizon=max([r['date'] for r in future if r['source']['key']==h['source']],default=None)
-  hrows.append(dict(source_key=h['source'],source_name=h['source'],authority=h['source'].split('-')[0].upper()+' public feed',competition_scope=h.get('competition',h['source']),replaces=h.get('replaces'),health=h['status'],latest_result=str(latest) if latest else None,result_lag_days=(as_of-latest).days if latest else None,fixture_horizon_days=(date.fromisoformat(horizon)-as_of).days if horizon else None,latest_retrieved_at=h.get('last_success'),error=h.get('error'),normalised_results=h.get('normalised_results',0),held=h.get('held',0),archive_warnings=h.get('archive_warnings',[]),backfill=h.get('backfill')))
- live.atomic(data/'source-health.json',dict(source_health=hrows,summary=dict(routes=len([h for h in health if 'rows' in h]),routes_with_results=sum(bool(h.get('normalised_results')) for h in health),archived=sum(h['status']=='archived' for h in health),partial=sum(h['status']=='partial' for h in health),unavailable=sum(h['status'] in ('stale','unavailable') for h in health))))
+  hrows.append(dict(source_key=h['source'],source_name=h['source'],archive_only=h.get('archive_only',False),authority=h['source'].split('-')[0].upper()+(' archive' if h.get('archive_only') else ' public feed'),competition_scope=h.get('competition',h['source']),replaces=h.get('replaces'),health=h['status'],latest_result=str(latest) if latest else None,result_lag_days=(as_of-latest).days if latest else None,fixture_horizon_days=(date.fromisoformat(horizon)-as_of).days if horizon else None,latest_retrieved_at=h.get('last_success'),error=h.get('error'),normalised_results=h.get('normalised_results',0),held=h.get('held',0),archive_warnings=h.get('archive_warnings',[]),backfill=h.get('backfill')))
+ live.atomic(data/'source-health.json',dict(source_health=hrows,summary=dict(
+  active_routes=sum(not h.get('archive_only') for h in health if 'rows' in h),
+  active_unavailable=sum(h['status'] in ('stale','unavailable') and not h.get('archive_only') for h in health),
+  archive_without_data=sum(bool(h.get('archive_only')) and h['status']=='unavailable' for h in health),
+  routes=len([h for h in health if 'rows' in h]),routes_with_results=sum(bool(h.get('normalised_results')) for h in health),archived=sum(h['status']=='archived' for h in health),partial=sum(h['status']=='partial' for h in health),unavailable=sum(h['status'] in ('stale','unavailable') for h in health))))
  dates={r['date']:r for r in live.query(c,'SELECT cast(day as varchar) date,count(*) results,0 fixtures,0 unresolved FROM matches GROUP BY day ORDER BY day')}
  for kind,rows in [('fixtures',future),('unresolved',held)]:
   for r in rows:
@@ -88,7 +96,7 @@ def build(input_path,model_path,destination,fixtures,exceptions,health,limitatio
  live.atomic(data/'indexes/dates.json',{'dates':sorted(dates.values(),key=lambda r:r['date'])});c.close()
  meta=live.read_json(data/'meta.json');meta.update(as_of=str(as_of),completed_results=count,fixtures=len(future),unresolved=len(held),v10_counts=dict(v9_model_contributions_preserved=1626637,v10_net_new_results=count-1626637),coverage_complete=False)
  live.atomic(data/'meta.json',meta)
- bootstrap=live.read_json(data/'bootstrap.json');bootstrap.update(meta=meta,recent_results=recent[:10],upcoming_fixtures=future[:10]);live.atomic(data/'bootstrap.json',bootstrap)
+ bootstrap=live.read_json(data/'bootstrap.json');bootstrap.update(meta=meta,shootouts=shootouts,recent_results=recent[:10],upcoming_fixtures=future[:10]);live.atomic(data/'bootstrap.json',bootstrap)
  sources=live.read_json(data/'sources.json');sources['limitations']=limitations;sources['runtime']={'sources':[dict(key=h['source'],name=h['source'],status=h['status'],roles=['results','fixtures']) for h in health]};live.atomic(data/'sources.json',sources)
  live.atomic(data/'publication.json',dict(results=count,fixtures=len(future),unresolved=len(held),clubs=len(clubs),coverage_rows=len(coverage),as_of=str(as_of),global_coverage_accepted=False))
  live.atomic(data/'claims.json',dict(scope='descriptive within documented corpus',global_comparability_established=False,limitations=limitations))

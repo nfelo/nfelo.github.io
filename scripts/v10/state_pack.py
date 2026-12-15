@@ -30,6 +30,9 @@ def pack(state,destination):
   for name in ['config.json','last_run.json']:
    if (state/name).exists():shutil.copy2(state/name,stage/name)
   if (state/'replay-states').exists():shutil.copytree(state/'replay-states',stage/'replay-states')
+  if cur.get('site'):
+   evidence=(state/cur['site']).parent/'cup-evidence.json'
+   if evidence.exists():shutil.copy2(evidence,stage/evidence.name)
   model_report=state/cur['model'];model_report=model_report.parent/'model_run.json'
   if model_report.exists():shutil.copy2(model_report,stage/'model_run.json')
   if (state/'observations.sqlite').exists():
@@ -106,6 +109,7 @@ def hydrate_inner(bundle,state,site=None):
   for name in ['config.json','last_run.json']:
    if (bundle/name).exists():shutil.copy2(bundle/name,state/name)
   if (bundle/'replay-states').exists():shutil.copytree(bundle/'replay-states',state/'replay-states')
+  if (bundle/'cup-evidence.json').exists():shutil.copy2(bundle/'cup-evidence.json',generation/'cup-evidence.json')
   if (bundle/'model_run.json').exists():shutil.copy2(bundle/'model_run.json',generation/'model_run.json')
   if (bundle/'observations.sqlite.gz').exists():
    with gzip.open(bundle/'observations.sqlite.gz','rb') as a,(state/'observations.sqlite').open('wb') as b:shutil.copyfileobj(a,b)

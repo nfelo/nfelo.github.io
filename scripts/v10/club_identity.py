@@ -49,6 +49,7 @@ class Resolver:
    if norm(old) in self.countries:self.countries[norm(alias)]=self.countries[norm(old)]
   self.names=defaultdict(set)
   for r in self.clubs.values():self.names[r['country'],norm(r['name'])].add(r['club'])
+  self.home_zones={}
   self.bindings={};self.competitions={};self.witnesses=defaultdict(list)
   connection.execute('CREATE TABLE IF NOT EXISTS provider_clubs(provider TEXT,id TEXT,club INTEGER,label TEXT,evidence TEXT,PRIMARY KEY(provider,id))')
   connection.execute('CREATE TABLE IF NOT EXISTS provider_competitions(source TEXT PRIMARY KEY,payload TEXT)')
@@ -173,13 +174,17 @@ class Resolver:
    r.update(leg=0,round_name=fixture['round_name'],round_source=source['id']+':'+fixture['id'])
 
  def prepare(self,batches,as_of=None):
+  from league_members import prepare_badges,admit_rosters
   as_of=as_of or date.today()
+  prepare_badges(self,batches)
+  admit_rosters(self,batches,as_of,norm)
   for source,rows in batches:
    provider=source['provider'];country=self.countries.get(norm(source.get('country')))
    for r in rows:
     for side in ('home','away'):
      pid=str(r.get(side+'_id') or '');name=r.get(side+'_name')
      if not pid or (provider,pid) in self.bindings or not country:continue
+     if not norm(name):continue
      found=self.names[country,norm(name)]
      if len(found)==1:self.bind(provider,pid,next(iter(found)),name,{'rule':'unique_normalised_country_label'})
   self.link_replacements(batches)
@@ -273,6 +278,18 @@ class Resolver:
       self.tiers[club].append((day,source['tier']))
   for club in self.tiers:self.tiers[club]=sorted(set(self.tiers[club]))
   self.link_rounds(batches)
+  self.timed_days=defaultdict(set)
+  replaced={s['replaces'] for s,_ in batches if s.get('replaces')}
+  for src,rows in batches:
+   if src['id'] not in replaced:continue
+   for row in rows:
+    if row.get('lifecycle')!='result' or not row.get('kickoff'):continue
+    h,a=(self.bindings.get((src['provider'],str(row.get(k+'_id')))) for k in ('home','away'))
+    if h is None or a is None:continue
+    try:local=self.local_day(row,src,h)
+    except (ValueError,KeyError,TypeError):continue
+    key=src['id'],h,a,row.get('home_goals'),row.get('away_goals'),row.get('status')
+    self.timed_days[key].add(local)
   # Reuse explicit leg/venue facts from an agreeing independent observation.
   facts=defaultdict(list)
   for source,rows in batches:
@@ -300,6 +317,8 @@ class Resolver:
   if dt.tzinfo is None:raise ValueError('kickoff_timezone_missing')
   country=self.countries.get(norm(r.get('venue_country'))) or self.clubs[home]['country']
   zones=source.get('timezones') or self.country_zones.get(country,[])
+  if home in self.home_zones and not r.get('neutral') and country==self.clubs[home]['country']:
+   zones=[self.home_zones[home]]
   if not zones:raise ValueError('unknown_venue_timezone:'+str(country))
   days={dt.astimezone(ZoneInfo(z)).date() for z in zones}
   if len(days)!=1:raise ValueError('ambiguous_physical_local_date')
@@ -309,6 +328,14 @@ class Resolver:
   history=self.tiers.get(club,[]);index=bisect_right(history,(day,100))-1
   if index>=0:return history[index][1]
   raise ValueError('unknown_current_tier')
+ def final_abroad(self,event,venue_country):
+  # The first club on an international final's team sheet may just be
+  # nominally at home. Require a known third association and a one-off final.
+  if (event['kind'] not in ('continental','intercontinental') or event.get('leg')!=0 or
+      (event.get('round_name') or '').casefold()!='final' or not venue_country):
+   return False
+  host=self.countries.get(norm(venue_country))
+  return bool(host and host not in {self.clubs[event[side]]['country'] for side in ('home','away')})
  def convert(self,source,r,as_of):
   out=dict(r,competition=source['competition'],competition_key=source['competition_key'],kind=source['kind'],date=(r.get('kickoff') or r.get('date') or '')[:10])
   try:
@@ -319,6 +346,12 @@ class Resolver:
     out[side]=club
    existing=[m for m in self.near(r) if m['home']==out['home'] and m['away']==out['away'] and m['kind']==source['kind']]
    day=existing[0]['day'] if len(existing)==1 else self.local_day(r,source,out['home'])
+   if source.get('replaces') and r.get('lifecycle')=='result' and not existing:
+    # Align an undated-time GSA listing with the local kickoff date of an
+    # independently timed result. Never move either game when ambiguous.
+    key=source['replaces'],out['home'],out['away'],r.get('home_goals'),r.get('away_goals'),r.get('status')
+    comparable=[d for d in self.timed_days.get(key,()) if abs((d-day).days)<=1]
+    if len(comparable)==1:day=comparable[0]
    if r['lifecycle']=='result' and day>as_of:raise ValueError('future_completed_result')
    out.update(date=str(day),cross_border=self.clubs[out['home']]['country']!=self.clubs[out['away']]['country'])
    for side in ('home','away'):out[side+'_tier']=self.tier(out[side],day,source)
@@ -338,6 +371,9 @@ class Resolver:
     if leg:
      out['tie_key']=':'.join([source['competition_key'],str(r['season']),(r.get('tie_round') or r.get('round_name') or ''),str(min(out['home'],out['away'])),str(max(out['home'],out['away']))])
     if out['neutral'] and not source.get('timezones') and not r.get('venue_country'):raise ValueError('neutral_venue_country_missing')
+   if ((not existing or (len(existing)==1 and existing[0].get('source')=='v10-live'))
+       and self.final_abroad(out,r.get('venue_country'))):
+    out.update(neutral=True,venue_basis='final_in_third_country')
    out['evidence']={'provider':source['provider'],'provider_event':r['id'],'score_excludes_shootout':True,'venue_basis':out.get('venue_basis','existing_verified_ledger'),'raw_status':r.get('raw_status')}
   except (ValueError,KeyError,TypeError) as e:out.update(lifecycle='unresolved',reasons=[str(e)])
   return out
