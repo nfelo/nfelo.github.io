@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from datetime import date, timedelta
 import hashlib
 import gzip
 from html import unescape
@@ -319,12 +321,56 @@ class ClubPublicationTests(unittest.TestCase):
     def test_publication_has_expected_global_scale_and_span(self) -> None:
         self.assertGreater(self.meta["matches"], 1_500_000)
         self.assertGreater(self.meta["rated_clubs"], 9_000)
-        self.assertGreater(self.meta["active_clubs"], 2_500)
+        # Coverage includes active first teams with provisional ratings.
+        active = [r for r in self.catalog if r["active"] and not r.get("reserve")]
+        self.assertGreater(len(active), 2_500)
+        self.assertEqual(self.meta["active_clubs"], len(self.rankings))
         self.assertGreater(self.meta["associations"], 200)
         self.assertGreater(self.meta["competitions"], 250)
         self.assertGreater(self.meta["explicit_second_legs"], 5_000)
         self.assertLessEqual(self.meta["first_result"], "1871-12-31")
         self.assertGreaterEqual(self.meta["coverage"]["maximum_tier"], 8)
+
+    def test_current_ranks_match_reviewed_first_team_results(self) -> None:
+        self.assertEqual(self.meta["active_days"], 180)
+        self.assertEqual(self.meta["minimum_matches"], 50)
+        self.assertEqual(self.meta["recent_days"], 365)
+        self.assertEqual(self.meta["minimum_recent_matchdays"], 10)
+        end = date.fromisoformat(self.meta["results_through"])
+        start = end - timedelta(days=365)
+        days = defaultdict(set)
+        fields = self.match_index["schema"]
+        mid, day, home, away = [fields.index(k) for k in ("id", "date", "home", "away")]
+        revisions = {r["year"]: r for r in self.match_index["reviewed_years"]}
+        for part in self.match_index["years"]:
+            year = part["year"]
+            if not start.year <= year <= end.year:
+                continue
+            rows = read_json(DATA / "matches" / part["file"])["matches"]
+            review = revisions[year]
+            if review.get("revision"):
+                path = review["revision"].split("?")[0]
+                changes = read_json(DATA / "matches" / "reviewed" / path)
+                removed = {k for keys in changes["removed"].values() for k in keys}
+                rows = [r for r in rows if r[mid] not in removed] + changes["matches"]
+            self.assertEqual(len(rows), review["count"])
+            for row in rows:
+                if str(start) < row[day] <= str(end):
+                    days[row[home]].add(row[day])
+                    days[row[away]].add(row[day])
+        eligible = set()
+        cutoff = str(end - timedelta(days=180))
+        for club in self.catalog:
+            if club.get("rating") is None:
+                continue
+            code = club["code"]
+            recent = days[code]
+            active = bool(recent) and max(recent) >= cutoff
+            self.assertEqual(club["active"], active, code)
+            self.assertEqual(club["recent_matchdays"], len(recent), code)
+            if active and len(recent) >= 10 and club["matches"] >= 50 and not club["reserve"]:
+                eligible.add(code)
+        self.assertSetEqual({c["code"] for c in self.rankings}, eligible)
 
     def test_match_archive_index_is_complete(self) -> None:
         years = self.match_index["years"]
