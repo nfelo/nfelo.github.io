@@ -1,5 +1,24 @@
 # Club model release evidence
 
+## Current ranking review, 15 December 2026
+
+The ranking covers first teams with at least 50 retained results overall, 10 distinct matchdays in the trailing 365 days and a result within 180 days. Clubs outside the ranking keep their match histories and estimates when available. Separate reserve teams contribute results to their opponents. The public top ten define the 2,000-point reference and its joint uncertainty.
+
+The recency rule is a coverage screen. At the 14 December cutoffs in 2023, 2024 and 2025, 6,816 of the 8,004 club observations passing both activity checks had at least five more recorded matchdays in the next 180 days. Among the 1,979 observations that passed the earlier 550-day rule and failed one or both new checks, 399 did. This retrospective comparison uses the pre-correction archive and measures coverage. A gap can reflect missing results or a long offseason.
+
+The review links six Brazilian aliases across their available histories. For other confirmed overlapping feeds, the changes start in 2022 to preserve earlier lineages. Distinct team IDs separate reserve sides, Kolding Boldklub and Chula Chula from unrelated results. Local stadium time zones only apply to non-neutral games in the home association. Independent feeds sometimes put an identical result on adjacent calendar dates. The matching rule preserves directed opponents and checks scores. A separate review covers the [KA qualifying tie](https://www.uefa.com/uefaconferenceleague/news/029b-1e43ed1cf056-ea20f3f23ef3-1000--conference-league-qualifying-fixtures-dates-how-it-works/), [Rotherham](https://www.skysports.com/football/rotherham-united-vs-blackpool/report/533991), [Crewe](https://www.skysports.com/football/crewe-alexandra-vs-newport-county-afc/533436), [Northampton](https://www.afcwimbledon.co.uk/news/2025/december/19/match-report-highlights-northampton-town-afc-wimbledon-efl-league-one/), the [19 December results](https://www.soccerbase.com/matches/results.sd?date=2025-12-19) and subsequent administrative score changes in [Guatemala](https://www.prensalibre.com/deportes/futbol-nacional/xinabajul-huehue-cronologia-del-caso-que-lo-devuelve-a-la-liga-nacional-tras-fallo-del-tas/) and [Colombia](https://dimayor.com.co/wp-content/uploads/2025/09/Resolucion-No.-093-de-2025-COMITE-DISCIPLINARIO-DEL-CAMPEONATO.pdf).
+
+The regional and English comparisons reuse the earlier frozen forecasts. They are retrospective sensitivity checks. Lower scores are better. The FIFA-only variant refits the offsets before each edition, excluding the bilateral cups. The English variant multiplies win and loss probabilities by reciprocal factors of 10 raised to ±25/400, then normalizes all three probabilities.
+
+| Evaluation | Games | Existing log loss | Alternative log loss | Existing Brier | Alternative Brier |
+|---|---:|---:|---:|---:|---:|
+| FIFA since 2014 | 136 | 0.8857 | 0.8881 | 0.5205 | 0.5225 |
+| 2025 groups | 44 | 0.8730 | 0.8656 | 0.5096 | 0.5050 |
+| English clubs in UEFA competitions, three autumns | 121 | 0.8633 | 0.8775 | 0.4994 | 0.5108 |
+| English clubs, autumn 2026 | 43 | 0.8285 | 0.8414 | 0.4844 | 0.4921 |
+
+Both alternatives failed the pooled comparison. The current model keeps the full regional training pool and has no English penalty. Run `python scripts/club_world/review_current.py` to reproduce these scores. For ongoing regional training the December FIFA matches use the state through 30 November, fixed before the December games. The previously published forecasts and their original scores are preserved.
+
 ## Historical peaks, 2 December 2026
 
 The 1 December match archive placed seven clubs in the top ten before their first recorded international tournament match against a foreign opponent. Racing Club’s 1918 peak used a benchmark of eight Argentine and two Scottish clubs. Racing’s own archive documents a draw and a victory against Nacional of Uruguay before the published peak date. The result archive omits both fixtures. [Racing Club’s Copa Aldao record](https://www.racingclub.com.ar/palmares/campeonato-rioplatense-copa-dr-ricardo-c-aldao-1917/)

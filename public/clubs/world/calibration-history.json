@@ -10363,5 +10363,39 @@
     "origin": "2026-08-26",
     "outcome": 0,
     "variance": 8765.55913809613
+  },
+  {
+    "advantage": 0,
+    "away": "c4f849604ad0a",
+    "away_region": "North America",
+    "basis": "archived_playing_score",
+    "competition": "FIFA Intercontinental Cup",
+    "day": "2026-12-09",
+    "edition": "FIFA Intercontinental Cup 2026",
+    "home": "cd5eea918d627",
+    "home_region": "South America",
+    "match_id": "live_f39a404b1a7f02ef9dca0a997df",
+    "mean": 88.6229273440681,
+    "origin": "2026-12-01",
+    "outcome": 0,
+    "status": "F",
+    "variance": 5603.205206386882
+  },
+  {
+    "advantage": 0,
+    "away": "cec093d39433e",
+    "away_region": "Africa",
+    "basis": "reviewed_90_minutes",
+    "competition": "FIFA Intercontinental Cup",
+    "day": "2026-12-12",
+    "edition": "FIFA Intercontinental Cup 2026",
+    "home": "cd5eea918d627",
+    "home_region": "South America",
+    "match_id": "live_048585942b1a5c21236f89b7230",
+    "mean": 66.03754699621095,
+    "origin": "2026-12-01",
+    "outcome": 1,
+    "status": "P",
+    "variance": 7392.9908727445845
   }
 ]

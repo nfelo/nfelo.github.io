@@ -2,6 +2,10 @@
   "active_historical_exclusions": 6677,
   "holds": [
     {
+      "match_id": "2b10c197b75f601b9f82859ab0e0f806",
+      "reason": "changed knockout without verified regulation"
+    },
+    {
       "match_id": "live_01e35e3c95deab80589e6815d6f",
       "reason": "unresolved club identity"
     },
@@ -23,6 +27,10 @@
     },
     {
       "match_id": "live_07b93039c8b2c2405d40142920c",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_07f3e6b9168d49b53c191863165",
       "reason": "regulation outcome unavailable"
     },
     {
@@ -58,7 +66,15 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_12cb57feaff7fc574a4f071319d",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_12f9f733fd96133e44cc4b8550b",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_1374a0d147d30510f45026c6fdf",
       "reason": "regulation outcome unavailable"
     },
     {
@@ -86,6 +102,10 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_1c53d3557ee12b3758f1b52d953",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_1f28aa14adb5683a22712712772",
       "reason": "regulation outcome unavailable"
     },
@@ -102,6 +122,10 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_2b0f2ab14c39e5d9295a24ec21d",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_2be119e29281860ba9724026064",
       "reason": "regulation outcome unavailable"
     },
@@ -115,6 +139,10 @@
     },
     {
       "match_id": "live_356abdc3a193a901acf68ec8521",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_3626ab060f0f30ce1922c76f6a4",
       "reason": "regulation outcome unavailable"
     },
     {
@@ -148,6 +176,10 @@
     {
       "match_id": "live_46d7a176fa888270783efa67694",
       "reason": "unresolved club identity"
+    },
+    {
+      "match_id": "live_47887873a82ed145a9e2d6b696b",
+      "reason": "regulation outcome unavailable"
     },
     {
       "match_id": "live_48250d043df6de6b9bfb1736e80",
@@ -198,6 +230,10 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_5e6cd5af23e0d317a7249a6e0bc",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_5f0c3bbbe2c76e5b489a4b46702",
       "reason": "regulation outcome unavailable"
     },
@@ -236,6 +272,10 @@
     {
       "match_id": "live_6c27140f6558b71b72dab9a9b79",
       "reason": "different ID for a retained fixture"
+    },
+    {
+      "match_id": "live_6c3479a77f48ff3541cb2aaa6db",
+      "reason": "regulation outcome unavailable"
     },
     {
       "match_id": "live_6c449901307e285768a903fccd0",
@@ -311,6 +351,10 @@
     },
     {
       "match_id": "live_8252f5e3f27c398522d2462ccff",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_83829c89ed3751c0976436a0230",
       "reason": "regulation outcome unavailable"
     },
     {
@@ -394,6 +438,10 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_ac1578edbed8ee93066e63b4703",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_ac8fb39c3ff5e933b2cd7ca8e53",
       "reason": "regulation outcome unavailable"
     },
@@ -435,6 +483,18 @@
     },
     {
       "match_id": "live_bcc6aa352053ab5fa30f1fc9fc2",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_be9ddc65d269c4d0d4ae3c0d3eb",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_bed2cd9faaba4d2212925993bb6",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_c13926332ab29f00a2182a57a17",
       "reason": "regulation outcome unavailable"
     },
     {
@@ -502,6 +562,10 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_e1c3ee76ab9d4c1c715e32166a6",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_e28d17d6125470ee2806232e694",
       "reason": "regulation outcome unavailable"
     },
@@ -518,7 +582,15 @@
       "reason": "regulation outcome unavailable"
     },
     {
+      "match_id": "live_e4ddcfbfc13c2de1951a35dca84",
+      "reason": "regulation outcome unavailable"
+    },
+    {
       "match_id": "live_e91804e44c4910f3479583dbb07",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_e9cd46f577eaa9b11b8db420658",
       "reason": "regulation outcome unavailable"
     },
     {
@@ -568,13 +640,26 @@
     {
       "match_id": "live_faa530bfc635e224f35ace016ac",
       "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_fb17f65383e3b57bb20a045247b",
+      "reason": "regulation outcome unavailable"
+    },
+    {
+      "match_id": "live_fb2d3390aa43b7dbca350f93cfb",
+      "reason": "regulation outcome unavailable"
     }
   ],
-  "matches": 1695875,
+  "identities": {
+    "cross_feed_copies": 429,
+    "duplicates": 314,
+    "moved": 1886
+  },
+  "matches": 1695718,
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "post_cutoff": 6768,
+  "post_cutoff": 6869,
   "through": "2026-12-15",
-  "upstream": "4a1a92c51e00736c98531bafb41e5315dc3390ba8db844380af36ee3c3a04660",
-  "upstream_matches": 1701980,
-  "withdrawn_reviewed_rows": 1
+  "upstream": "2ca773f5e306faac05f5cfff4521b10db666f69122437a23c002769c19ce628a",
+  "upstream_matches": 1702586,
+  "withdrawn_reviewed_rows": 38
 }
