@@ -5,7 +5,11 @@ import hashlib
 import json
 
 import duckdb
-from club_lineage import MERGED, MODERN
+
+if __package__:
+    from .club_lineage import MERGED, MODERN
+else:
+    from club_lineage import MERGED, MODERN
 
 
 def encode(value):
