@@ -39,6 +39,15 @@ class TeamReview(unittest.TestCase):
                        dict(away=1), dict(lifecycle='unresolved')]:
             self.assertEqual(moved(dict(e, **change)),set())
 
+    def test_sevilla_reserve_recovers_an_existing_fotmob_binding(self):
+        team = next(t for t in REVIEW['splits'] if t['name']=='Sevilla Atlético')
+        clubs = {1:dict(club=1,code='c3c9dba592610'),2:dict(club=2,code=team['code']),3:dict(club=3,code='other')}
+        e = dict(id='42',lifecycle='result',date='2026-11-25',away_id='91431',home=3,away=2,
+                 home_goals=1,away_goals=2,status='F')
+        old = dict(e,day=date(2026,11,25),away=1,source='v10-live',source_ref='fotmob-9138:42',match_id='x')
+        self.assertEqual(superseded([('fotmob-9138',e)],clubs,{'x':old}),{'x'})
+        self.assertFalse(superseded([('fotmob-9138',dict(e,away_id='8302'))],clubs,{'x':old}))
+
     def test_badges_in_one_competition_cannot_collapse(self):
         resolver = SimpleNamespace(bindings={('gsa','a'):9,('gsa','b'):9,('gsa','c'):12})
         src = dict(provider='gsa',kind='league')

@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import json,re,unicodedata
 from difflib import SequenceMatcher
 from free_sources import eligible
+from team_review import apply_review, guard_competition_bindings
 import v10_live as live
 
 def norm(text):
@@ -176,8 +177,8 @@ class Resolver:
  def prepare(self,batches,as_of=None):
   from league_members import prepare_badges,admit_rosters
   as_of=as_of or date.today()
-  from team_review import apply_review,guard_competition_bindings
   prepare_badges(self,batches)
+  # Resolve saved IDs from both providers before either can act as a witness.
   apply_review(self,batches,norm)
   admit_rosters(self,batches,as_of,norm)
   for source,rows in batches:

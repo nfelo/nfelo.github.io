@@ -128,7 +128,8 @@
       "name": "Sevilla Atlético",
       "country": "spain",
       "reserve": true,
-      "gsa": "[\"gsa-80500\",\"24273\",\"sevilla ac\"]"
+      "gsa": "[\"gsa-80500\",\"24273\",\"sevilla ac\"]",
+      "fotmob": "91431"
     },
     {
       "former": "cf653da594e1d",
