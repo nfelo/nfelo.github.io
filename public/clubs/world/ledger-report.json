@@ -570,11 +570,11 @@
       "reason": "regulation outcome unavailable"
     }
   ],
-  "matches": 1695782,
+  "matches": 1695875,
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "post_cutoff": 6728,
-  "through": "2026-12-14",
-  "upstream": "b5816b159072b22698198158995d5d317bc5f15ff8350d700cef59860f77408d",
-  "upstream_matches": 1701887,
+  "post_cutoff": 6768,
+  "through": "2026-12-15",
+  "upstream": "4a1a92c51e00736c98531bafb41e5315dc3390ba8db844380af36ee3c3a04660",
+  "upstream_matches": 1701980,
   "withdrawn_reviewed_rows": 1
 }
