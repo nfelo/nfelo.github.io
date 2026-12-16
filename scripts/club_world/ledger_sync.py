@@ -6,6 +6,7 @@ from pathlib import Path
 import os
 import tempfile
 import duckdb
+import club_lineage
 
 ROOT = Path(__file__).resolve().parent
 OVERLAY = ROOT / "overlay"
@@ -203,6 +204,7 @@ def build(bundle, destination, overlay=OVERLAY):
                  SELECT r.club AS original,r.code,{attributes} FROM ov_roster r LEFT JOIN up_clubs u USING(code)
                  UNION ALL SELECT NULL,{roster} FROM up_clubs u ANTI JOIN ov_roster o USING(code))
                  SELECT (row_number() OVER(ORDER BY original NULLS LAST,code)-1)::INTEGER AS club,{roster} FROM all_rows""")
+            identities=club_lineage.consolidate(c)
             c.execute("""CREATE TABLE matches AS SELECT m.* REPLACE(h.club AS home,a.club AS away)
                        FROM accepted m JOIN clubs h ON h.code=m.home JOIN clubs a ON a.code=m.away
                        ORDER BY m.day,m.match_id""")
@@ -214,12 +216,14 @@ def build(bundle, destination, overlay=OVERLAY):
                 # Sidecars are valid only for their reviewed fixture, including side orientation and score.
                 c.execute(f"""CREATE TABLE {name} AS SELECT t.* FROM ov_{name} t
                     JOIN ov_guard g USING(match_id) JOIN accepted a USING(match_id)
-                    WHERE g.day=a.day AND g.home=a.home AND g.away=a.away
+                    LEFT JOIN moved z USING(match_id)
+                    WHERE g.day=a.day AND g.home=coalesce(z.old_home,a.home) AND g.away=coalesce(z.old_away,a.away)
                     AND g.home_goals=a.home_goals AND g.away_goals=a.away_goals AND g.status=a.status""")
             c.execute("""INSERT INTO reviewed_regulation
                 SELECT r.* FROM live_regulation r JOIN accepted a USING(match_id)
                 ANTI JOIN reviewed_regulation using(match_id)
                 WHERE NOT EXISTS (SELECT 1 FROM additions e WHERE e.match_id=r.match_id)""")
+            club_lineage.regulation(c)
             c.execute("CREATE TABLE reviewed_league_region AS FROM ov_reviewed_league_region")
             # The three announced December matches are in Qatar, including conditional later pairings.
             with (ROOT/"evidence/december-original.csv").open(newline="",encoding="utf-8") as f:
@@ -233,7 +237,7 @@ def build(bundle, destination, overlay=OVERLAY):
             for view in meta["views"]:c.execute(view)
             if c.execute("SELECT count(*) FROM cup_matches_for_rating").fetchone()[0]!=c.execute("SELECT count(*) FROM matches").fetchone()[0]:
                 raise ValueError("Reviewed views did not preserve one result per match")
-            summary=dict(upstream=fingerprint,overlay=digest(overlay/"manifest.json"),upstream_matches=specs["matches"]["signature"]["count"],
+            summary=dict(identities=identities,upstream=fingerprint,overlay=digest(overlay/"manifest.json"),upstream_matches=specs["matches"]["signature"]["count"],
                          matches=c.execute("SELECT count(*) FROM matches").fetchone()[0],through=str(c.execute("SELECT max(day) FROM matches").fetchone()[0]),
                          post_cutoff=c.execute("SELECT count(*) FROM matches WHERE day>?",[meta["cutoff"]]).fetchone()[0],
                          active_historical_exclusions=c.execute("SELECT count(*) FROM raw p JOIN ov_excluded x USING(match_id) WHERE x.guard_hash=hash(p.day,p.home,p.away,p.home_goals,p.away_goals,p.competition_key,p.kind,p.status)").fetchone()[0],

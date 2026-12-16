@@ -2,6 +2,9 @@
   "schema": 1,
   "fotmob_archive_only": true,
   "reviewed_provider_ids": [
+    {"code":"c2365dfb8a89b","country":"wales","name":"Wrexham FC","fotmob":"9841","espn":"352","label":"Wrexham"},
+    {"code":"cab4aef91e54c","country":"wales","name":"Cardiff City","fotmob":"8344","espn":"347","label":"Cardiff City"},
+    {"code":"c9305073263c7","country":"wales","name":"Swansea City","fotmob":"10003","espn":"318","label":"Swansea City"},
     {"code":"c43b60afc9446","country":"portugal","name":"Uniao Torreense","fotmob":"212820","espn":"21615","label":"Torreense"},
     {"code":"c1d19037a26e6","country":"wales","name":"Newport County","fotmob":"10262","espn":"635","label":"Newport County"},
     {"code":"c31d62207f554","country":"england","name":"Dover Athletic","fotmob":"4454","label":"Dover"}

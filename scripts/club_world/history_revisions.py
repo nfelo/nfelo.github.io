@@ -5,6 +5,7 @@ import hashlib
 import json
 
 import duckdb
+from club_lineage import MERGED, MODERN
 
 
 def encode(value):
@@ -161,6 +162,9 @@ def resolve_fixture_clubs(partitions, clubs, overlay):
             LEFT JOIN global_rules g ON g.code=s.code LEFT JOIN ambiguous amb ON amb.code=s.code
         """).fetchall()
     for code, scope, year, dest in resolved:
+        dest = MERGED.get(dest, dest)
+        if year >= 2022:
+            dest = MODERN.get(dest, dest)
         for side in participants[code, scope, year]:
             if dest == side.get("club"):
                 continue

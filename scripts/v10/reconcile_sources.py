@@ -33,7 +33,8 @@ def reconcile(input_path,observations,as_of,pending_clubs=()):
  dates=[e.get('date') for _,e in observations if e.get('date')]
  first=min(dates,default=str(as_of));ledger=live.query(c,'SELECT * FROM matches WHERE day>=?',[first]);c.close()
  ids={r['match_id']:r for r in ledger};pairs=defaultdict(list);days=defaultdict(set)
- invalid=invalid_badge_matches(observations,ids)
+ from team_review import superseded
+ invalid=invalid_badge_matches(observations,ids) | superseded(observations,clubs,ids)
  for r in ledger:
   if r['match_id'] in invalid:continue
   pairs[r['day'],r['home'],r['away']].append(r);days[r['day']].update((r['home'],r['away']))

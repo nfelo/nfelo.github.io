@@ -1,0 +1,384 @@
+{
+  "mergers": {
+    "cec28016b8e8e": "cf16b595d5bc7",
+    "cb065c18063b7": "c65c4b3f00eb8",
+    "c31e03b335505": "c6410b5ac9b4c",
+    "c1f2b87f22d9b": "cec2c68c29f42",
+    "c62d7d18e7624": "c58ca396d0317",
+    "c288af9aeb7c3": "c9526903df493"
+  },
+  "reserves": [
+    "v10n_d8f8869f3220492248132863",
+    "p518aac390f0",
+    "c6e894b3a193d",
+    "cc3bea8ba7866",
+    "nz-wellington-phoenix-reserves"
+  ],
+  "splits": [
+    {
+      "former": "cbb7a8984bcb7",
+      "code": "p0d61d5eded9",
+      "name": "Al-Gharafa II",
+      "country": "qatar",
+      "reserve": true,
+      "fotmob": "2109588",
+      "gsa": "[\"gsa-81593\",\"4400\",\"etihad al gharafa sc\"]"
+    },
+    {
+      "former": "c2ca151200d0a",
+      "code": "pd72d2dc58bd",
+      "name": "Al-Rayyan II",
+      "country": "qatar",
+      "reserve": true,
+      "fotmob": "582503",
+      "gsa": "[\"gsa-81593\",\"4432\",\"al rayyan sc nextgen\"]"
+    },
+    {
+      "former": "c70087f0e2638",
+      "code": "p55dfd3508b0",
+      "name": "Al-Shamal II",
+      "country": "qatar",
+      "reserve": true,
+      "fotmob": "582510",
+      "gsa": "[\"gsa-81593\",\"4431\",\"al shamal sc future\"]"
+    },
+    {
+      "former": "c4b551e769aa2",
+      "code": "pdff1cdb5efb",
+      "name": "Baník Ostrava B",
+      "country": "czech-republic",
+      "reserve": true,
+      "fotmob": "1154238",
+      "gsa": "[\"gsa-80294\",\"3666\",\"fc baník ostrava b\"]"
+    },
+    {
+      "former": "cc8b041742995",
+      "code": "p9fcad1c4434",
+      "name": "Foolad Khuzestan FC B",
+      "country": "iran",
+      "reserve": true,
+      "gsa": "[\"gsa-81732\",\"6415\",\"foolad khuzestan fc b\"]"
+    },
+    {
+      "former": "c9bc1b7cb2dad",
+      "code": "p9c62e97dd54",
+      "name": "Hobro II",
+      "country": "denmark",
+      "reserve": true,
+      "fotmob": "273095",
+      "gsa": "[\"gsa-80610\",\"18510\",\"hobro ik 2\"]"
+    },
+    {
+      "former": "p6876c83ab45",
+      "code": "p1f20298a51f",
+      "name": "Holstebro Boldklub II",
+      "country": "denmark",
+      "reserve": true,
+      "fotmob": "2061437",
+      "gsa": "[\"gsa-80610\",\"19383\",\"holstebro bk b\"]"
+    },
+    {
+      "former": "cf6d3c089023b",
+      "code": "pcdd7a47ea16",
+      "name": "Jeonbuk Motors B",
+      "country": "korea-republic",
+      "reserve": true,
+      "fotmob": "1713984",
+      "gsa": "[\"gsa-78654\",\"2229\",\"jeonbuk hyundai motors fc b\"]"
+    },
+    {
+      "former": "c2a93ea92121a",
+      "code": "pfe9ac6af0ed",
+      "name": "Kolding Boldklub",
+      "country": "denmark",
+      "reserve": false,
+      "fotmob": "6650",
+      "gsa": "[\"gsa-80610\",\"19239\",\"kolding bk\"]"
+    },
+    {
+      "former": "c9454aeb0575f",
+      "code": "p3096e6efdd3",
+      "name": "KuPS Akatemia",
+      "country": "finland",
+      "reserve": true,
+      "fotmob": "1340078",
+      "gsa": "[\"gsa-78691\",\"1765\",\"kuopion ps akatemia\"]"
+    },
+    {
+      "former": "ce086adbd7e2b",
+      "code": "pb3a20ff322c",
+      "name": "Legia Warszawa II",
+      "country": "poland",
+      "reserve": true,
+      "fotmob": "585596",
+      "gsa": "[\"gsa-80510\",\"1929\",\"legia ii warszawa\"]"
+    },
+    {
+      "former": "cc67770e9fc18",
+      "code": "p09634894127",
+      "name": "SJK Akatemia",
+      "country": "finland",
+      "reserve": true,
+      "fotmob": "741816",
+      "gsa": "[\"gsa-78663\",\"15321\",\"seinäjoen jk akatemia\"]"
+    },
+    {
+      "former": "c3c9dba592610",
+      "code": "p0222e4e6177",
+      "name": "Sevilla Atlético",
+      "country": "spain",
+      "reserve": true,
+      "gsa": "[\"gsa-80500\",\"24273\",\"sevilla ac\"]"
+    },
+    {
+      "former": "cf653da594e1d",
+      "code": "pbd860c50f37",
+      "name": "Slavia Prague B",
+      "country": "czech-republic",
+      "reserve": true,
+      "fotmob": "1151541",
+      "gsa": "[\"gsa-80294\",\"873\",\"sk slavia praha b\"]"
+    },
+    {
+      "former": "cfd630b07573e",
+      "code": "p63ae1ad9848",
+      "name": "Slovan Bratislava B",
+      "country": "slovakia",
+      "reserve": true,
+      "fotmob": "9900",
+      "gsa": "[\"gsa-80254\",\"2237\",\"šk slovan bratislava b\"]"
+    },
+    {
+      "former": "c5683fc89f2f1",
+      "code": "p422cf925d6d",
+      "name": "Śląsk Wrocław II",
+      "country": "poland",
+      "reserve": true,
+      "fotmob": "585484",
+      "gsa": "[\"gsa-80510\",\"1936\",\"wks śląsk ii wrocław\"]"
+    },
+    {
+      "former": "c585f0465ddfc",
+      "code": "p7e6ec8ddebb",
+      "name": "Žilina B",
+      "country": "slovakia",
+      "reserve": true,
+      "fotmob": "558381",
+      "gsa": "[\"gsa-80254\",\"18626\",\"msk žilina b\"]"
+    },
+    {
+      "former": "p965b28e64c7",
+      "code": "cc2886822479e",
+      "name": "Chula Chula",
+      "country": "namibia",
+      "reserve": false,
+      "existing": true,
+      "gsa": "[\"gsa-77632\",\"63238\",\"eeshoke chula chula fc\"]"
+    }
+  ],
+  "home_zones": {
+    "c028939acd965": "Europe/Kaliningrad",
+    "c1ba8aae82441": "Europe/Moscow",
+    "c27a942589b88": "Europe/Moscow",
+    "c2b46655dc26d": "Europe/Moscow",
+    "c364425086bc9": "Europe/Saratov",
+    "c3ade51bff27e": "Europe/Moscow",
+    "c4f1d4ff77ab4": "Europe/Moscow",
+    "c520e5e29d43a": "Europe/Moscow",
+    "c671e8305f85b": "Europe/Moscow",
+    "c82d7848d431c": "Europe/Moscow",
+    "c9974ac7e862e": "Europe/Volgograd",
+    "caf362ca9d940": "Europe/Moscow",
+    "cb30a624bbe62": "Europe/Moscow",
+    "cb5f550773ee6": "Europe/Moscow",
+    "cb8fea41be61a": "Asia/Yekaterinburg",
+    "cbb7b8aa46421": "Europe/Samara",
+    "cc8d872b5998f": "Europe/Samara",
+    "cccc1d6b5e35d": "Europe/Moscow",
+    "cd5e506f906de": "Europe/Moscow",
+    "cd65e91d2ea8d": "Asia/Yekaterinburg",
+    "ce815c5d2db48": "Europe/Moscow",
+    "ced825fdf1a56": "Europe/Moscow",
+    "cefd8d1aa6061": "Europe/Moscow",
+    "cf6b2e272af00": "Asia/Yekaterinburg",
+    "cf8aa6875cfa8": "Europe/Moscow",
+    "p151ffe0ecc1": "Europe/Moscow",
+    "p59f56782cc8": "Europe/Moscow",
+    "p8a65c08bfe9": "Europe/Moscow",
+    "pb8ee5651d4a": "Europe/Moscow",
+    "pc5d01b3d002": "Asia/Yekaterinburg",
+    "pcb68c923ab5": "Asia/Krasnoyarsk",
+    "pcd76da598db": "Europe/Moscow",
+    "pdeddea60700": "Europe/Ulyanovsk"
+  },
+  "modern": [
+    {
+      "former": "cc7cc1a2258fa",
+      "code": "c3245c86bd856",
+      "country": "romania",
+      "former_name": "Petrolul 52",
+      "name": "Petrolul Ploiesti"
+    },
+    {
+      "former": "ccd2737b7c91a",
+      "code": "c522b578ede39",
+      "country": "romania",
+      "former_name": "Oţelul",
+      "name": "Otelul Galati"
+    },
+    {
+      "former": "cdef9e7cc2a39",
+      "code": "cd6639ad21852",
+      "country": "slovenia",
+      "former_name": "Olimpija",
+      "name": "Olimpija Ljubljana"
+    },
+    {
+      "former": "c440e02d57ed9",
+      "code": "cbdaec1759ef4",
+      "country": "faroe-islands",
+      "former_name": "KI Klaksvik",
+      "name": "KÍ"
+    },
+    {
+      "former": "c70b8cf92c8f3",
+      "code": "c4937811f304b",
+      "country": "lithuania",
+      "former_name": "Žalgiris",
+      "name": "FK Zalgiris Vilnius"
+    },
+    {
+      "former": "c9cd4cc90af9d",
+      "code": "c52c8770e41a6",
+      "country": "austria",
+      "former_name": "SCR Altach",
+      "name": "Rheindorf Altach"
+    },
+    {
+      "former": "c976a042d1f7f",
+      "code": "c8eeec0f00357",
+      "country": "faroe-islands",
+      "former_name": "B36",
+      "name": "B36 Torshavn"
+    },
+    {
+      "former": "ce3c109165d2e",
+      "code": "cd7a61243f51b",
+      "country": "belgium",
+      "former_name": "Raa Louvieroise",
+      "name": "RAAL La Louviére"
+    },
+    {
+      "former": "c56d3e6e2ccf0",
+      "code": "ca5163aab4dc9",
+      "country": "finland",
+      "former_name": "Ilves Tampere",
+      "name": "Ilves"
+    },
+    {
+      "former": "c203d9e33bff2",
+      "code": "c23618470ff04",
+      "country": "greece",
+      "former_name": "AE Kifisias",
+      "name": "Kifisia"
+    },
+    {
+      "former": "c3b7c7db905e5",
+      "code": "cbaefdaab70f8",
+      "country": "greece",
+      "former_name": "Aris Saloniki",
+      "name": "Aris"
+    },
+    {
+      "former": "c0dd6ab2f761d",
+      "code": "cb7d8a71cb58f",
+      "country": "greece",
+      "former_name": "Atromitos",
+      "name": "Atromitos FC"
+    },
+    {
+      "former": "c174b94a970e9",
+      "code": "c7d05e576977f",
+      "country": "montenegro",
+      "former_name": "Sutjeska Niksic",
+      "name": "Sutjeska"
+    },
+    {
+      "former": "c92ad83417bb6",
+      "code": "cd82b28e716ba",
+      "country": "greece",
+      "former_name": "OFI Heraklion",
+      "name": "OFI"
+    },
+    {
+      "former": "cf4d14972851b",
+      "code": "c9fccfc4605e8",
+      "country": "iceland",
+      "former_name": "KA",
+      "name": "KA Akureyri"
+    },
+    {
+      "former": "ccb4bbd4f3b97",
+      "code": "cd58019dfd805",
+      "country": "england",
+      "former_name": "Maidenhead",
+      "name": "Maidenhead United"
+    },
+    {
+      "former": "ca4590cf54b87",
+      "code": "cd68973c0e2e0",
+      "country": "italy",
+      "former_name": "SSC Bari",
+      "name": "AS Bari"
+    },
+    {
+      "former": "c5f98d48343e4",
+      "code": "c1f6187ca3fbb",
+      "country": "italy",
+      "former_name": "Mantova 1911 SSD",
+      "name": "AC Mantova"
+    },
+    {
+      "former": "cd46e7fc92686",
+      "code": "c5401d480d6ca",
+      "country": "italy",
+      "former_name": "AC Reggiana 1919",
+      "name": "AC Reggiana"
+    },
+    {
+      "former": "cac7d9a0ae7ad",
+      "code": "c565dd02e52dd",
+      "country": "faroe-islands",
+      "former_name": "B68",
+      "name": "B68 Toftir"
+    },
+    {
+      "former": "c509c622089e6",
+      "code": "ce7e164e9e330",
+      "country": "romania",
+      "former_name": "AS FC Buzău",
+      "name": "Gloria Buzau"
+    },
+    {
+      "former": "c277638d7906b",
+      "code": "c76b42166ab2f",
+      "country": "belgium",
+      "former_name": "Daring Club Molenbeek",
+      "name": "Rwd Molenbeek"
+    },
+    {
+      "former": "c268fe7b61506",
+      "code": "c90169ac8fede",
+      "country": "guatemala",
+      "former_name": "Club Deportivo Zacapa",
+      "name": "Zacapa Tellioz"
+    },
+    {
+      "former": "p965b28e64c7",
+      "code": "cc79d7f52f260",
+      "country": "namibia",
+      "former_name": "KK Palace SC",
+      "name": "King Kauluma Palace"
+    }
+  ]
+}

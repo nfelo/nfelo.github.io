@@ -9,7 +9,8 @@ import re
 import shutil
 import numpy as np
 from region_fit import INDEX, REGIONS, change, probabilities, quadrature
-from world_model import DRIFT, day_number
+from club_lineage import MERGED, MODERN
+from world_model import DRIFT, day_number, activity, ACTIVE_DAYS, RECENT_DAYS, MIN_RECENT, MIN_MATCHES
 from profile_data import publish_club_profiles, publish_reviewed_histories
 from history_revisions import (publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs,
                                remove_archived_duplicates, update_fixture_counts)
@@ -102,8 +103,10 @@ def patch_js(path):
     once('const probabilities = threeWay(difference, Number(meta.parameters.draw_peak));',
          'const probabilities = worldForecast(posterior,one.code,two.code,advantage,posterior.cut);')
     once('      const difference = Number(one.mean) - Number(two.mean) + advantage;\n', '')
+    once('async function clubPage(code) {', 'async function clubPage(code) {\n    code = bootstrap.meta.club_redirects?.[code] || code;')
     once('const club = payload.club;', 'const club = { ...payload.club, ...(clubMap.get(code) || {}) };')
     once('club.active ? `current rank no. ${club.rank}`', 'club.rank ? `current rank no. ${club.rank}`')
+    once('club.active ? "Current" : "Historical"', 'club.reserve ? "Reserve team" : club.rank ? "Current" : club.active ? "Unranked" : "Historical"')
     once('Club, nation and confederation all matter.', 'How clubs are compared')
     once('  const rating = (value) => {', '  const rating = (value) => {\n    if (value == null) return "—";')
     once('  const number = (value, digits = 0) => {', '  const number = (value, digits = 0) => {\n    if (value == null) return "—";')
@@ -161,15 +164,19 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
     for k in ('mean','codes','teams','matches','first','last'):setattr(public,k,getattr(state,k)[mask])
     public.draws=state.draws[:,mask];public.ids={code:i for i,code in enumerate(public.codes)}
     state=public
-    table=state.table(clubs,offsets,cov)
+    if db is None:
+        raise ValueError('Current ranking requires a dated match ledger')
+    table=state.table(clubs,offsets,cov,activity(db,state.through))
     ranked=sorted((r for r in table if r['rank']),key=lambda r:r['rank'])
     raw={r['code']:r for r in table}
     top=[]
     for r in ranked:
         o={**by_code.get(r['code'],{}),**r,'mean':r['rating'],'provisional':False}
         top.append(o)
+    # Keep historical-only profiles, and route empty alias links to the surviving club.
+    redirects={a:b for a,b in {**MERGED,**MODERN}.items() if a not in raw and b in raw}
     new_catalog=[]
-    for code in sorted(set(by_code)|set(raw)):
+    for code in sorted((set(by_code)|set(raw))-set(redirects)):
         current=raw.get(code)
         if current:
             new_catalog.append({**by_code.get(code,{}),**current,'mean':current['rating'],'provisional':not bool(current['rank'])})
@@ -194,11 +201,13 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
         for r in rows:
             if r['id'] in available:r['rating_eligible']=available[r['id']]
     update_results(recent['results']);update_results(bootstrap.get('recent_results',[]));write(data/'results/recent.json',recent)
-    write(data/'rankings.json',dict(active_days=550,clubs=top))
+    criteria=dict(active_days=ACTIVE_DAYS,minimum_matches=MIN_MATCHES,
+                  recent_days=RECENT_DAYS,minimum_recent_matchdays=MIN_RECENT)
+    write(data/'rankings.json',dict(**criteria,clubs=top))
     write(data/'clubs.json',dict(clubs=new_catalog))
     meta=read(data/'meta.json')
     meta.update(world_model='regional-clubs-1',model_version='Regional club ratings',results_through=state.through,
-                active_days=550,active_clubs=len(ranked),rated_clubs=len(new_catalog),world_estimated_clubs=len(table),matches=sync['upstream_matches'],
+                **criteria,club_redirects=redirects,active_clubs=len(ranked),rated_clubs=len(new_catalog),world_estimated_clubs=len(table),matches=sync['upstream_matches'],
                 world_training_results=fit_matches,world_retained_matches=sync['matches'],fixtures=len(forecast))
     meta['world_parameters']=dict(home_advantage_domestic=45,home_advantage_cross_border=80,draw_peak=.285)
     bootstrap.update(meta=meta,top=top[:20]);write(data/'meta.json',meta);write(data/'bootstrap.json',bootstrap)

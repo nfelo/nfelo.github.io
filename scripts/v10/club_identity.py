@@ -176,7 +176,9 @@ class Resolver:
  def prepare(self,batches,as_of=None):
   from league_members import prepare_badges,admit_rosters
   as_of=as_of or date.today()
+  from team_review import apply_review,guard_competition_bindings
   prepare_badges(self,batches)
+  apply_review(self,batches,norm)
   admit_rosters(self,batches,as_of,norm)
   for source,rows in batches:
    provider=source['provider'];country=self.countries.get(norm(source.get('country')))
@@ -310,6 +312,7 @@ class Resolver:
    if len(countries)==1:
     for r in records:
      if not r.get('venue_country'):r['venue_country']=next(iter(countries))
+  guard_competition_bindings(self,batches)
   self.db.commit()
  def local_day(self,r,source,home):
   if r.get('date_basis')=='provider_local_date':return date.fromisoformat(r['date'])
@@ -339,6 +342,7 @@ class Resolver:
  def convert(self,source,r,as_of):
   out=dict(r,competition=source['competition'],competition_key=source['competition_key'],kind=source['kind'],date=(r.get('kickoff') or r.get('date') or '')[:10])
   try:
+   if r.get('conflicting_team_ids'):raise ValueError('conflicting_team_ids_in_league')
    if r.get('lifecycle')=='unresolved':raise ValueError(';'.join(r.get('reasons',[])))
    for side in ('home','away'):
     club=self.bindings.get((source['provider'],str(r.get(side+'_id'))))
