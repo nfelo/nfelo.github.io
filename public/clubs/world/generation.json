@@ -1,14 +1,14 @@
 {
   "files": {
-    "NFElo_Historical_Club_Peaks.html": "e79b7b7e274b5103dfa23fe4fce78232a7cce177b93742187983ea249126b909",
-    "calibration-history.json": "0d539a68d10edc7fe37235d55114bd2006d0b044f7eb5cd3292b505d6a641153",
-    "historical-peaks.csv": "cdbb664fc5952cdb6b53e6bc9f36bd2dee2c19c3e209a0365c9a0b67fb095f2c",
-    "peak-records.json": "d56c3e1946a8342ed6ab2add40b17d5242ad74a73fd0f77cba65f319a74b382a",
-    "peak-summary.json": "d14f7df99e24ea818a2bdef5c304d807739bf7200465c4d9ff599c03d4652475",
-    "state.npz": "352627772e6c92668975c3b34dea33e23eba7cee4dcaaa3c886306997a02c9bf"
+    "NFElo_Historical_Club_Peaks.html": "978170861cf0783130c8551b6215e701436e7c4420d2f869bc04918230e139e5",
+    "calibration-history.json": "7180955cf2bc357a2f89370af752e5a78480f9119647cdf31d230f244ef4c687",
+    "historical-peaks.csv": "d47735f90a4e4a6ec478345f4af45e5d9b6627ff0c9cd9c61726167924dc3813",
+    "peak-records.json": "879c90d7ef853efcd90ad543730109a5808af86a4f674b5d0d7238a360dc2558",
+    "peak-summary.json": "d7afce94c7f0800ad21e66b87652a1a0b977edb9f6809e6827f46c0d3148bd55",
+    "state.npz": "78f9922ef2db6a43bd3307c2482b5be218ffe19dffaa80ac9565ba7b5ac8099c"
   },
   "model": "a6b7369f2655d50c8d8ab90c4054954a9a71757ac093e346f67eaadadc3dd9de",
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "through": "2026-12-15",
-  "upstream": "2ca773f5e306faac05f5cfff4521b10db666f69122437a23c002769c19ce628a"
+  "through": "2026-12-16",
+  "upstream": "62ab9508e8500fa0f94aa63c5f56c898b683b0c819e619f41db67b3184abcb2b"
 }

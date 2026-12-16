@@ -10397,5 +10397,22 @@
     "outcome": 1,
     "status": "P",
     "variance": 7392.9908727445845
+  },
+  {
+    "advantage": 0,
+    "away": "cec093d39433e",
+    "away_region": "Africa",
+    "basis": "archived_playing_score",
+    "competition": "FIFA Intercontinental Cup",
+    "day": "2026-12-16",
+    "edition": "FIFA Intercontinental Cup 2026",
+    "home": "cd2555e28b91b",
+    "home_region": "Europe",
+    "match_id": "live_2a9eb4536b119588af43ef36fe4",
+    "mean": 348.1853805466334,
+    "origin": "2026-12-01",
+    "outcome": 0,
+    "status": "F",
+    "variance": 6785.808731157195
   }
 ]
