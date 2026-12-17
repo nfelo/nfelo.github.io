@@ -61,7 +61,7 @@ def report():
         for row in db.execute("select payload from identity_bindings"):
             for pid,item in json.loads(row[0]).get('teams',{}).items():ids['espn',str(pid)] = codes.get(item['club'])
         for sid,payload in db.execute("select source,payload from raw_routes where source like 'espn-%' or source like 'fotmob-%' or source like 'gsa-%'"):
-            if sid not in ('fotmob-8965','fotmob-9213','fotmob-9468','fotmob-10619','fotmob-131','fotmob-120','fotmob-536','fotmob-9942','fotmob-273','fotmob-9464','fotmob-9067','gsa-77978','gsa-78170','gsa-77985','espn-caf.champions','espn-caf.confed','espn-afc.champions','espn-afc.cup','espn-afc.cup_qual','espn-arg.copa','espn-arg.2','espn-arg.3','espn-bra.copa_do_brazil','espn-bra.camp.paulista','espn-bra.camp.gaucho','espn-bra.camp.carioca','espn-bra.camp.mineiro','espn-chi.1','espn-chn.1','espn-ksa.1','espn-per.1'):continue
+            if sid not in ('gsa-78169','fotmob-9305','gsa-77984','gsa-78160','gsa-78166','gsa-81177','fotmob-8965','fotmob-9213','fotmob-9468','fotmob-10619','fotmob-131','fotmob-120','fotmob-536','fotmob-9942','fotmob-273','fotmob-9464','fotmob-9067','gsa-77978','gsa-78170','gsa-77985','espn-caf.champions','espn-caf.confed','espn-afc.champions','espn-afc.cup','espn-afc.cup_qual','espn-arg.copa','espn-arg.2','espn-arg.3','espn-bra.copa_do_brazil','espn-bra.camp.paulista','espn-bra.camp.gaucho','espn-bra.camp.carioca','espn-bra.camp.mineiro','espn-chi.1','espn-chn.1','espn-ksa.1','espn-per.1'):continue
             pp=sid.split('-')[0]
             teams={}
             for e in json.loads(payload):
@@ -77,7 +77,7 @@ def report():
             for i,(label,binding) in teams.items():
                 print('LINK',json.dumps([sid,i,label,binding],ensure_ascii=False))
         for c in clubs:
-            if c[2] in ('niger','guinea-bissau','djibouti','zimbabwe','south-sudan','congo-dr','kenya','equatorial-guinea','gambia','mozambique','burkina-faso','algeria','ethiopia','zanzibar','comoros') and (c[4] or '0')>='2023':
+            if c[2] in ('brazil','argentina','chile','colombia','saudi-arabia','china-pr','peru','zambia','guinea-bissau','gambia','south-sudan','zanzibar','congo-dr','comoros','kenya','equatorial-guinea','gabon','mozambique','niger','angola','lesotho','cameroon','burkina-faso'):
                 print('ALT',json.dumps(c,ensure_ascii=False))
         db.close()
 
