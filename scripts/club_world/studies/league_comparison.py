@@ -31,10 +31,11 @@ def systems(db, clubs, origin):
             appearances AS (SELECT competition_key,day,code,country FROM sides JOIN clubs USING(club)),
             votes AS (SELECT competition_key,country,count(*) AS n FROM appearances GROUP BY ALL),
             winners AS (SELECT competition_key,country FROM votes
-                        QUALIFY n * 2 > sum(n) OVER (PARTITION BY competition_key))
-            SELECT code,w.country,count(*) AS n,max(day) AS last_seen FROM appearances a
-            JOIN winners w USING(competition_key) GROUP BY ALL
-            QUALIFY row_number() OVER (PARTITION BY code ORDER BY n DESC,last_seen DESC,w.country)=1
+                        QUALIFY n * 2 > sum(n) OVER (PARTITION BY competition_key)),
+            by_system AS (SELECT code,w.country,count(*) AS n,max(day) AS last_seen FROM appearances a
+                          JOIN winners w USING(competition_key) GROUP BY code,w.country)
+            SELECT * FROM by_system
+            QUALIFY row_number() OVER (PARTITION BY code ORDER BY n DESC,last_seen DESC,country)=1
         """, [origin, origin]).fetchall()
     mapping = {code: name for code, name, *_ in rows}
     return np.array([mapping.get(c[1], c[3]) for c in clubs])
