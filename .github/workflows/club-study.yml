@@ -26,7 +26,7 @@ jobs:
       - run: python -m pip install duckdb==1.4.3 playwright
       - name: Check the published fixture archive against the rating inputs
         env:
-          PYTHONPATH: scripts/club_world
+          PYTHONPATH: scripts/club_world:scripts
         run: |
           python -u - <<'PY'
           from pathlib import Path
@@ -69,6 +69,9 @@ jobs:
           print('PROFILE',[(g['date'],g['score'],g.get('in_reviewed_history')) for g in recent[:3]])
           assert all(g.get('in_reviewed_history') and g['id'] in ids for g in recent[:3])
           assert recent[0]['score']['displayed']==[0,0] and recent[0]['score']['shootout']==[4,5]
+          from club_match_pages import publish_match_pages
+          # Pages produces these files in the static build, after the data commit.
+          publish_match_pages(data/'matches')
           web=data/'matches/web/2026'
           idx=read(web/'index.json')
           rev=profile['history_revisions']['2026']
