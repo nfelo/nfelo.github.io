@@ -91,7 +91,7 @@ def overlay_objects(con, overlay):
 
 
 def confirm_regulation(con,evidence):
-    """Only verified timed goals for the exact incoming tie can clear the hold."""
+    """Validate regulation evidence against the provider IDs before club redirects."""
     con.execute("""CREATE TEMP TABLE timed_scores(
         match_id VARCHAR PRIMARY KEY, ref VARCHAR, played DATE, home VARCHAR, away VARCHAR,
         hg INTEGER, ag INTEGER, status VARCHAR, leg INTEGER, margin INTEGER,
@@ -111,7 +111,7 @@ def confirm_regulation(con,evidence):
     con.execute("""CREATE TEMP TABLE live_regulation AS
         SELECT i.match_id, CASE WHEN gh90>ga90 THEN 0 WHEN gh90=ga90 THEN 1 ELSE 2 END AS outcome_90,
                t.source_url
-        FROM incoming i JOIN timed_scores t ON i.match_id=t.match_id AND i.source_ref=t.ref
+        FROM evidence_sides i JOIN timed_scores t ON i.match_id=t.match_id AND i.source_ref=t.ref
             AND i.home=t.home AND i.away=t.away AND i.day=t.played
             AND i.home_goals=t.hg AND i.away_goals=t.ag AND i.status=t.status
             AND i.leg=t.leg AND i.aggregate_before_home IS NOT DISTINCT FROM t.margin
@@ -145,7 +145,7 @@ def confirm_regulation(con,evidence):
         con.executemany("INSERT INTO reviewed_phases VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",phases)
         con.execute("""INSERT INTO live_regulation
              WITH verified AS (SELECT t.*, CASE WHEN t.leg=0 THEN 0 ELSE t.margin END AS prior
-               FROM incoming i JOIN reviewed_phases t ON i.match_id=t.match_id AND i.source_ref=t.ref
+               FROM evidence_sides i JOIN reviewed_phases t ON i.match_id=t.match_id AND i.source_ref=t.ref
                 AND i.home=t.home AND i.away=t.away AND i.day=t.played
                 AND i.home_goals=t.hg AND i.away_goals=t.ag AND i.status=t.status
                 AND i.leg=t.leg AND i.aggregate_before_home IS NOT DISTINCT FROM t.margin
@@ -174,7 +174,16 @@ def resolve_changes(con,evidence=None):
          SELECT DISTINCT home AS code,competition_key,year(day) AS y FROM pending
          UNION SELECT DISTINCT away,competition_key,year(day) FROM pending)
        SELECT s.*,COALESCE(y.dest,scope.dest,recent.dest,g.dest,
-                 CASE WHEN amb.code IS NULL THEN s.code END) AS resolved
+                 CASE WHEN amb.code IS NULL THEN s.code
+                      -- The 2026 national cup and league use the same provider
+                      -- and first-team registrations for these five clubs.
+                      WHEN s.competition_key='public:espn-arg.copa' AND s.y=2026
+                        AND s.code IN ('c1033d8ce323d','c3650bd6837f3','c485c4160af92',
+                                       'c71b08adce4f0','cbd0567f3a55a')
+                        AND EXISTS (SELECT 1 FROM ov_year_rules league
+                            WHERE league.competition_key='public:espn-arg.1'
+                            AND league.y=s.y AND league.code=s.code AND league.dest=s.code)
+                        THEN s.code END) AS resolved
        FROM distinct_sides s
        LEFT JOIN ov_year_rules y ON y.code=s.code AND y.competition_key=s.competition_key AND y.y=s.y
        LEFT JOIN ov_scope_rules scope ON scope.code=s.code AND scope.competition_key=s.competition_key
@@ -200,6 +209,13 @@ def resolve_changes(con,evidence=None):
        UNION ALL SELECT match_id,'unresolved club identity' FROM incoming WHERE home IS NULL OR away IS NULL OR home=away
        UNION ALL SELECT match_id,CASE WHEN n=1 AND same_score THEN 'different ID for a retained fixture' ELSE 'conflicting fixture on the same day' END FROM candidate_clashes
        UNION ALL SELECT match_id,'overlapping new source fixtures' FROM new_collisions""")
+    # The sidecar uses provider-facing club codes. Match it against the exact
+    # pair before applying reviewed aliases (e.g. Juventude in the Copa do
+    # Brasil). The alias only changes the code, never the order of the sides.
+    con.execute("""CREATE TEMP VIEW evidence_sides AS
+        SELECT i.* REPLACE(p.home AS home,p.away AS away) FROM incoming i
+        JOIN pending p USING(match_id)
+        WHERE i.home IS NOT NULL AND i.away IS NOT NULL AND i.home<>i.away""")
     confirm_regulation(con,evidence or {})
     con.execute("""INSERT INTO holds SELECT i.match_id,'regulation outcome unavailable' FROM incoming i
         WHERE (i.status LIKE 'P%' OR i.status LIKE 'E%' OR i.status LIKE 'AET%')

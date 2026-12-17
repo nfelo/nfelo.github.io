@@ -17,6 +17,16 @@ jobs:
             config
             scripts/club_world
             scripts/v10
+      - uses: actions/checkout@v5
+        with:
+          ref: 4b875c42be7909fa13bcf072f0ef6bdfb45aab5b
+          path: fresh
+          persist-credentials: false
+          sparse-checkout: |
+            club-state/input
+      - run: |
+          mv club-state reference-state
+          mv fresh/club-state .
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
