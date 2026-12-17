@@ -1,35 +1,133 @@
-name: Inspect coverage by competition
+name: Verify the published club archive
 on:
   push:
     branches: [study/club-leagues-20261217]
 permissions:
   contents: read
 jobs:
-  audit:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: 444fa5ebb663b2456ebb159a9088e8655ce38735
           persist-credentials: false
           sparse-checkout: |
             club-state/input
-            config
             scripts/club_world
             scripts/v10
-      - uses: actions/checkout@v5
-        with:
-          ref: 4b875c42be7909fa13bcf072f0ef6bdfb45aab5b
-          path: fresh
-          persist-credentials: false
-          sparse-checkout: |
-            club-state/input
-      - run: |
-          mv club-state reference-state
-          mv fresh/club-state .
+            public/clubs/data/matches
+            public/clubs/data/club
+            public/clubs/world
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install duckdb==1.4.3 lxml==6.1.3 numpy==2.3.5
-      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts:scripts/club_world python -m unittest test_cup_rounds test_competition_members test_team_review -q
-      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts:scripts/club_world python -u scripts/club_world/studies/coverage.py
+      - run: python -m pip install duckdb==1.4.3 playwright
+      - name: Check the published fixture archive against the rating inputs
+        env:
+          PYTHONPATH: scripts/club_world
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          import collections, csv, gzip, json, duckdb, tempfile
+          import ledger_sync
+          data=Path("public/clubs/data")
+          world=data.parent/"world"
+          pal='cd5eea918d627'
+          def read(p):
+              return json.loads(gzip.decompress(p.read_bytes()) if p.suffix=='.gz' else p.read_bytes())
+          def rows(root):
+              idx=read(root/'matches/index.json')
+              target=next(p for p in idx['years'] if p['year']==2026)
+              items=read(root/'matches'/target['file'])['matches']
+              rev=next(p for p in idx['reviewed_years'] if p['year']==2026)
+              if rev.get('revision'):
+                  change=read(root/'matches'/'reviewed'/rev['revision'].split('?')[0])
+                  removed=set(k for keys in change['removed'].values() for k in keys)
+                  items=[r for r in items if r[idx['schema'].index('id')] not in removed]+change['matches']
+              assert len(items)==rev['count']
+              return [dict(zip(idx['schema'],r)) for r in items]
+          games=rows(data)
+          ids=set(g['id'] for g in games)
+          assert len(games)==len(ids)
+          scope=[g for g in games if g['competition'] in ('Copa do Brasil','Copa Argentina','Copa Chile','Copa Colombia','CAF Champions League','CAF Champions League Qualification','CAF Confed Cup','CAF Confederation Cup','AFC Champions League Two','AFC Champions League Elite','FIFA Intercontinental Cup')]
+          counts=collections.Counter(g['competition'] for g in scope)
+          print('COMPETITIONS',counts)
+          same=collections.Counter((g['date'],*sorted([g['home'],g['away']])) for g in scope)
+          print('DUPLICATE',[(k,v) for k,v in same.items() if v>1][:4])
+          assert max(same.values())==1
+          pc=sorted((r for r in scope if pal in (r["home"],r["away"])),key=lambda r:r['date'])
+          print('PALMEIRAS',[(g['date'],g['competition'],g['home_goals'],g['away_goals'],g['status']) for g in pc])
+          assert [g['date'][5:] for g in pc]==['04-23','05-13','08-02','08-05','08-26','09-02','11-01','11-08','12-06','12-09','12-12']
+          assert counts['Copa do Brasil']==155 and counts['Copa Argentina']==63
+          assert counts['AFC Champions League Elite']>=138 and counts['AFC Champions League Two']>=122
+          assert counts['CAF Champions League']+counts['CAF Champions League Qualification']>=152
+          assert counts['CAF Confed Cup']+counts['CAF Confederation Cup']>=140
+          profile=read(data/'club'/(pal+'.json'))
+          recent=[g for g in profile['recent_results'] if g['competition']['name'] in ('Copa do Brasil','FIFA Intercontinental Cup')]
+          print('PROFILE',[(g['date'],g['score'],g.get('in_reviewed_history')) for g in recent[:3]])
+          assert all(g.get('in_reviewed_history') and g['id'] in ids for g in recent[:3])
+          assert recent[0]['score']['displayed']==[0,0] and recent[0]['score']['shootout']==[4,5]
+          web=data/'matches/web/2026'
+          idx=read(web/'index.json')
+          rev=profile['history_revisions']['2026']
+          ch=read(data/'matches/reviewed'/rev['file'].split('?')[0])
+          removed=set(ch['removed'].get(pal,[]))
+          visible=[]
+          for part in idx['clubs'][pal]:
+              pkt=read(web/idx['parts'][part].split('?')[0])
+              for m in pkt['matches']:
+                  for k,strings in pkt['strings'].items():
+                      m[int(k)]=strings[m[int(k)]]
+                  if pal in m[2:4] and m[0] not in removed:
+                      visible.append(m)
+          visible.extend(ch['matches'][i] for i in ch['added'].get(pal,[]))
+          assert len(visible)==dict(profile['match_years'])[2026]+rev['delta']
+          assert len({r[1] for r in visible})==len(visible)
+          assert {r[0] for r in visible if r[6] in ('Copa do Brasil','FIFA Intercontinental Cup')}=={g['id'] for g in pc}
+          print('WEB',len(visible),'Palmeiras games, all 11 cup ties')
+          with tempfile.TemporaryDirectory() as work:
+              db=Path(work)/'check.duckdb'
+              report=ledger_sync.build(Path('club-state'),db)
+              state=read(world/'status.json')
+              print('STATUS',state,collections.Counter(r['reason'] for r in report['holds']))
+              assert state['retained']==report['matches']
+              with duckdb.connect(str(db),read_only=True) as c:
+                  sql="""select m.match_id,m.day::varchar,h.code,a.code,m.home_goals,m.away_goals,m.rating_outcome,m.source_ref,m.signed_home_advantage from cup_matches_for_rating m
+                       join clubs h on h.club=m.home join clubs a on a.club=m.away where year(m.day)=2026"""
+                  ledger=c.sql(sql).fetchall()
+                  lookup={r[0]:r[1:] for r in ledger}
+                  assert set(lookup)==ids
+                  assert all(lookup[g['id']][:5]==(g['date'],g['home'],g['away'],g['home_goals'],g['away_goals']) for g in games)
+                  print('CHECKED',len(ids))
+                  fixes={r[7].split(':')[-1]:r for r in ledger if r[7] and r[7].startswith('espn-')}
+                  for k in '401871437 401872291 401872179 401933756 401936657 401875813 401863526 401845538 401860540 401860803 401861577 401861305 401861303'.split():
+                      print('REVIEWED',fixes.get(k))
+                      assert fixes[k][6]==(2 if k=='401860803' else 1)
+                  assert fixes['401875813'][8]==0
+                  print('REGULATION',[(g['date'],lookup[g['id']][5]) for g in pc])
+                  assert lookup[pc[-1]['id']][5]==1
+          assert 'league-study.html' in read(data/'world-method.json')['html']
+          assert (world/'league-study.html').is_file()
+          assert read(world/'league-summary.json')['passes'] is False
+          print('VERIFIED')
+          PY
+      - name: Verify the study at phone, tablet and desktop widths
+        if: always()
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser=p.chromium.launch(channel='chrome',headless=True)
+              for width in [320,390,430,768,1366]:
+                  page=browser.new_page(viewport={'width':width,'height':845},color_scheme='dark' if width in (320,430,768) else 'light')
+                  page.goto(Path('public/clubs/world/league-study.html').resolve().as_uri())
+                  page.locator('summary').click()
+                  metrics=page.evaluate("""() => [document.documentElement.scrollWidth,document.querySelectorAll('table').length,Array.from(document.querySelectorAll('td,th')).filter(t=>t.clientWidth < t.scrollWidth).length]""")
+                  print('BROWSER',width,page.title(),metrics)
+                  assert metrics[0]<=width and metrics[1]==8 and metrics[2]==0
+                  page.close()
+              browser.close()
+          PY
