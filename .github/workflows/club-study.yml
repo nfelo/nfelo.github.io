@@ -1,18 +1,13 @@
-name: Paired club league calibration
+name: Check current club and fixed-date peak sensitivity
 on:
   push:
-    branches: [study/club-forecast-20261217]
+    branches: [study/club-rank-20261217]
 permissions:
   contents: read
 jobs:
   compare:
     runs-on: ubuntu-24.04
     timeout-minutes: 130
-    strategy:
-      fail-fast: false
-      max-parallel: 10
-      matrix:
-        origin: ['2000-01-05', '2005-12-11', '2009-12-09', '2012-12-06', '2015-12-10', '2019-12-11', '2022-02-03', '2024-09-22', '2025-06-14', '2026-08-26']
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -24,6 +19,7 @@ jobs:
             club-state/input
             scripts/club_world
             scripts/v10
+            public/clubs/world
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -32,10 +28,5 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libsuitesparse-dev
           python -m pip install -r scripts/club_world/requirements.txt
-      - name: Fit both models and score held-out matches
-        run: python -u scripts/club_world/studies/league_comparison.py ${{ matrix.origin }} window.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: scores-${{ matrix.origin }}
-          path: window.json
-          retention-days: 7
+      - name: Compare ranking and peak means
+        run: python -u scripts/club_world/studies/league_positions.py
