@@ -234,6 +234,17 @@ def build(bundle, destination, overlay=OVERLAY):
                 AND NOT EXISTS (SELECT 1 FROM cup_grounds g WHERE g.match_id=m.match_id)""",
                 [('https://legal.fifa.com/tournament-organisation/news/match-schedule-announced-ntercontinental-cup-qatar-2026',
                  f['day'],f['first_id'],f['second_id'],f['second_id'],f['first_id'],f['competition']) for f in fixture_rows])
+            # The 2025/26 western knockouts moved to neutral hubs. A host club
+            # can be listed second, so retain the sign of home advantage.
+            c.executemany("""INSERT INTO cup_grounds SELECT m.match_id,?,?
+                FROM accepted m WHERE m.source_ref LIKE ? AND m.day BETWEEN ? AND ?
+                AND m.leg=0 AND m.season=2025
+                AND NOT EXISTS (SELECT 1 FROM cup_grounds g WHERE g.match_id=m.match_id)""",
+                [(country, 'https://www.the-afc.com/en/more/afc_competitions.html/news/latest-update-on-afc-club-competitions',
+                  'espn-afc.' + series + ':%', start, end)
+                 for country,series,start,end in (
+                    ('saudi-arabia','champions','2026-04-13','2026-04-25'),
+                    ('united-arab-emirates','cup','2026-04-19','2026-04-22'))])
             for view in meta["views"]:c.execute(view)
             if c.execute("SELECT count(*) FROM cup_matches_for_rating").fetchone()[0]!=c.execute("SELECT count(*) FROM matches").fetchone()[0]:
                 raise ValueError("Reviewed views did not preserve one result per match")

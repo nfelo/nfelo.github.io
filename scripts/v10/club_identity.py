@@ -181,6 +181,8 @@ class Resolver:
   # Resolve saved IDs from both providers before either can act as a witness.
   apply_review(self,batches,norm)
   admit_rosters(self,batches,as_of,norm)
+  from competition_members import admit
+  admit(self,batches,norm)
   for source,rows in batches:
    provider=source['provider'];country=self.countries.get(norm(source.get('country')))
    for r in rows:
@@ -331,6 +333,8 @@ class Resolver:
   if source['kind']=='league' and source.get('tier'):return source['tier']
   history=self.tiers.get(club,[]);index=bisect_right(history,(day,100))-1
   if index>=0:return history[index][1]
+  tier=getattr(self,'season_tiers',{}).get((club,day.year))
+  if tier and source['kind']!='league':return tier
   raise ValueError('unknown_current_tier')
  def final_abroad(self,event,venue_country):
   # The first club on an international final's team sheet may just be
@@ -366,6 +370,11 @@ class Resolver:
     final=bool(re.fullmatch(r'final',r.get('round_name',''),re.I))
     out['neutral']=bool(source.get('neutral_all') or (source.get('neutral_final') and final) or r.get('neutral'))
     out['venue_basis']='competition_neutral_rule' if source.get('neutral_all') or (source.get('neutral_final') and final) else 'provider_flag' if type(r.get('neutral')) is bool else 'listed_home_ground_assumption'
+    if r.get('central_host'):
+     host=self.countries.get(norm(r['central_host']))
+     if not host:raise ValueError('unknown_central_host')
+     out['neutral']=host!=self.clubs[out['home']]['country']
+     out['venue_basis']='reviewed_central_host'
     # A league round is single-legged. Cup phases require a bracket or an
     # explicit source leg, so a second leg is never silently weighted as one.
     leg=r.get('leg')

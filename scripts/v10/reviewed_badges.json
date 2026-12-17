@@ -24,5 +24,10 @@
   {"route": "gsa-80380", "badge": "3410", "label": "FK Yantra 2019 Gabrovo", "code": "cf04a7522aa9a", "name": "FK Yantra 1919 Gabrovo", "country": "bulgaria"},
   {"route": "gsa-78180", "badge": "1727", "label": "Club Plaza Colonia", "code": "c4fc0ea0c9ed3", "name": "Plaza Colonia", "country": "uruguay"},
   {"route": "gsa-78180", "badge": "1711", "label": "CS Cerrito", "code": "c8a16446edefe", "name": "Club Sportivo Cerrito", "country": "uruguay"},
-  {"route": "gsa-78160", "badge": "1872", "label": "CD Cobreloa", "code": "c5f0e9db3d68c", "name": "CD Cobreloa", "country": "chile"}
+  {"route": "gsa-78160", "badge": "1872", "label": "CD Cobreloa", "code": "c5f0e9db3d68c", "name": "CD Cobreloa", "country": "chile"},
+  {"route":"gsa-78160","badge":"15825","label":"CDC San Marcos de Arica","code":"c4ea6f495034a","name":"San Marcos De Arica","country":"chile"},
+  {"route":"gsa-78160","badge":"15828","label":"CD Copiapó","code":"ca3b9f4bc0199","name":"Deportes Copiapo Sa","country":"chile"},
+  {"route":"gsa-78160","badge":"1894","label":"CDP Curicó Unido","code":"ce4d13419a7b1","name":"Provincial Curico Unido","country":"chile"},
+  {"route":"gsa-78166","badge":"1998","label":"Deportes Quindío","code":"cfc5458a46a4d","name":"Corporacion Deportes Quindio","country":"colombia"},
+  {"route":"gsa-81177","badge":"6192","label":"Al Adalah Saudi Club","code":"cfd04f0eca82a","name":"Al Adalh","country":"saudi-arabia"}
 ]

@@ -1,84 +1,63 @@
-"""Identify likely aliases for manual review and print stage labels from ESPN."""
-import gzip, json, sqlite3, shutil, tempfile, re, unicodedata, difflib
+"""Audit the coverage change and published tables, without mutating data."""
 from pathlib import Path
-from collections import Counter, defaultdict
-from urllib.request import urlopen,Request
-from concurrent.futures import ThreadPoolExecutor
+import json
+import gzip
+import sqlite3
+import csv
+import shutil
+import sys
 import duckdb
+from collections import defaultdict, Counter
 
-def slug(s):
-    k = s.removeprefix('espn-')
-    url = f'https://site.api.espn.com/apis/site/v2/sports/soccer/{k}/scoreboard?dates=2026&limit=1000'
-    try:
-        req = Request(url,headers={'User-Agent':'NFElo club source audit/1.0'})
-        d = json.load(urlopen(req,timeout=18))
-        groups = defaultdict(Counter)
-        sample = {}
-        for e in d['events']:
-            c=e['competitions'][0]
-            key=(e['season'].get('year'),e['season'].get('slug'))
-            groups[key][str(c.get('leg'))+'/'+str(c.get('neutralSite'))]+=1
-            sample[key]=(e.get('name'),e.get('date'),c.get('notes'))
-        for key in groups:
-            print('STAGES',k,key,dict(groups[key]),str(sample[key])[:180],flush=True)
-    except Exception as er:print('REMOTE',k,str(er),flush=True)
+data=Path("public/clubs")
+tmp=Path('/tmp')
+def view(c, name):
+    c.execute("create view "+name+" as select * from read_parquet('club-state/input/matches/**/*.parquet',hive_partitioning=false)")
 
-def norm(s):
-    return ' '.join(x for x in re.findall('[a-z0-9]+',unicodedata.normalize('NFKD',s).encode('ascii','ignore').decode().lower()) if x not in ('fc','sc','club','cd','as','ca','cf','ac','afc'))
+def counters():
+    c=duckdb.connect()
+    view(c,'current_games')
+    c.execute("create view old_games as from '/tmp/previous.parquet'")
+    for name in ('old_games','current_games'):
+        print('COUNTS', name, c.sql("select count(*), max(day), count(distinct match_id) from "+name).fetchone())
+    for name,other in [('current_games','old_games'),('old_games','current_games')]:
+        diff=c.sql("select split_part(source_ref,':',1),count(*),min(day)::varchar,max(day)::varchar from "+name+" anti join "+other+" using(match_id) group by 1 order by 2 desc").fetchall()
+        print('DIFF',name,json.dumps(diff))
+    extra=c.sql("""with old as (select day,home,away,home_goals,away_goals,count(*) as n from old_games group by all),
+        updated as (select day,home,away,home_goals,away_goals,count(*) as n from current_games group by all)
+        select * from updated u left join old o using(day,home,away,home_goals,away_goals)
+        where u.n>1 and u.n>coalesce(o.n,0)""").fetchall()
+    print('DUPES',len(extra),extra[:5])
+    print('HUB', c.sql("select day,home,away,leg,neutral,status,source_ref from current_games where source_ref like 'espn-afc.%' and day between '2026-04-13' and '2026-04-25' order by day").fetchall())
+    old={r['source_key']:r for r in json.loads((tmp/'prior-health.json').read_text())['source_health']}
+    rows=json.loads((data/'data/source-health.json').read_text())['source_health']
+    for r in rows:
+        k=r['source_key']
+        if not r['archive_only'] and (k.startswith(('espn-afc','espn-caf','espn-arg','espn-bra','espn-chi','espn-col','espn-ksa','espn-chn','espn-per','gsa-779','gsa-781')) or r['held']!=old.get(k,r)['held']):
+            print('HEALTH',k,old.get(k,r)['held'],r['held'],r['normalised_results'],r['health'])
+    with gzip.open('club-state/observations.sqlite.gz') as src,(tmp/'check.sqlite').open('wb') as f:shutil.copyfileobj(src,f)
+    db=sqlite3.connect(tmp/'check.sqlite')
+    issue=defaultdict(Counter)
+    for k,raw in db.execute("select source,payload from observations where source like 'espn-%'"):
+        r=json.loads(raw)
+        if r['lifecycle']=='unresolved' and str(r.get('date'))[:4]=='2026' and r.get('home_goals') is not None and k.startswith(('espn-afc','espn-caf','espn-arg','espn-bra','espn-chi','espn-col','espn-ksa','espn-chn','espn-per')):
+            issue[k][r['reasons'][0]]+=1
+    for k,v in sorted(issue.items()):print("ISSUE",k,json.dumps(v))
+    db.close()
 
-def report():
-    targets = ['arg.copa','afc.champions','afc.cup','afc.cup_qual','chi.super_cup','ksa.kings.cup','col.copa','bra.camp.paulista','bra.camp.carioca','bra.camp.gaucho','bra.camp.mineiro','caf.champions','caf.confed','chi.copa_chi']
-
-    with tempfile.TemporaryDirectory() as t:
-        p = Path(t) / 'observations.sqlite'
-        with gzip.open('club-state/observations.sqlite.gz') as src, p.open('wb') as dst:
-            shutil.copyfileobj(src, dst)
-        db = sqlite3.connect(p)
-        conn=duckdb.connect()
-        conn.execute("""create view matches as from read_parquet('club-state/input/matches/**/*.parquet',hive_partitioning=false)""")
-        conn.execute("""create view clubs as from 'club-state/input/clubs.parquet'""")
-        clubs=conn.sql("""with all_games as (select day,home as id,home_tier as tier,kind from matches union all select day,away,away_tier,kind from matches)
-            select code,name,country,continent,strftime(max(day),'%Y-%m-%d'),arg_max(tier,day) filter(where kind='league' and day>='2023-01-01'),arg_max(tier,day),count(*) from clubs left join all_games on id=club group by all""").fetchall()
-        lookup=defaultdict(list)
-        for c in clubs:
-            for word in set(norm(c[1]).split()):lookup[word].append(c)
-        found={}
-        known={i for i, in db.execute("select id from provider_clubs where provider='espn'")}
-        for sid,payload in db.execute("SELECT source, payload FROM observations WHERE source LIKE 'espn-%'"):
-            r=json.loads(payload)
-            if r.get('lifecycle')!='unresolved' or (r.get('date') or '')[:4]!='2026':continue
-            if r.get('home_goals') is None or r.get('away_goals') is None:continue
-            area=sid[5:].split('.')[0]
-            co=dict(arg='argentina',bra='brazil',chi='chile',per='peru',col='colombia',chn='china',ksa='saudi-arabia',afc='Asia',caf='Africa').get(area)
-            if not co:continue
-            for side in ('home','away'):
-                pid=r.get(side+'_id')
-                if pid in known or not pid:continue
-                label=r.get(side+'_name')
-                found[pid]=(co,label)
-        codes = {i: (code,name,country) for i,code,name,country in conn.sql('select club,code,name,country from clubs').fetchall()}
-        ids = {(p,i): codes.get(c) for p,i,c in db.execute('select provider,id,club from provider_clubs')}
-        for row in db.execute("select payload from identity_bindings"):
-            for pid,item in json.loads(row[0]).get('teams',{}).items():ids['espn',str(pid)] = codes.get(item['club'])
-        for sid,payload in db.execute("select source,payload from raw_routes where source like 'espn-%' or source like 'fotmob-%' or source like 'gsa-%'"):
-            if sid not in ('gsa-78169','fotmob-9305','gsa-77984','gsa-78160','gsa-78166','gsa-81177','fotmob-8965','fotmob-9213','fotmob-9468','fotmob-10619','fotmob-131','fotmob-120','fotmob-536','fotmob-9942','fotmob-273','fotmob-9464','fotmob-9067','gsa-77978','gsa-78170','gsa-77985','espn-caf.champions','espn-caf.confed','espn-afc.champions','espn-afc.cup','espn-afc.cup_qual','espn-arg.copa','espn-arg.2','espn-arg.3','espn-bra.copa_do_brazil','espn-bra.camp.paulista','espn-bra.camp.gaucho','espn-bra.camp.carioca','espn-bra.camp.mineiro','espn-chi.1','espn-chn.1','espn-ksa.1','espn-per.1'):continue
-            pp=sid.split('-')[0]
-            teams={}
-            for e in json.loads(payload):
-                for k in ('home','away'):
-                    i=str(e.get(k+'_id'))
-                    lab = e.get(k+'_name') or ''
-                    if pp=='gsa':i=json.dumps([sid,i,' '.join(unicodedata.normalize('NFKC',lab).casefold().split())],ensure_ascii=False,separators=(',',':'))
-                    teams[i]=(lab,ids.get((pp,i)))
-                if sid in ('espn-afc.champions','espn-afc.cup','espn-afc.cup_qual') and str(e.get('kickoff',''))[:7] in ('2026-04','2026-05','2026-08'):
-                    print('ASIA',sid,e['id'],e['kickoff'],e.get('venue_country'),e['home_name'],e.get('home_id'),e['away_name'],e.get('away_id'),e.get('status'),e.get('lifecycle'),e.get('leg'))
-                if sid=='espn-bra.copa_do_brazil' and (str(e.get('home_id')) in found or str(e.get('away_id')) in found):
-                    print('BRA',e.get('kickoff'),e['home_name'],e.get('home_id'),e['away_name'],e.get('away_id'))
-            for i,(label,binding) in teams.items():
-                print('LINK',json.dumps([sid,i,label,binding],ensure_ascii=False))
-        for c in clubs:
-            if c[2] in ('brazil','argentina','chile','colombia','saudi-arabia','china-pr','peru','zambia','guinea-bissau','gambia','south-sudan','zanzibar','congo-dr','comoros','kenya','equatorial-guinea','gabon','mozambique','niger','angola','lesotho','cameroon','burkina-faso'):
-                print('ALT',json.dumps(c,ensure_ascii=False))
-        db.close()
-
-if __name__=='__main__':report()
+if sys.argv[1]=='before':
+    c=duckdb.connect()
+    view(c,'old_games')
+    c.execute("copy old_games to '/tmp/previous.parquet' (format parquet)")
+    shutil.copyfile(data/'data/source-health.json',tmp/'prior-health.json')
+elif sys.argv[1]=='after':counters()
+else:
+    for path in ('current-rankings.csv','historical-peaks.csv'):
+        p=next(data.rglob(path))
+        rows=list(csv.DictReader(p.open()))
+        print('TABLE',path,len(rows),rows[0])
+        print('TOP',path,' | '.join(str(r.get('name',r.get('club')))+': '+str(r.get('rating',r.get('peak_rating'))) for r in rows[:20]))
+        for i,r in enumerate(rows):
+            if r.get('name',r.get('club')) in ('Boca Juniors','River Plate','Rosario Central','Ferro Carril Oeste','Palmeiras','Flamengo','Brighton & Hove Albion','Brentford FC','AFC Bournemouth','Leeds United','Ajax','Kawasaki Frontale','Al Ahly'):
+                print('TRACK',path,i+1,r.get('name',r.get('club')),r.get('rating',r.get('peak_rating')))
+    print('WORLD', (data/'world/status.json').read_text()[:750])
