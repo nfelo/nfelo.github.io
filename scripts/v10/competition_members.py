@@ -11,6 +11,17 @@ def admit(resolver, batches, normalise):
     # The registration list was checked against both providers. Disallow
     # collisions with an existing binding and require both archived labels
     # before creating an identity. A lone scoreboard name cannot add a team.
+    # CAF lists Madagascar's FC Rouge for these two legs. The scoreboard
+    # instead supplied the name of a Mauritian team. Scope this correction
+    # to the two matches against Red Arrows, never to the global provider ID.
+    for src, rows in batches:
+        if src['id']!='espn-caf.confed':
+            continue
+        for r in rows:
+            side = rouge_side(r)
+            if side:
+                r[side+'_id'] = 'rouge-madagascar-2026'
+                r[side+'_name'] = 'FC Rouge'
     labels = defaultdict(set)
     wanted = {(p, m[p]) for m in REVIEW['entries'] for p in ('espn', 'fotmob')}
     for src, rows in batches:
@@ -74,6 +85,11 @@ def admit(resolver, batches, normalise):
                 and resolver.clubs[idx]['country'] == m['country']):
             resolver.season_tiers[idx, 2026] = m['tier']
 
+    # Virunga had no new league assignment. Apply the archive's last
+    # recorded division rule to its verified 2025/26 Ligue 2 membership.
+    virunga = codes.get('c21b897f893dc')
+    if virunga and virunga['country']=='congo-dr' and virunga['name']=='Dc Virunga':
+        resolver.season_tiers[virunga['club'], 2026] = 2
     # The Brazilian archive groups state-only sides with the lowest national
     # rating pool (4). This is not a claim that they played in Série D.
     for pid in REVIEW['brazil_state_only_2026']:
@@ -102,3 +118,14 @@ def confirmed_castanhal(event):
               event.get('home_goals'), event.get('away_goals'))
     return (event.get('home_id')=='19962' and event.get('lifecycle')=='result'
             and facts.get(event.get('id'))==actual)
+
+
+def rouge_side(event):
+    facts = {'401909428': ('2026-09-05','8062','133118',2,0,'away'),
+             '401909443': ('2026-09-13','133118','8062',0,2,'home')}
+    expected = facts.get(event.get('id'))
+    actual = ((event.get('kickoff') or '')[:10], event.get('home_id'), event.get('away_id'),
+              event.get('home_goals'), event.get('away_goals'))
+    if expected and event.get('lifecycle')=='result' and expected[:-1]==actual:
+        return expected[-1]
+    return None

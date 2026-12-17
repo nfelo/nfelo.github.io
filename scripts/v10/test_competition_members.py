@@ -61,3 +61,26 @@ class CompetitionMembershipTests(unittest.TestCase):
         registrations = {r['espn']:r for r in identities['splits'] if 'espn' in r}
         self.assertEqual(registrations['131683']['fotmob'], '198608')
         self.assertNotEqual(registrations['131683']['code'], registrations['131683']['former'])
+
+    def test_outcome_from_confirmed_phase_only(self):
+        from cup_evidence import phase_outcome
+        r = dict(leg=0, home_goals=1, away_goals=1, home_shootout=4, away_shootout=5,
+                 kind='domestic_cup', status='P', lifecycle='result',
+                 raw_status=dict(name='STATUS_FINAL_PEN', completed=True))
+        self.assertEqual(phase_outcome(r), 1)
+        self.assertEqual(phase_outcome(dict(r,leg=2,aggregate_before_home=-1,home_goals=2)), 0)
+        self.assertEqual(phase_outcome(dict(r,leg=2,aggregate_before_home=1,away_goals=2)), 2)
+        for change in (dict(leg=None),dict(leg=1),dict(home_goals=0),dict(leg=2),
+                       dict(home_shootout=5),dict(raw_status={}),dict(kind='league')):
+            self.assertIsNone(phase_outcome(dict(r,**change)))
+        et = dict(r,status='E',home_goals=2,raw_status=dict(name='STATUS_FINAL_AET',completed=True))
+        self.assertEqual(phase_outcome(et), 1)
+        self.assertIsNone(phase_outcome(dict(et,leg=2,aggregate_before_home=-3)))
+
+    def test_confederation_cup_name_is_event_scoped(self):
+        from competition_members import rouge_side
+        e = dict(id='401909443', home_id='133118', away_id='8062', lifecycle='result',
+                 kickoff='2026-09-13T14:30Z',home_goals=0,away_goals=2)
+        self.assertEqual(rouge_side(e),'home')
+        self.assertIsNone(rouge_side(dict(e,id='1234')))
+        self.assertIsNone(rouge_side(dict(e,away_id='456')))

@@ -120,6 +120,41 @@ def confirm_regulation(con,evidence):
           AND t.gh90 + CASE WHEN i.leg=0 THEN 0 ELSE t.margin END = t.ga90
           AND (i.status!='P' OR (i.leg=0 AND t.hg=t.ag) OR (i.leg=2 AND i.aggregate_after_home=0))""")
 
+    # A verified shootout or extra-time phase establishes an outcome
+    # without implying any particular pair of regulation goal counts.
+    phases=[]
+    for mid,r in evidence.items():
+        outcome=r.get("phase_outcome")
+        ref=r.get("ref","")
+        if type(outcome) is not int or outcome not in (0,1,2) or r.get("goals") is not None:
+            continue
+        eid=ref.split(':')[-1]
+        if not eid.isdigit() or not ref.startswith('espn-'):
+            continue
+        if r['status']=='P':
+            kicks=r.get('kicks') or []
+            if len(kicks)!=2 or any(type(k) is not int or k<0 for k in kicks) or kicks[0]==kicks[1]:
+                continue
+        phases.append([mid,ref,r['day'],r['home'],r['away'],r['hg'],r['ag'],r['status'],r['leg'],
+                       r['before'],outcome,'https://www.espn.com/soccer/match/_/gameId/'+eid])
+    if phases:
+        con.execute("""CREATE TEMP TABLE reviewed_phases(
+             match_id VARCHAR PRIMARY KEY, ref VARCHAR, played DATE, home VARCHAR, away VARCHAR,
+             hg INTEGER, ag INTEGER, status VARCHAR, leg INTEGER, margin INTEGER,
+             outcome INTEGER, source_url VARCHAR)""")
+        con.executemany("INSERT INTO reviewed_phases VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",phases)
+        con.execute("""INSERT INTO live_regulation
+             WITH verified AS (SELECT t.*, CASE WHEN t.leg=0 THEN 0 ELSE t.margin END AS prior
+               FROM incoming i JOIN reviewed_phases t ON i.match_id=t.match_id AND i.source_ref=t.ref
+                AND i.home=t.home AND i.away=t.away AND i.day=t.played
+                AND i.home_goals=t.hg AND i.away_goals=t.ag AND i.status=t.status
+                AND i.leg=t.leg AND i.aggregate_before_home IS NOT DISTINCT FROM t.margin
+               WHERE i.source='v10-live' AND t.leg IN (0,2))
+             SELECT match_id,outcome,source_url FROM verified
+             WHERE prior IS NOT NULL AND hg>=-prior AND ag>=prior
+               AND outcome=CASE WHEN prior<0 THEN 0 WHEN prior>0 THEN 2 ELSE 1 END
+               AND ((status='P' AND hg+prior=ag) OR (status='E' AND hg+prior<>ag))""")
+
 def resolve_changes(con,evidence=None):
     fields=", ".join(
         f"CASE WHEN p.f_{f} AND r.{f} IS NOT DISTINCT FROM p.b_{f} THEN p.a_{f} ELSE r.{f} END AS {f}"

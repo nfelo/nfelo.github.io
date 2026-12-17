@@ -20,6 +20,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install duckdb==1.4.3 lxml==6.1.3
-      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts python -m unittest test_cup_rounds test_competition_members test_team_review -q
-      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts python -u scripts/club_world/studies/coverage.py
+      - run: python -m pip install duckdb==1.4.3 lxml==6.1.3 numpy==2.3.5
+      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts:scripts/club_world python -m unittest test_cup_rounds test_competition_members test_team_review -q
+      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts:scripts/club_world python -u scripts/club_world/studies/coverage.py

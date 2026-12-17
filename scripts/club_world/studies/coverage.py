@@ -101,4 +101,63 @@ def check(t):
                 existing=c.execute('select h.name,a.name,m.day,m.source_ref from matches m join clubs h on h.club=home join clubs a on a.club=away where m.day between ?::date-1 and ?::date+1 and (m.home in (?,?) or m.away in (?,?))',[r['date'],r['date'],r['home'],r['away'],r['home'],r['away']]).fetchall()
                 print('SAMEDAY',e['source'],r['date'],r['home_name'],r['away_name'],existing)
         if e['source'].startswith(('espn-arg','espn-bra','espn-chi','espn-chn','espn-afc','espn-caf')) and 'conflict' in e['reason']:print('CONTRADICT',e)
+    # Rebuild the reviewed ledger including sidecar evidence and compare exact coverage.
+    c.close()
+    import cup_evidence
+    import ledger_sync as sync
+    from ledger_sync import digest
+    import csv
+    seed=Path('club-state')
+    original=t/'old.duckdb'
+    old=sync.build(seed,original)
+    clone=t/'clone'
+    bundle=clone/'input'
+    bundle.mkdir(parents=True)
+    conn=duckdb.connect()
+    conn.execute("create table clubs as from 'club-state/input/clubs.parquet'")
+    conn.execute("create table matches as from read_parquet('club-state/input/matches/**/*.parquet',hive_partitioning=false)")
+    for name,rows in [('clubs', pending),('matches',[r for r in changes.values() if r])]:
+        if name=='matches':
+            conn.execute("delete from matches where match_id in (select unnest(?))",[list(changes)])
+        names=[r[0] for r in conn.sql('describe '+name).fetchall()]
+        if rows:
+            conn.executemany("insert into "+name+" values ("+','.join('?' for _ in names)+")",[[r[k] for k in names] for r in rows])
+    ev=cup_evidence.checked_scores(obs,conn)
+    print('PHASES',sum('phase_outcome' in r for r in ev.values()),len(ev))
+    (clone/'cup-evidence.json').write_text(json.dumps(ev))
+    sums={'cup-evidence.json':digest(clone/'cup-evidence.json')}
+    tables={}
+    for name in ['clubs','matches']:
+        fn='input/'+name+'.parquet'
+        conn.execute(f"copy {name} to '{clone/fn}' (format parquet)")
+        sums[fn]=digest(clone/fn)
+        tables[name]={'files':[fn],'signature':{'count':conn.sql('from '+name+' select count(*)').fetchone()[0]}}
+    (clone/'MANIFEST.json').write_text(json.dumps({'tables':{'input':tables}}))
+    sums['MANIFEST.json']=digest(clone/'MANIFEST.json')
+    (clone/'CHECKSUMS.json').write_text(json.dumps(sums))
+    new=t/'updated.duckdb'
+    info=sync.build(clone,new)
+    print('REVIEWED',info['matches'],old['matches'],info['matches']-old['matches'],len(info['holds']),len(old['holds']))
+    conn.execute(f"attach '{new}' as revised (read_only)")
+    conn.execute(f"attach '{original}' as prior (read_only)")
+    for catalog in ['prior','revised']:
+        conn.execute(f"""create view {catalog}_games as select m.* exclude(home,away),h.code as home,a.code as away,h.name hn,a.name an
+                         from {catalog}.cup_matches_for_rating m join {catalog}.clubs h on h.club=m.home
+                         join {catalog}.clubs a on a.club=m.away where m.day between date '2026-01-01' and date '2026-12-17'""")
+        print('BYCOMP',catalog,conn.sql(f"""select competition,count(*) from {catalog}_games
+          where lower(competition) similar to '.*(brasil|brazil|argentin|afc |caf |copa chile|copa colombia|african|intercontinent).*'
+          group by 1 order by 1""").fetchall())
+        print('PAL',catalog,conn.sql(f"""select day::varchar,hn,an,home_goals,away_goals,leg from {catalog}_games
+           where (hn='Palmeiras' or an='Palmeiras') and kind in ('domestic_cup','global','intercontinental') order by day""").fetchall())
+    print('DOUBLES',conn.sql("""with old as (select day,home,away, count(*) n from prior_games group by all),
+        updated as (select day,home,away, count(*) n from revised_games group by all) select day::varchar,home,away,u.n from updated u left join old o using(day,home,away) where u.n>1 and u.n>coalesce(o.n,0)""").fetchall()[:15])
+    print("RETENTION",conn.sql("""select count(*) from prior_games anti join revised_games using(match_id)""").fetchone())
+    print("MISSING",conn.sql("""select m.day::varchar,m.source_ref,h.name,a.name,m.status,m.leg from matches m join clubs h on h.club=m.home join clubs a on a.club=m.away
+      anti join revised_games r using(match_id)
+      where m.day>='2026-01-01' and (lower(m.competition) similar to '.*(copa do brasil|copa argentina|afc champions|caf |copa chile|copa colombia).*' or m.source_ref like 'espn-afc%')""").fetchall()[:45])
+    print("HOLDINFO",Counter(r['reason'] for r in info['holds']))
+    print("ADDED",conn.sql("""select competition,count(*) from revised_games anti join prior_games using(match_id) group by 1 order by 2 desc limit 35""").fetchall())
+    print("DATEBINS",conn.sql("""select year(m.day),count(*) from revised.matches m anti join prior.matches p using(match_id) group by 1 order by 1""").fetchall())
+    print("HUB",conn.sql("""select day::varchar,hn,an,signed_home_advantage,source_ref,rating_outcome from revised_games where day between '2026-04-13' and '2026-04-25' and lower(competition) like '%afc champions%' order by day""").fetchall())
+    conn.close()
 with tempfile.TemporaryDirectory() as work:check(Path(work))

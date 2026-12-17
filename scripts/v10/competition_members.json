@@ -18,7 +18,12 @@
   "https://www.rsssf.org/tablesz/zsoed2026.html",
   "https://www.rsssf.org/tablese/eqguinea2026.html",
   "https://www.rsssf.org/tablesg/gbis2026.html",
-  "https://www.cafonline.com/media/ccupjfb0/en-totalenergies-caf-champions-league-list-of-licensed-clubs-2024_25-upd.pdf#page=1"
+  "https://www.cafonline.com/media/ccupjfb0/en-totalenergies-caf-champions-league-list-of-licensed-clubs-2024_25-upd.pdf#page=1",
+  "https://www.cafonline.com/caf-champions-league/news/202425-totalenergies-champions-league-first-preliminary-round-fixtures-results/",
+  "https://www.sofascore.com/football/tournament/comoros/comoros-premier-league/21979",
+  "https://www.cafonline.com/caf-confederation-cup/news/totalenergies-caf-confederation-cup-preliminary-round-second-leg-fixtures-provide-enticing-battles-across-the-continent/",
+  "https://rsssf.github.io/tables/madag2026.html",
+  "https://kivumorningpost.com/2026/10/07/linafoot-le-dc-virunga-ne-jouera-pas-en-ligue-1/"
 ],
 "entries": [
   {"country":"argentina","name":"Deportivo Maipú","espn":"11978","espn_label":"Deportivo Maipú","fotmob":"213590","fotmob_label":"Deportivo Maipú","tier":2},
@@ -51,7 +56,9 @@
   {"country":"saudi-arabia","name":"Al Bukayriyah","espn":"22279","espn_label":"Al Bukayriyah","fotmob":"1017726","fotmob_label":"Al Bukayriyah","tier":2,"badge":["gsa-81177","6191","Al Bukiryah Club"]},
   {"country":"brazil","name":"América (SE)","espn":"131677","espn_label":"América SE","fotmob":"197401","fotmob_label":"América SE","tier":4},
   {"country":"brazil","name":"FC Pantanal","espn":"131685","espn_label":"Pantanal Corumba","fotmob":"197614","fotmob_label":"FC Pantanal","tier":4},
-  {"country":"guinea-bissau","name":"UD Internacional de Bissau","espn":"133111","espn_label":"UD Internacional","fotmob":"2161026","fotmob_label":"UDIB","tier":1}
+  {"country":"guinea-bissau","name":"UD Internacional de Bissau","espn":"133111","espn_label":"UD Internacional","fotmob":"2161026","fotmob_label":"UDIB","tier":1},
+  {"country":"comoros","name":"Atomic Ngomé","espn":"133108","espn_label":"Atomic Ngomé","fotmob":"2161016","fotmob_label":"Atomic Ngome","tier":1},
+  {"country":"madagascar","name":"FC Rouge","espn":"rouge-madagascar-2026","espn_label":"FC Rouge","fotmob":"2161021","fotmob_label":"Rouge","tier":1}
 ],
 "brazil_state_only_2026": ["10265","22520","131559","18399","131565","17635","131564","131671","22191","22193","19398","22190","131683"],
 "season_2026": {

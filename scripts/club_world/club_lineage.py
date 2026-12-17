@@ -32,6 +32,15 @@ def consolidate(c):
         FROM accepted m LEFT JOIN redirects h ON h.src=m.home AND m.day>=h.start_day
         LEFT JOIN redirects a ON a.src=m.away AND m.day>=a.start_day
         WHERE h.dst IS NOT NULL OR a.dst IS NOT NULL''')
+    # The 2024 qualifier against Gor Mahia belonged to Bentiu. Juba's
+    # 2018 and 2023 Confederation Cup ties stay with their original club.
+    c.execute("""INSERT INTO moved
+        SELECT match_id,home,away,CASE WHEN home='c189c10b5a743' THEN 'pbe471000002' ELSE home END,
+               CASE WHEN away='c189c10b5a743' THEN 'pbe471000002' ELSE away END,1
+        FROM accepted WHERE competition='CAF Champions League'
+          AND ((day=DATE '2024-08-18' AND home='c189c10b5a743' AND away='cb0d76b2275e2')
+            OR (day=DATE '2024-08-25' AND home='cb0d76b2275e2' AND away='c189c10b5a743'))
+          AND EXISTS (SELECT 1 FROM clubs WHERE code='pbe471000002' AND country='south-sudan')""")
     c.execute('''UPDATE accepted m SET home=t.home, away=t.away FROM moved t WHERE m.match_id=t.match_id''')
     # Collapse only pairs touched by an explicit redirect. A UTC/local date
     # discrepancy is allowed for an identical score. Preserve games with differing
