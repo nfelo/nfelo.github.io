@@ -28,7 +28,7 @@ def norm(s):
 
 def report():
     targets = ['arg.copa','afc.champions','afc.cup','afc.cup_qual','chi.super_cup','ksa.kings.cup','col.copa','bra.camp.paulista','bra.camp.carioca','bra.camp.gaucho','bra.camp.mineiro','caf.champions','caf.confed','chi.copa_chi']
-    with ThreadPoolExecutor(4) as pool:list(pool.map(slug,targets))
+
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / 'observations.sqlite'
         with gzip.open('club-state/observations.sqlite.gz') as src, p.open('wb') as dst:
@@ -56,16 +56,26 @@ def report():
                 if pid in known or not pid:continue
                 label=r.get(side+'_name')
                 found[pid]=(co,label)
-        for pid,(co,label) in sorted(found.items(),key=lambda i:i[1]):
-            n=norm(label)
-            def score(c):
-                x=norm(c[1])
-                return max(difflib.SequenceMatcher(None,n,x).ratio(), .87 if (' '+n+' ') in (' '+x+' ') or (' '+x+' ') in (' '+n+' ') else 0)
-            pool=[c for c in clubs if co in c[2:4] and c[1] and norm(c[1])]
-            options=sorted(((score(c),c) for c in pool),reverse=True,key=lambda v:v[0])[:4]
-            print('LOOK',co,pid,label,'>>',json.dumps([c for s,c in options if s>=.48],ensure_ascii=False),flush=True)
-        for co in ('Africa','Asia'):
-            print('CODES',co,sorted({c[2] for c in clubs if c[3]==co}))
-        print('LEAGUES',conn.sql("""select kind,count(*),min(day),max(day) from matches group by kind""").fetchall())
+        for s,payload in db.execute("select source,payload from raw_routes where source like 'espn-%'"):
+            if not s.startswith(('espn-caf.','espn-afc.')): continue
+            prior=defaultdict(set)
+            for e in json.loads(payload):
+                if str(e.get('kickoff'))[:4]!='2026':continue
+                if e.get('home_id') in found:prior[e['home_id']].add(e.get('venue_country'))
+                if e.get('status')=='F' and not e.get('leg') and not e.get('round_name') and e['kickoff'][:7]=='2026-04':
+                    print("LEGS",s,e.get('id'),e['home_name'],e['away_name'],e.get('venue_country'),e['kickoff'])
+            for pid,v in prior.items():print("HOME",pid,found[pid][-1],v)
+        for sid,payload in db.execute("select source,payload from raw_routes where source like 'gsa-%' or source like 'fotmob-%'"):
+            matches=set()
+            for e in json.loads(payload):
+                for k in ('home','away'):
+                    name=e.get(k+'_name') or ''
+                    if re.search(r'madryn|maip[uú]|[uU]rquiza|[dD]ock [sS]ud|[cC]oncepci[oó]n|moquegua|diriy|dirai|tongliang|chongqing|jujuy|caseros|estudiantes ba|burzaco|merlo|nairobi|scottland|nigelec|[a]fad|canchungo|saudi.*ula|kitchee|al tai |sousa|gama df|sampaio correa rj|ji-paran|capivariano|madureira|velo clube|[bB]angu|[iI]vinhema|[nN]oroeste|[bB]etim|[pP]rimavera|[mM]anaus|[jJ]oinville|[cC]ianorte|[aA]raguai[aâ]|[oO]per.rio MS|[cC]apital DF|[mM]aguary|[aA]lagoinhas|[iI]mperatriz|[fF]errovi.ria|[tT]irol|[gG]alvez|[pP]iau[ií]|[pP]antanal|[cC]astanhal|[oO]ratorio',name,re.I):
+                        matches.add((name,str(e.get(k+'_id'))))
+            if matches:print("PROVIDER",sid,sorted(matches))
+        for c in clubs:
+            if re.search(r'madryn|maip[uú]|urquiza|dock sud|concepci[oó]n|moquegua|diriy|dirai|tongliang|chongqing|jujuy|caseros|estudiantes ba|burzaco|merlo|nairobi|scottland|nigelec|afad|canchungo|bentiu|medina united|diarra|atomic|ngome|acad.mie de football|sidama|mighty wanderers|AS PORT$|al arabi|al ula|ashanti gold|manila digger|jamus|al ghazal|douanes|KVZ|AS ZAM|UNAM FC|TP mazembe|^gama$|sousa|gama df|sampaio correa rj|ji-paran|capivariano|madureira|velo clube|bangu|ivinhema|noroeste|betim|primavera|manaus|joinville|cianorte|araguai[aâ]|oper.rio MS|capital DF|maguary|alagoinhas|imperatriz|ferrovi.ria|tirol|galvez|piau[ií]|pantanal|castanhal|oratorio',c[1],re.I):
+                print("CLUB",json.dumps(c,ensure_ascii=False))
         db.close()
+
 if __name__=='__main__':report()
