@@ -1,0 +1,626 @@
+{
+  "through": "2026-12-16",
+  "current_clubs": 2346,
+  "systems": {
+    "England": {
+      "best": [
+        2,
+        4
+      ],
+      "top20": [
+        10,
+        7
+      ]
+    },
+    "Brazil": {
+      "best": [
+        41,
+        48
+      ],
+      "top20": [
+        0,
+        0
+      ]
+    },
+    "Argentina": {
+      "best": [
+        72,
+        85
+      ],
+      "top20": [
+        0,
+        0
+      ]
+    },
+    "Japan": {
+      "best": [
+        140,
+        144
+      ],
+      "top20": [
+        0,
+        0
+      ]
+    },
+    "Egypt": {
+      "best": [
+        101,
+        89
+      ],
+      "top20": [
+        0,
+        0
+      ]
+    },
+    "Spain": {
+      "best": [
+        1,
+        1
+      ],
+      "top20": [
+        3,
+        3
+      ]
+    },
+    "Germany": {
+      "best": [
+        6,
+        5
+      ],
+      "top20": [
+        3,
+        3
+      ]
+    },
+    "Italy": {
+      "best": [
+        11,
+        8
+      ],
+      "top20": [
+        1,
+        2
+      ]
+    },
+    "France": {
+      "best": [
+        4,
+        3
+      ],
+      "top20": [
+        1,
+        1
+      ]
+    }
+  },
+  "tracked": [
+    {
+      "club": "FC Barcelona",
+      "rank": [
+        1,
+        1
+      ],
+      "points": [
+        2107.2934,
+        2124.55
+      ]
+    },
+    {
+      "club": "Arsenal FC",
+      "rank": [
+        2,
+        4
+      ],
+      "points": [
+        2070.1774,
+        2044.66
+      ]
+    },
+    {
+      "club": "Real Madrid",
+      "rank": [
+        3,
+        2
+      ],
+      "points": [
+        2048.9092,
+        2066.32
+      ]
+    },
+    {
+      "club": "PSG",
+      "rank": [
+        4,
+        3
+      ],
+      "points": [
+        2027.3854,
+        2048.86
+      ]
+    },
+    {
+      "club": "Manchester City",
+      "rank": [
+        5,
+        6
+      ],
+      "points": [
+        2007.1424,
+        1983.77
+      ]
+    },
+    {
+      "club": "Bayern München",
+      "rank": [
+        6,
+        5
+      ],
+      "points": [
+        1999.2256,
+        2006.53
+      ]
+    },
+    {
+      "club": "Liverpool",
+      "rank": [
+        7,
+        9
+      ],
+      "points": [
+        1943.8413,
+        1921.23
+      ]
+    },
+    {
+      "club": "Borussia Dortmund",
+      "rank": [
+        8,
+        7
+      ],
+      "points": [
+        1942.7634,
+        1948.87
+      ]
+    },
+    {
+      "club": "Aston Villa",
+      "rank": [
+        9,
+        12
+      ],
+      "points": [
+        1928.7295,
+        1908.2
+      ]
+    },
+    {
+      "club": "AFC Bournemouth",
+      "rank": [
+        10,
+        13
+      ],
+      "points": [
+        1924.5323,
+        1902.91
+      ]
+    },
+    {
+      "club": "Inter",
+      "rank": [
+        11,
+        8
+      ],
+      "points": [
+        1923.6738,
+        1935.78
+      ]
+    },
+    {
+      "club": "Brentford",
+      "rank": [
+        12,
+        18
+      ],
+      "points": [
+        1912.5368,
+        1890.16
+      ]
+    },
+    {
+      "club": "Brighton & Hove Albion",
+      "rank": [
+        13,
+        17
+      ],
+      "points": [
+        1912.1588,
+        1892.89
+      ]
+    },
+    {
+      "club": "Bayer Leverkusen",
+      "rank": [
+        14,
+        11
+      ],
+      "points": [
+        1909.7143,
+        1917.38
+      ]
+    },
+    {
+      "club": "Atlético Madrid",
+      "rank": [
+        15,
+        10
+      ],
+      "points": [
+        1901.6484,
+        1919.44
+      ]
+    },
+    {
+      "club": "Chelsea",
+      "rank": [
+        16,
+        26
+      ],
+      "points": [
+        1899.0789,
+        1872.15
+      ]
+    },
+    {
+      "club": "Porto",
+      "rank": [
+        17,
+        14
+      ],
+      "points": [
+        1887.518,
+        1899
+      ]
+    },
+    {
+      "club": "Benfica",
+      "rank": [
+        18,
+        15
+      ],
+      "points": [
+        1887.3831,
+        1897.31
+      ]
+    },
+    {
+      "club": "Newcastle United",
+      "rank": [
+        19,
+        30
+      ],
+      "points": [
+        1884.8998,
+        1858.82
+      ]
+    },
+    {
+      "club": "Leeds United",
+      "rank": [
+        20,
+        29
+      ],
+      "points": [
+        1881.8002,
+        1859.49
+      ]
+    },
+    {
+      "club": "Como",
+      "rank": [
+        21,
+        19
+      ],
+      "points": [
+        1869.8451,
+        1881.37
+      ]
+    },
+    {
+      "club": "Union Saint-Gilloise",
+      "rank": [
+        26,
+        20
+      ],
+      "points": [
+        1852.8141,
+        1881.33
+      ]
+    },
+    {
+      "club": "Galatasaray",
+      "rank": [
+        30,
+        16
+      ],
+      "points": [
+        1844.6541,
+        1893.99
+      ]
+    },
+    {
+      "club": "Flamengo",
+      "rank": [
+        41,
+        48
+      ],
+      "points": [
+        1815.833,
+        1794.27
+      ]
+    },
+    {
+      "club": "Palmeiras",
+      "rank": [
+        56,
+        73
+      ],
+      "points": [
+        1766.5118,
+        1742.81
+      ]
+    },
+    {
+      "club": "Boca Juniors",
+      "rank": [
+        72,
+        85
+      ],
+      "points": [
+        1738.6038,
+        1726.29
+      ]
+    },
+    {
+      "club": "Ajax",
+      "rank": [
+        76,
+        65
+      ],
+      "points": [
+        1732.1619,
+        1754.11
+      ]
+    },
+    {
+      "club": "River Plate",
+      "rank": [
+        115,
+        138
+      ],
+      "points": [
+        1688.7843,
+        1676.45
+      ]
+    },
+    {
+      "club": "Al Ahly",
+      "rank": [
+        206,
+        165
+      ],
+      "points": [
+        1627.0147,
+        1647.55
+      ]
+    },
+    {
+      "club": "Kawasaki Frontale",
+      "rank": [
+        290,
+        280
+      ],
+      "points": [
+        1591.091,
+        1589.27
+      ]
+    },
+    {
+      "club": "River Plate",
+      "rank": [
+        1475,
+        1403
+      ],
+      "points": [
+        1315.975,
+        1318.68
+      ]
+    }
+  ],
+  "fixed_peak_date": {
+    "matched": 6279,
+    "unmatched": 172,
+    "examples": [
+      {
+        "club": "FC Barcelona",
+        "day": "2011-01-08",
+        "points": [
+          2135.16,
+          2140.78
+        ]
+      },
+      {
+        "club": "Real Madrid",
+        "day": "2011-11-02",
+        "points": [
+          2133.83,
+          2154.17
+        ]
+      },
+      {
+        "club": "Manchester City",
+        "day": "2023-04-08",
+        "points": [
+          2124.42,
+          2117.23
+        ]
+      },
+      {
+        "club": "Bayern München",
+        "day": "2013-05-01",
+        "points": [
+          2122.97,
+          2115.86
+        ]
+      },
+      {
+        "club": "Milan",
+        "day": "1992-09-13",
+        "points": [
+          2115.78,
+          2150.14
+        ]
+      },
+      {
+        "club": "Ajax",
+        "day": "1972-04-16",
+        "points": [
+          2093.85,
+          2098.38
+        ]
+      },
+      {
+        "club": "Liverpool",
+        "day": "2022-02-13",
+        "points": [
+          2080.34,
+          2072.5
+        ]
+      },
+      {
+        "club": "Manchester United",
+        "day": "2008-03-23",
+        "points": [
+          2078.8,
+          2080.5
+        ]
+      },
+      {
+        "club": "Arsenal FC",
+        "day": "2026-08-21",
+        "points": [
+          2076.19,
+          2085.82
+        ]
+      },
+      {
+        "club": "Chelsea",
+        "day": "2007-03-03",
+        "points": [
+          2061.43,
+          2062.03
+        ]
+      },
+      {
+        "club": "Boca Juniors",
+        "day": "1998-11-29",
+        "points": [
+          2058.37,
+          2047.86
+        ]
+      },
+      {
+        "club": "River Plate",
+        "day": "1965-11-11",
+        "points": [
+          2034.25,
+          2034.33
+        ]
+      },
+      {
+        "club": "Flamengo",
+        "day": "1981-12-13",
+        "points": [
+          2019.64,
+          2102.12
+        ]
+      },
+      {
+        "club": "Rosario Central",
+        "day": "1973-12-23",
+        "points": [
+          2013.05,
+          2048.1
+        ]
+      },
+      {
+        "club": "Palmeiras",
+        "day": "1965-11-13",
+        "points": [
+          1999.66,
+          2009.85
+        ]
+      },
+      {
+        "club": "Ferro Carril Oeste",
+        "day": "1981-10-04",
+        "points": [
+          1996.19,
+          1982.24
+        ]
+      },
+      {
+        "club": "Brighton & Hove Albion",
+        "day": "2026-11-05",
+        "points": [
+          1912.36,
+          1906.99
+        ]
+      },
+      {
+        "club": "Kawasaki Frontale",
+        "day": "2021-03-06",
+        "points": [
+          1820.77,
+          1826.9
+        ]
+      },
+      {
+        "club": "Al Ahly",
+        "day": "2005-12-16",
+        "points": [
+          1746.74,
+          1689.54
+        ]
+      },
+      {
+        "club": "River Plate",
+        "day": "1981-05-02",
+        "points": [
+          1722.85,
+          1801.95
+        ]
+      },
+      {
+        "club": "Al Ahly",
+        "day": "2015-10-30",
+        "points": [
+          1371.69,
+          1369.18
+        ]
+      },
+      {
+        "club": "Arsenal FC",
+        "day": "2024-08-31",
+        "points": [
+          1208.94,
+          1156.67
+        ]
+      }
+    ],
+    "absolute_change_p50_p95_max": [
+      25.23386332017185,
+      78.85828957169203,
+      165.18558137053174
+    ]
+  }
+}

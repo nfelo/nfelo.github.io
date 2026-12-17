@@ -39,6 +39,40 @@ def regulation_score(row, details):
     return normal
 
 
+def phase_outcome(event):
+    """Use a confirmed knockout phase to recover W/D/L only, never goal counts.
+
+    Reaching extra time or a shootout requires a level tie at 90 minutes.
+    In a second leg the home side must have cancelled the first-leg margin.
+    """
+    raw = event.get('raw_status') or {}
+    status = event.get('status')
+    labels = {'P':'STATUS_FINAL_PEN', 'E':'STATUS_FINAL_AET'}
+    if (status not in labels or raw.get('name') != labels[status] or
+            raw.get('completed') is not True or event.get('lifecycle')!='result'):
+        return None
+    if event.get('kind') not in ('domestic_cup','continental','intercontinental','state','super_cup'):
+        return None
+    if event.get('leg') == 0:
+        before = 0
+    elif event.get('leg') == 2 and type(event.get('aggregate_before_home')) is int:
+        before = event['aggregate_before_home']
+    else:
+        return None
+    h, a = event.get('home_goals'), event.get('away_goals')
+    if type(h) is not int or type(a) is not int or min(h,a)<0:
+        return None
+    if h < -before or a < before:
+        return None
+    if status == 'P':
+        kicks = [event.get(k+'_shootout') for k in ('home','away')]
+        if before + h != a or any(type(k) is not int or k<0 for k in kicks) or kicks[0]==kicks[1]:
+            return None
+    elif before + h == a:
+        return None
+    return 0 if before<0 else 2 if before>0 else 1
+
+
 def checked_scores(observations, connection):
     """Require the same source event, clubs, day, football score, status and leg."""
     rows = {}
@@ -66,8 +100,11 @@ def checked_scores(observations, connection):
         if status != "P" or any(type(k) is not int or k < 0 for k in kicks) or kicks[0] == kicks[1]:
             kicks = None
         goals = event.get("regulation_goals")
-        if not kicks and not goals:
+        phase = phase_outcome(event) if goals is None else None
+        if not kicks and not goals and phase is None:
             continue
         evidence[mid] = dict(ref=ref, day=day, home=home, away=away, hg=hg, ag=ag,
                              status=status, leg=leg, before=before, goals=goals, kicks=kicks)
+        if phase is not None:
+            evidence[mid]["phase_outcome"] = phase
     return evidence

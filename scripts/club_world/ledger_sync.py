@@ -90,8 +90,9 @@ def overlay_objects(con, overlay):
     return metadata
 
 
-def confirm_regulation(con,evidence):
-    """Only verified timed goals for the exact incoming tie can clear the hold."""
+def confirm_regulation(con,evidence,*,before_alias=False):
+    """Validate regulation evidence against the provider IDs before club redirects."""
+    sides = "evidence_sides" if before_alias else "incoming"
     con.execute("""CREATE TEMP TABLE timed_scores(
         match_id VARCHAR PRIMARY KEY, ref VARCHAR, played DATE, home VARCHAR, away VARCHAR,
         hg INTEGER, ag INTEGER, status VARCHAR, leg INTEGER, margin INTEGER,
@@ -108,10 +109,10 @@ def confirm_regulation(con,evidence):
                      r['leg'],r['before'],*goals,'https://www.espn.com/soccer/match/_/gameId/'+eid])
     if rows:
         con.executemany("INSERT INTO timed_scores VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",rows)
-    con.execute("""CREATE TEMP TABLE live_regulation AS
+    con.execute(f"""CREATE TEMP TABLE live_regulation AS
         SELECT i.match_id, CASE WHEN gh90>ga90 THEN 0 WHEN gh90=ga90 THEN 1 ELSE 2 END AS outcome_90,
                t.source_url
-        FROM incoming i JOIN timed_scores t ON i.match_id=t.match_id AND i.source_ref=t.ref
+        FROM {sides} i JOIN timed_scores t ON i.match_id=t.match_id AND i.source_ref=t.ref
             AND i.home=t.home AND i.away=t.away AND i.day=t.played
             AND i.home_goals=t.hg AND i.away_goals=t.ag AND i.status=t.status
             AND i.leg=t.leg AND i.aggregate_before_home IS NOT DISTINCT FROM t.margin
@@ -119,6 +120,41 @@ def confirm_regulation(con,evidence):
           AND t.gh90<=t.hg AND t.ga90<=t.ag
           AND t.gh90 + CASE WHEN i.leg=0 THEN 0 ELSE t.margin END = t.ga90
           AND (i.status!='P' OR (i.leg=0 AND t.hg=t.ag) OR (i.leg=2 AND i.aggregate_after_home=0))""")
+
+    # A verified shootout or extra-time phase establishes an outcome
+    # without implying any particular pair of regulation goal counts.
+    phases=[]
+    for mid,r in evidence.items():
+        outcome=r.get("phase_outcome")
+        ref=r.get("ref","")
+        if type(outcome) is not int or outcome not in (0,1,2) or r.get("goals") is not None:
+            continue
+        eid=ref.split(':')[-1]
+        if not eid.isdigit() or not ref.startswith('espn-'):
+            continue
+        if r['status']=='P':
+            kicks=r.get('kicks') or []
+            if len(kicks)!=2 or any(type(k) is not int or k<0 for k in kicks) or kicks[0]==kicks[1]:
+                continue
+        phases.append([mid,ref,r['day'],r['home'],r['away'],r['hg'],r['ag'],r['status'],r['leg'],
+                       r['before'],outcome,'https://www.espn.com/soccer/match/_/gameId/'+eid])
+    if phases:
+        con.execute("""CREATE TEMP TABLE reviewed_phases(
+             match_id VARCHAR PRIMARY KEY, ref VARCHAR, played DATE, home VARCHAR, away VARCHAR,
+             hg INTEGER, ag INTEGER, status VARCHAR, leg INTEGER, margin INTEGER,
+             outcome INTEGER, source_url VARCHAR)""")
+        con.executemany("INSERT INTO reviewed_phases VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",phases)
+        con.execute(f"""INSERT INTO live_regulation
+             WITH verified AS (SELECT t.*, CASE WHEN t.leg=0 THEN 0 ELSE t.margin END AS prior
+               FROM {sides} i JOIN reviewed_phases t ON i.match_id=t.match_id AND i.source_ref=t.ref
+                AND i.home=t.home AND i.away=t.away AND i.day=t.played
+                AND i.home_goals=t.hg AND i.away_goals=t.ag AND i.status=t.status
+                AND i.leg=t.leg AND i.aggregate_before_home IS NOT DISTINCT FROM t.margin
+               WHERE i.source='v10-live' AND t.leg IN (0,2))
+             SELECT match_id,outcome,source_url FROM verified
+             WHERE prior IS NOT NULL AND hg>=-prior AND ag>=prior
+               AND outcome=CASE WHEN prior<0 THEN 0 WHEN prior>0 THEN 2 ELSE 1 END
+               AND ((status='P' AND hg+prior=ag) OR (status='E' AND hg+prior<>ag))""")
 
 def resolve_changes(con,evidence=None):
     fields=", ".join(
@@ -139,7 +175,16 @@ def resolve_changes(con,evidence=None):
          SELECT DISTINCT home AS code,competition_key,year(day) AS y FROM pending
          UNION SELECT DISTINCT away,competition_key,year(day) FROM pending)
        SELECT s.*,COALESCE(y.dest,scope.dest,recent.dest,g.dest,
-                 CASE WHEN amb.code IS NULL THEN s.code END) AS resolved
+                 CASE WHEN amb.code IS NULL THEN s.code
+                      -- The 2026 national cup and league use the same provider
+                      -- and first-team registrations for these five clubs.
+                      WHEN s.competition_key='public:espn-arg.copa' AND s.y=2026
+                        AND s.code IN ('c1033d8ce323d','c3650bd6837f3','c485c4160af92',
+                                       'c71b08adce4f0','cbd0567f3a55a')
+                        AND EXISTS (SELECT 1 FROM ov_year_rules league
+                            WHERE league.competition_key='public:espn-arg.1'
+                            AND league.y=s.y AND league.code=s.code AND league.dest=s.code)
+                        THEN s.code END) AS resolved
        FROM distinct_sides s
        LEFT JOIN ov_year_rules y ON y.code=s.code AND y.competition_key=s.competition_key AND y.y=s.y
        LEFT JOIN ov_scope_rules scope ON scope.code=s.code AND scope.competition_key=s.competition_key
@@ -165,13 +210,27 @@ def resolve_changes(con,evidence=None):
        UNION ALL SELECT match_id,'unresolved club identity' FROM incoming WHERE home IS NULL OR away IS NULL OR home=away
        UNION ALL SELECT match_id,CASE WHEN n=1 AND same_score THEN 'different ID for a retained fixture' ELSE 'conflicting fixture on the same day' END FROM candidate_clashes
        UNION ALL SELECT match_id,'overlapping new source fixtures' FROM new_collisions""")
-    confirm_regulation(con,evidence or {})
+    # The sidecar uses provider-facing club codes. Match it against the exact
+    # pair before applying reviewed aliases (e.g. Juventude in the Copa do
+    # Brasil). The alias only changes the code, never the order of the sides.
+    con.execute("""CREATE TEMP VIEW evidence_sides AS
+        SELECT i.* REPLACE(p.home AS home,p.away AS away) FROM incoming i
+        JOIN pending p USING(match_id)
+        WHERE i.home IS NOT NULL AND i.away IS NOT NULL AND i.home<>i.away
+        UNION ALL
+        -- A source correction can reuse an archived fixture ID. Require the
+        -- original orientation as well as a fresh event and phase check.
+        SELECT s.* FROM seen s JOIN raw r USING(match_id)
+        WHERE s.source='v10-live' AND s.status IN ('P','E')
+          AND s.home=r.home AND s.away=r.away AND s.day=r.day""")
+    confirm_regulation(con,evidence or {},before_alias=True)
     con.execute("""INSERT INTO holds SELECT i.match_id,'regulation outcome unavailable' FROM incoming i
         WHERE (i.status LIKE 'P%' OR i.status LIKE 'E%' OR i.status LIKE 'AET%')
         AND NOT EXISTS (SELECT 1 FROM live_regulation r WHERE r.match_id=i.match_id)
         AND NOT EXISTS (SELECT 1 FROM ov_reviewed_regulation r WHERE r.match_id=i.match_id)""")
     con.execute("""INSERT INTO holds SELECT s.match_id,'changed knockout without verified regulation'
          FROM seen s WHERE (upper(s.status) LIKE 'P%' OR upper(s.status) LIKE 'E%' OR upper(s.status) LIKE 'AET%')
+         AND NOT EXISTS (SELECT 1 FROM live_regulation r WHERE r.match_id=s.match_id)
          AND NOT EXISTS (SELECT 1 FROM ov_archived_knockouts k WHERE k.match_id=s.match_id
             AND k.guard_hash=hash(s.day,s.home,s.away,s.home_goals,s.away_goals,s.status))""")
     cols=", ".join(FIELDS)
@@ -234,6 +293,17 @@ def build(bundle, destination, overlay=OVERLAY):
                 AND NOT EXISTS (SELECT 1 FROM cup_grounds g WHERE g.match_id=m.match_id)""",
                 [('https://legal.fifa.com/tournament-organisation/news/match-schedule-announced-ntercontinental-cup-qatar-2026',
                  f['day'],f['first_id'],f['second_id'],f['second_id'],f['first_id'],f['competition']) for f in fixture_rows])
+            # The 2025/26 western knockouts moved to neutral hubs. A host club
+            # can be listed second, so retain the sign of home advantage.
+            c.executemany("""INSERT INTO cup_grounds SELECT m.match_id,?,?
+                FROM accepted m WHERE (m.source_ref LIKE ? OR m.source_ref LIKE ?) AND m.day BETWEEN ? AND ?
+                AND m.leg=0 AND m.season=2025
+                AND NOT EXISTS (SELECT 1 FROM cup_grounds g WHERE g.match_id=m.match_id)""",
+                [(country, 'https://www.the-afc.com/en/more/afc_competitions.html/news/latest-update-on-afc-club-competitions',
+                  'espn-afc.' + series + ':%', 'fotmob-' + feed + ':%', start, end)
+                 for country,series,feed,start,end in (
+                    ('saudi-arabia','champions','525','2026-04-13','2026-04-25'),
+                    ('united-arab-emirates','cup','9469','2026-04-19','2026-04-22'))])
             for view in meta["views"]:c.execute(view)
             if c.execute("SELECT count(*) FROM cup_matches_for_rating").fetchone()[0]!=c.execute("SELECT count(*) FROM matches").fetchone()[0]:
                 raise ValueError("Reviewed views did not preserve one result per match")
