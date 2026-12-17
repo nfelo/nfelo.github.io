@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>League strength and club forecasts · NFElo</title>
+<style>
+:root{color-scheme:light dark;--paper:#fffaf7;--ink:#372939;--quiet:#6c5367;--rose:#95365f;--line:#e4cedb;--glow:#f7ecf6;--panel:#fffefd;--pink:#ffe7ec}
+@media(prefers-color-scheme:dark){:root{--paper:#201824;--ink:#f7eaf1;--quiet:#ceb9c8;--rose:#ffabcb;--line:#604459;--glow:#362b40;--panel:#281f2e;--pink:#422634}}
+*{box-sizing:border-box}
+body{max-width:51rem;margin:auto;padding:0 clamp(1rem,5vw,3rem) 2rem;color:var(--ink);background:var(--paper);font:1rem/1.62 system-ui,sans-serif}
+nav,footer{display:flex;gap:.45rem 1rem;flex-wrap:wrap;font-size:.875rem;align-items:center;color:var(--quiet);padding:1.5rem 0}
+nav{justify-content:space-between;border-bottom:1px solid var(--line)}
+a{color:var(--rose);text-underline-offset:.2em}
+header{margin:2.6rem 0 2rem}
+.kicker{color:var(--rose);font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700}
+h1,h2{font-family:Georgia,serif;line-height:1.12;text-wrap:balance;font-weight:500;letter-spacing:-.02em}
+h1{font-size:clamp(2.1rem,6vw,3.8rem);margin:.65rem 0 1.45rem}
+h2{font-size:clamp(1.6rem,4vw,2.1rem);margin:2.4rem 0 .7rem}
+.intro{font-size:1.09rem;padding:1.05rem 1.25rem;border-radius:1rem;background:linear-gradient(115deg,var(--pink),var(--glow))}
+p{margin:.8rem 0 1.1rem;text-wrap:pretty}
+.note{font-size:.88rem;color:var(--quiet)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:.85rem;margin:1.2rem 0 .8rem}
+table{width:100%;border-spacing:0;font: .895rem/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--panel)}
+td,th{padding:.68rem .65rem;text-align:right;white-space:nowrap}
+th{font-weight:600}
+thead th{background:var(--glow);font-size:.81rem}
+tr+tr>*{border-top:1px solid var(--line)}
+th:first-child{text-align:left;white-space:normal;position:sticky;left:0;min-width:7rem}
+tbody th{background:var(--panel)}
+summary{cursor:pointer;color:var(--rose);font-weight:600}
+footer{margin-top:2rem;border-top:1px solid var(--line)}
+@media(max-width:35rem){table{font-size:.81rem}th,td{padding:.6rem .45rem}th:first-child{min-width:6.25rem}nav{font-size:.8rem}}
+@media print{body{max-width:none;padding:0;background:white;color:black}.scroll{break-inside:avoid}h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<nav><a href="../#/methodology">‹ Club methodology</a><span>17 December 2026</span></nav>
+<header><div class="kicker">NFElo &nbsp;·&nbsp; Club research</div>
+<h1>Does a shared league rating improve forecasts?</h1>
+<p class="intro">We kept the current model. A separate rating for each league system made predictions worse when clubs from different leagues or regions met. Domestic predictions barely changed.</p></header>
+<main>
+<h2>How the forecasts compared</h2>
+<p>We tested 132,449 matches in ten periods from 2000 to 2026. Both models estimated each club’s strength and accounted for regional differences. The second model also let all clubs in a domestic league system move up or down together.</p>
+<p>Lower scores are better. Log loss penalises confident mistakes heavily. The Brier score measures the squared error across the three possible results.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Fixtures"><table><thead><tr><th scope="col">Fixtures</th><th scope="col">Games</th><th scope="col">Current<br>log loss</th><th scope="col">League<br>log loss</th><th scope="col">Current<br>Brier</th><th scope="col">League<br>Brier</th></tr></thead><tbody><tr><th scope="row">All matches</th><td>132,449</td><td>1.01176</td><td>1.01191</td><td>0.60536</td><td>0.60546</td></tr>
+<tr><th scope="row">Domestic</th><td>127,626</td><td>1.01369</td><td>1.01366</td><td>0.60676</td><td>0.60675</td></tr>
+<tr><th scope="row">Within a region</th><td>4,649</td><td>0.96078</td><td>0.96474</td><td>0.56817</td><td>0.57080</td></tr>
+<tr><th scope="row">Different leagues¹</th><td>4,532</td><td>0.95991</td><td>0.96398</td><td>0.56748</td><td>0.57019</td></tr>
+<tr><th scope="row">Between regions</th><td>174</td><td>0.96097</td><td>0.98760</td><td>0.57120</td><td>0.58727</td></tr>
+<tr><th scope="row">Global cups²</th><td>112</td><td>0.92362</td><td>0.95014</td><td>0.54620</td><td>0.56083</td></tr>
+<tr><th scope="row">2025 Club World Cup²</th><td>52</td><td>0.88467</td><td>0.93231</td><td>0.51526</td><td>0.54112</td></tr></tbody></table></div>
+<p class="note">¹ International matches within one region between different domestic systems. ² Subsets of the matches between regions. The 2025 total includes knockout games. Only the domestic, within-region and between-region rows add up to the total.</p>
+<h2>Was the effect consistent?</h2>
+<p>Across different league systems in the same region, log loss rose in each of the three decades. We grouped each period by the year its forecasts began.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Different leagues"><table><thead><tr><th scope="col">Different leagues</th><th scope="col">Games</th><th scope="col">Current<br>log loss</th><th scope="col">League<br>log loss</th><th scope="col">Current<br>Brier</th><th scope="col">League<br>Brier</th></tr></thead><tbody><tr><th scope="row">2000s</th><td>830</td><td>0.95895</td><td>0.96024</td><td>0.56785</td><td>0.56820</td></tr>
+<tr><th scope="row">2010s</th><td>1,184</td><td>0.95911</td><td>0.96961</td><td>0.56736</td><td>0.57418</td></tr>
+<tr><th scope="row">2020s</th><td>2,518</td><td>0.96061</td><td>0.96257</td><td>0.56742</td><td>0.56897</td></tr></tbody></table></div>
+<p>We repeated the comparison 10,000 times, resampling whole forecast periods to keep results from the same tournament together. The middle 95% of changes are shown below. A positive change favours the current model.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Change with league ratings"><table><thead><tr><th scope="col">Change with league ratings</th><th scope="col">Log loss</th><th scope="col">Brier score</th></tr></thead><tbody><tr><th scope="row">Different leagues</th><td>+0.00083 to +0.00762</td><td>+0.00033 to +0.00519</td></tr>
+<tr><th scope="row">Between regions</th><td>+0.00705 to +0.03733</td><td>+0.00356 to +0.02277</td></tr>
+<tr><th scope="row">All matches</th><td>−0.00003 to +0.00035</td><td>−0.00002 to +0.00024</td></tr></tbody></table></div>
+<p class="note">Ten periods give a limited picture of uncertainty. Only 174 matches crossed regions and 52 of those came from one tournament. The all-match interval includes zero.</p>
+<h2>Where it helped</h2>
+<p>Asia and Oceania recorded lower losses with the league model. Asia’s uncertainty intervals include zero. Oceania contributed just 46 games. The European, African and South American samples favoured the current model.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Different leagues"><table><thead><tr><th scope="col">Different leagues</th><th scope="col">Games</th><th scope="col">Current<br>log loss</th><th scope="col">League<br>log loss</th><th scope="col">Current<br>Brier</th><th scope="col">League<br>Brier</th></tr></thead><tbody><tr><th scope="row">Europe</th><td>1,779</td><td>0.96216</td><td>0.96962</td><td>0.56891</td><td>0.57435</td></tr>
+<tr><th scope="row">Asia</th><td>970</td><td>0.99022</td><td>0.98195</td><td>0.58962</td><td>0.58360</td></tr>
+<tr><th scope="row">Africa</th><td>762</td><td>0.93366</td><td>0.94205</td><td>0.54813</td><td>0.55309</td></tr>
+<tr><th scope="row">South America</th><td>747</td><td>0.95096</td><td>0.95535</td><td>0.56134</td><td>0.56417</td></tr>
+<tr><th scope="row">North America</th><td>228</td><td>0.92237</td><td>0.94013</td><td>0.54064</td><td>0.55389</td></tr>
+<tr><th scope="row">Oceania</th><td>46</td><td>1.00010</td><td>0.98895</td><td>0.59915</td><td>0.58802</td></tr></tbody></table></div>
+<h2>England and South America</h2>
+<p>English clubs earned 167 points in 275 continental games against clubs from other league systems. The league model came closer to that total but made less accurate predictions game by game. Against opponents from other regions, both models underestimated South American clubs in this sample. The league model widened the gap.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Club sample"><table><thead><tr><th scope="col">Club sample</th><th scope="col">Games</th><th scope="col">Earned</th><th scope="col">Expected<br>current</th><th scope="col">Expected<br>league</th></tr></thead><tbody><tr><th scope="row">England¹</th><td>275</td><td>167.0</td><td>170.2</td><td>167.5</td></tr>
+<tr><th scope="row">Brazil¹</th><td>298</td><td>190.5</td><td>186.5</td><td>189.6</td></tr>
+<tr><th scope="row">South America²</th><td>103</td><td>54.0</td><td>46.0</td><td>43.5</td></tr></tbody></table></div>
+<p class="note">One point for a win and half for a draw, from the named side’s perspective. ¹ Different league systems within one region. ² Matches between regions.</p>
+<h2>What would have changed in the rankings?</h2>
+<p>We held the same 2,346 clubs eligible on 16 December 2026. The number of English clubs in the top 20 fell from ten to seven. Flamengo, Palmeiras and Boca Juniors also fell. These positions are specific to the snapshot before the coverage update.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Club"><table><thead><tr><th scope="col">Club</th><th scope="col">Current model</th><th scope="col">League model</th></tr></thead><tbody><tr><th scope="row">FC Barcelona</th><td>1</td><td>1</td></tr>
+<tr><th scope="row">Arsenal FC</th><td>2</td><td>4</td></tr>
+<tr><th scope="row">Real Madrid</th><td>3</td><td>2</td></tr>
+<tr><th scope="row">AFC Bournemouth</th><td>10</td><td>13</td></tr>
+<tr><th scope="row">Brentford</th><td>12</td><td>18</td></tr>
+<tr><th scope="row">Brighton & Hove Albion</th><td>13</td><td>17</td></tr>
+<tr><th scope="row">Leeds United</th><td>20</td><td>29</td></tr>
+<tr><th scope="row">Flamengo</th><td>41</td><td>48</td></tr>
+<tr><th scope="row">Palmeiras</th><td>56</td><td>73</td></tr>
+<tr><th scope="row">Boca Juniors</th><td>72</td><td>85</td></tr>
+<tr><th scope="row">River Plate</th><td>115</td><td>138</td></tr></tbody></table></div>
+<h2>Historical peaks</h2>
+<p>For 6,279 published peaks we could identify the club and all ten benchmark clubs. Keeping the date and benchmarks fixed, the median absolute change was 25.2 points and the 95th percentile was 78.9. We skipped 172 entries with incomplete or ambiguous matches. A full search for new peak dates could give different results.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Club"><table><thead><tr><th scope="col">Club</th><th scope="col">Peak date</th><th scope="col">Current model</th><th scope="col">League model</th></tr></thead><tbody><tr><th scope="row">FC Barcelona</th><td>2011-01-08</td><td>2135.2</td><td>2140.8</td></tr>
+<tr><th scope="row">Real Madrid</th><td>2011-11-02</td><td>2133.8</td><td>2154.2</td></tr>
+<tr><th scope="row">Ajax</th><td>1972-04-16</td><td>2093.8</td><td>2098.4</td></tr>
+<tr><th scope="row">Boca Juniors</th><td>1998-11-29</td><td>2058.4</td><td>2047.9</td></tr>
+<tr><th scope="row">River Plate</th><td>1965-11-11</td><td>2034.3</td><td>2034.3</td></tr>
+<tr><th scope="row">Flamengo</th><td>1981-12-13</td><td>2019.6</td><td>2102.1</td></tr>
+<tr><th scope="row">Rosario Central</th><td>1973-12-23</td><td>2013.0</td><td>2048.1</td></tr>
+<tr><th scope="row">Palmeiras</th><td>1965-11-13</td><td>1999.7</td><td>2009.8</td></tr>
+<tr><th scope="row">Ferro Carril Oeste</th><td>1981-10-04</td><td>1996.2</td><td>1982.2</td></tr></tbody></table></div>
+<h2>How we tested the models</h2>
+<p>We chose ten non-overlapping periods around global tournaments. Each forecast used results strictly before the first day of its period. We held the fit fixed for up to 120 days and used the actual teams and venues. The archive ends on 16 December 2026 and includes later corrections to historical data. Both models used the same archive, frozen before the competition updates in this release.</p>
+<p>The league model grouped divisions of a domestic system together. We assigned each club using the preceding three years of league appearances, falling back to its association when needed. The shared effect had a 105-point scale and a two-year half-life. Both models used the same club drift, home advantage and regional calibration. Each used 128 joint draws to account for uncertainty.</p>
+<p>We excluded 8,771 matches involving a club outside the connected training sample and 476 with an unverified outcome. We required improvement on both scores across league systems and between regions, better cross-league log loss in at least two decades, and no increase above 0.001 in either domestic score. Only the domestic test passed.</p>
+<details><summary>All ten forecast periods</summary>
+<div class="scroll" tabindex="0" role="region" aria-label="Period start"><table><thead><tr><th scope="col">Period start</th><th scope="col">Last match</th><th scope="col">Games</th><th scope="col">Different leagues</th><th scope="col">Between regions</th></tr></thead><tbody><tr><th scope="row">2000-01-05</th><td>2000-05-03</td><td>6,020</td><td>153</td><td>19</td></tr>
+<tr><th scope="row">2005-12-11</th><td>2006-04-09</td><td>8,912</td><td>239</td><td>22</td></tr>
+<tr><th scope="row">2009-12-09</th><td>2010-04-07</td><td>11,268</td><td>438</td><td>20</td></tr>
+<tr><th scope="row">2012-12-06</th><td>2013-04-04</td><td>13,135</td><td>369</td><td>17</td></tr>
+<tr><th scope="row">2015-12-10</th><td>2016-04-07</td><td>14,443</td><td>427</td><td>18</td></tr>
+<tr><th scope="row">2019-12-11</th><td>2020-04-08</td><td>11,317</td><td>388</td><td>8</td></tr>
+<tr><th scope="row">2022-02-03</th><td>2022-06-02</td><td>18,056</td><td>605</td><td>7</td></tr>
+<tr><th scope="row">2024-09-22</th><td>2025-01-19</td><td>17,471</td><td>601</td><td>5</td></tr>
+<tr><th scope="row">2025-06-14</th><td>2025-10-11</td><td>15,224</td><td>743</td><td>54</td></tr>
+<tr><th scope="row">2026-08-26</th><td>2026-12-16</td><td>16,603</td><td>569</td><td>4</td></tr></tbody></table></div>
+</details>
+<footer><a href="league-windows.json">Scores by period</a><a href="league-summary.json">Pooled scores</a><a href="league-positions.json">Ranking and peak checks</a><a href="https://github.com/nfelo/nfelo.github.io/tree/main/scripts/club_world/studies">Code and study plan</a></footer>
+</main>
+</body>
+</html>
