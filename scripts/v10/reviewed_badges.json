@@ -29,5 +29,6 @@
   {"route":"gsa-78160","badge":"15828","label":"CD Copiapó","code":"ca3b9f4bc0199","name":"Deportes Copiapo Sa","country":"chile"},
   {"route":"gsa-78160","badge":"1894","label":"CDP Curicó Unido","code":"ce4d13419a7b1","name":"Provincial Curico Unido","country":"chile"},
   {"route":"gsa-78166","badge":"1998","label":"Deportes Quindío","code":"cfc5458a46a4d","name":"Corporacion Deportes Quindio","country":"colombia"},
-  {"route":"gsa-81177","badge":"6192","label":"Al Adalah Saudi Club","code":"cfd04f0eca82a","name":"Al Adalh","country":"saudi-arabia"}
+  {"route":"gsa-81177","badge":"6192","label":"Al Adalah Saudi Club","code":"cfd04f0eca82a","name":"Al Adalh","country":"saudi-arabia"},
+  {"route":"gsa-81177","badge":"1274","label":"Al Ta'ee Saudi Club","code":"cbe34af7e0922","country":"saudi-arabia","name":"Al Taee Hail"}
 ]

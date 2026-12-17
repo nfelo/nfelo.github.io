@@ -119,7 +119,10 @@
     {"code":"c94ad70c973c6","name":"Sãojoseense","country":"brazil","fotmob":"1320837","label":"São Joseense"},
     {"code":"c2f3d59f88205","name":"Ceov Operário","country":"brazil","fotmob":"197816","label":"Operário VG"},
     {"code":"c304912a769f6","name":"Club Atletico Alvarado","country":"argentina","fotmob":"354496","label":"CA Alvarado"},
-    {"code":"c257ed1a72e68","name":"Primavera (MT)","country":"brazil","espn":"131679","label":"Primavera MG"}
+    {"code":"c257ed1a72e68","name":"Primavera (MT)","country":"brazil","espn":"131679","label":"Primavera MG"},
+    {"code":"p223619088a2","name":"Internacional FC de Palmira","country":"colombia","espn":"22184","label":"Inter Palmira"},
+    {"code":"cbe34af7e0922","name":"Al Taee Hail","country":"saudi-arabia","espn":"21831","label":"Al Tai"},
+    {"code":"cfd04f0eca82a","name":"Al Adalh","country":"saudi-arabia","espn":"21830","label":"Al Adalah"}
   ],
   "league_replacements": {
     "fotmob-260": ["https://globalsportsarchive.com/en/soccer/competition/abissnet-superiore-2026-2027/80432"],
@@ -5049,7 +5052,7 @@
       "provider_id": "bra.camp.carioca",
       "competition": "Brazilian Campeonato Carioca",
       "country": "Brazil",
-      "kind": "super_cup",
+      "kind": "state",
       "tier": null,
       "neutral_final": false,
       "neutral_all": false,
@@ -5062,7 +5065,7 @@
       "provider_id": "bra.camp.gaucho",
       "competition": "Brazilian Campeonato Gaucho",
       "country": "Brazil",
-      "kind": "super_cup",
+      "kind": "state",
       "tier": null,
       "neutral_final": false,
       "neutral_all": false,
@@ -5075,7 +5078,7 @@
       "provider_id": "bra.camp.mineiro",
       "competition": "Brazilian Campeonato Mineiro",
       "country": "Brazil",
-      "kind": "super_cup",
+      "kind": "state",
       "tier": null,
       "neutral_final": false,
       "neutral_all": false,
@@ -5088,7 +5091,7 @@
       "provider_id": "bra.camp.paulista",
       "competition": "Brazilian Campeonato Paulista",
       "country": "Brazil",
-      "kind": "super_cup",
+      "kind": "state",
       "tier": null,
       "neutral_final": false,
       "neutral_all": false,
@@ -5182,7 +5185,8 @@
       "tier": null,
       "neutral_final": false,
       "neutral_all": false,
-      "refresh_hours": 20
+      "refresh_hours": 20,
+      "single_rounds": {"2026":["final"]}
     },
     {
       "id": "espn-chn.1",
