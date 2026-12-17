@@ -1,63 +1,67 @@
-"""Audit the coverage change and published tables, without mutating data."""
+"""Dry run of incoming results on the previously committed feed cache."""
 from pathlib import Path
-import json
-import gzip
-import sqlite3
-import csv
-import shutil
-import sys
-import duckdb
-from collections import defaultdict, Counter
+import tempfile, sqlite3, shutil, gzip, json, duckdb, sys
+from datetime import date
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from urllib.request import urlopen,Request
+sys.path.insert(0,str(Path('scripts/v10').resolve()))
+import free_update, free_sources, v10_live, club_identity
 
-data=Path("public/clubs")
-tmp=Path('/tmp')
-def view(c, name):
-    c.execute("create view "+name+" as select * from read_parquet('club-state/input/matches/**/*.parquet',hive_partitioning=false)")
+def fetch(source):
+    try:
+        url=free_sources.ESPN+'/'+source['provider_id']+'/scoreboard?dates=2026&limit=1000'
+        payload=json.load(urlopen(Request(url,headers={'User-Agent':'NFElo club coverage test/1.0'}),timeout=20))
+        return source['id'],free_sources.espn(payload,source)
+    except Exception as e:
+        print('ERROR',source['id'],str(e))
+        return source['id'],[]
 
-def counters():
-    c=duckdb.connect()
-    view(c,'current_games')
-    c.execute("create view old_games as from '/tmp/previous.parquet'")
-    for name in ('old_games','current_games'):
-        print('COUNTS', name, c.sql("select count(*), max(day), count(distinct match_id) from "+name).fetchone())
-    for name,other in [('current_games','old_games'),('old_games','current_games')]:
-        diff=c.sql("select split_part(source_ref,':',1),count(*),min(day)::varchar,max(day)::varchar from "+name+" anti join "+other+" using(match_id) group by 1 order by 2 desc").fetchall()
-        print('DIFF',name,json.dumps(diff))
-    extra=c.sql("""with old as (select day,home,away,home_goals,away_goals,count(*) as n from old_games group by all),
-        updated as (select day,home,away,home_goals,away_goals,count(*) as n from current_games group by all)
-        select * from updated u left join old o using(day,home,away,home_goals,away_goals)
-        where u.n>1 and u.n>coalesce(o.n,0)""").fetchall()
-    print('DUPES',len(extra),extra[:5])
-    print('HUB', c.sql("select day,home,away,leg,neutral,status,source_ref from current_games where source_ref like 'espn-afc.%' and day between '2026-04-13' and '2026-04-25' order by day").fetchall())
-    old={r['source_key']:r for r in json.loads((tmp/'prior-health.json').read_text())['source_health']}
-    rows=json.loads((data/'data/source-health.json').read_text())['source_health']
-    for r in rows:
-        k=r['source_key']
-        if not r['archive_only'] and (k.startswith(('espn-afc','espn-caf','espn-arg','espn-bra','espn-chi','espn-col','espn-ksa','espn-chn','espn-per','gsa-779','gsa-781')) or r['held']!=old.get(k,r)['held']):
-            print('HEALTH',k,old.get(k,r)['held'],r['held'],r['normalised_results'],r['health'])
-    with gzip.open('club-state/observations.sqlite.gz') as src,(tmp/'check.sqlite').open('wb') as f:shutil.copyfileobj(src,f)
-    db=sqlite3.connect(tmp/'check.sqlite')
-    issue=defaultdict(Counter)
-    for k,raw in db.execute("select source,payload from observations where source like 'espn-%'"):
-        r=json.loads(raw)
-        if r['lifecycle']=='unresolved' and str(r.get('date'))[:4]=='2026' and r.get('home_goals') is not None and k.startswith(('espn-afc','espn-caf','espn-arg','espn-bra','espn-chi','espn-col','espn-ksa','espn-chn','espn-per')):
-            issue[k][r['reasons'][0]]+=1
-    for k,v in sorted(issue.items()):print("ISSUE",k,json.dumps(v))
-    db.close()
-
-if sys.argv[1]=='before':
-    c=duckdb.connect()
-    view(c,'old_games')
-    c.execute("copy old_games to '/tmp/previous.parquet' (format parquet)")
-    shutil.copyfile(data/'data/source-health.json',tmp/'prior-health.json')
-elif sys.argv[1]=='after':counters()
-else:
-    for path in ('current-rankings.csv','historical-peaks.csv'):
-        p=next(data.rglob(path))
-        rows=list(csv.DictReader(p.open()))
-        print('TABLE',path,len(rows),rows[0])
-        print('TOP',path,' | '.join(str(r.get('name',r.get('club')))+': '+str(r.get('rating',r.get('peak_rating'))) for r in rows[:20]))
-        for i,r in enumerate(rows):
-            if r.get('name',r.get('club')) in ('Boca Juniors','River Plate','Rosario Central','Ferro Carril Oeste','Palmeiras','Flamengo','Brighton & Hove Albion','Brentford FC','AFC Bournemouth','Leeds United','Ajax','Kawasaki Frontale','Al Ahly'):
-                print('TRACK',path,i+1,r.get('name',r.get('club')),r.get('rating',r.get('peak_rating')))
-    print('WORLD', (data/'world/status.json').read_text()[:750])
+def check(t):
+    cfg=json.loads(Path('config/club_sources.json').read_text())
+    with gzip.open('club-state/observations.sqlite.gz') as src,(t/'observations.sqlite').open('wb') as dst:shutil.copyfileobj(src,dst)
+    db=sqlite3.connect(t/'observations.sqlite')
+    path=t/'test.duckdb'
+    c=duckdb.connect(str(path))
+    c.execute("create view matches as from read_parquet('club-state/input/matches/**/*.parquet',hive_partitioning=false)")
+    c.execute("create view clubs as from 'club-state/input/clubs.parquet'")
+    print('TIERS',c.sql("""select kind,home_tier,count(*),min(day),max(day) from matches join clubs on club=home where country='brazil' and kind in ('state','domestic_cup') group by all order by 1,2""").fetchall())
+    print('LEGACY',c.sql("""select name,code,max(day),arg_max(home_tier,day) from matches join clubs on club=home where country='brazil' and kind='state' and day>'2024-01-01' group by all order by 1""").fetchall()[:70])
+    c.close()
+    prior={sid:json.loads(p) for sid,p in db.execute("select source,payload from raw_routes")}
+    sources=cfg['sources']
+    seen={s['id'] for s in sources}
+    saved=db.execute("select payload from source_catalogue where id='fotmob'").fetchone()
+    if saved:sources.extend([s for s in free_update.from_catalogue(json.loads(saved[0])) if s['id'] not in seen])
+    sources.extend(list(free_update.replacement_routes(sources,cfg['league_replacements'])))
+    with ThreadPoolExecutor(5) as pool:
+        for sid,rows in pool.map(fetch,[s for s in sources if s.get('single_rounds') or s.get('central_rounds')]):
+            if rows:prior[sid]=rows
+    batches=[(s,prior.get(s['id'],[])) for s in sources]
+    resolver=club_identity.Resolver(path,db)
+    asof=date(2026,12,17)
+    resolver.review_ids(cfg['reviewed_provider_ids'])
+    resolver.prepare(batches,asof)
+    pending=[r for k,r in resolver.clubs.items() if k not in resolver.original_ids]
+    print('NEWCLUBS',len(pending),[r['name'] for r in pending])
+    obs=[]
+    for src,rows in batches:
+        sid=src['id']
+        out=[resolver.convert(src,r,asof) for r in rows]
+        obs.extend((sid,r) for r in out)
+        if sid.startswith(('espn-arg','espn-bra','espn-caf','espn-afc','espn-chi','espn-chn','espn-col','espn-ksa','espn-per','gsa-779','gsa-781')):
+            print('HEALTH',sid,Counter(r['lifecycle'] for r in out))
+            if sid.startswith(('espn-','gsa-77985','gsa-78169')):
+                print('WHY',sid,dict(Counter(r['reasons'][0] for r in out if r['lifecycle']=='unresolved')))
+            if not sid.startswith('gsa-'):
+                for r in out:
+                    if r['lifecycle']=='unresolved' and r.get('status') in ('F','P','E'):
+                        print('HOLD',sid,r['date'],r.get('home_name'),r.get('home_id'),r.get('away_name'),r.get('away_id'),r.get('reasons'))
+    resolver.close()
+    changes,fixtures,exceptions,n=v10_live.reconcile(path,free_update.prefer_live_schedules(obs),asof,pending)
+    print('RESULT',len(changes),len(fixtures),len(exceptions),n)
+    print('CHANGE',Counter((row or {}).get('source_ref','removed').split(':')[0] for row in changes.values()))
+    print('CONFLICT',Counter((e['source'],e['reason']) for e in exceptions if e['source'].startswith(('espn-arg','espn-bra','espn-afc','espn-caf'))))
+    for e in exceptions:
+        if e['source'].startswith(('espn-arg','espn-bra','espn-chi','espn-chn','espn-afc','espn-caf')) and 'conflict' in e['reason']:print('CONTRADICT',e)
+with tempfile.TemporaryDirectory() as work:check(Path(work))
