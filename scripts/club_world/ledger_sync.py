@@ -216,7 +216,13 @@ def resolve_changes(con,evidence=None):
     con.execute("""CREATE TEMP VIEW evidence_sides AS
         SELECT i.* REPLACE(p.home AS home,p.away AS away) FROM incoming i
         JOIN pending p USING(match_id)
-        WHERE i.home IS NOT NULL AND i.away IS NOT NULL AND i.home<>i.away""")
+        WHERE i.home IS NOT NULL AND i.away IS NOT NULL AND i.home<>i.away
+        UNION ALL
+        -- A source correction can reuse an archived fixture ID. Require the
+        -- original orientation as well as a fresh event and phase check.
+        SELECT s.* EXCLUDE(disputed) FROM seen s JOIN raw r USING(match_id)
+        WHERE s.source='v10-live' AND s.status IN ('P','E')
+          AND s.home=r.home AND s.away=r.away AND s.day=r.day""")
     confirm_regulation(con,evidence or {},before_alias=True)
     con.execute("""INSERT INTO holds SELECT i.match_id,'regulation outcome unavailable' FROM incoming i
         WHERE (i.status LIKE 'P%' OR i.status LIKE 'E%' OR i.status LIKE 'AET%')
@@ -224,6 +230,7 @@ def resolve_changes(con,evidence=None):
         AND NOT EXISTS (SELECT 1 FROM ov_reviewed_regulation r WHERE r.match_id=i.match_id)""")
     con.execute("""INSERT INTO holds SELECT s.match_id,'changed knockout without verified regulation'
          FROM seen s WHERE (upper(s.status) LIKE 'P%' OR upper(s.status) LIKE 'E%' OR upper(s.status) LIKE 'AET%')
+         AND NOT EXISTS (SELECT 1 FROM live_regulation r WHERE r.match_id=s.match_id)
          AND NOT EXISTS (SELECT 1 FROM ov_archived_knockouts k WHERE k.match_id=s.match_id
             AND k.guard_hash=hash(s.day,s.home,s.away,s.home_goals,s.away_goals,s.status))""")
     cols=", ".join(FIELDS)

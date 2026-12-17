@@ -89,3 +89,22 @@ class KnockoutTests(unittest.TestCase):
                 'v10-live' AS source FROM range(?) t(i)""",[len(variants)])
             confirm_regulation(con,{str(i):dict(fact,**v) for i,v in enumerate(variants)})
             self.assertEqual(con.execute("SELECT match_id,outcome_90 FROM live_regulation").fetchall(),[('0',1)])
+
+    def test_confirmed_shootout_uses_exact_pre_redirect_participants(self):
+        fact = dict(ref='espn-cup:55', day='2026-03-12', home='tuna', away='juventude',
+                    hg=1, ag=1, status='P', leg=0, before=None, goals=None,
+                    kicks=[1,4], phase_outcome=1)
+        variants = [{}, dict(home='wrong'), dict(away='after_redirect'),
+                    dict(phase_outcome=0), dict(kicks=[4,4]), dict(ref='espn-cup:56'),
+                    dict(leg=1), dict(day='2026-03-13'), dict(ag=2), dict(kicks=[])]
+        with duckdb.connect() as con:
+            con.execute("""CREATE TABLE evidence_sides AS
+                SELECT CAST(i AS VARCHAR) match_id,'espn-cup:55' source_ref,
+                DATE '2026-03-12' AS day,'tuna' AS home,'juventude' AS away,
+                1 home_goals,1 away_goals,'P' status,0 leg,NULL::INT aggregate_before_home,
+                NULL::INT aggregate_after_home,'v10-live' AS source FROM range(?) t(i)""",
+                        [len(variants)])
+            confirm_regulation(con, {str(i):dict(fact, **v) for i,v in enumerate(variants)},
+                               before_alias=True)
+            self.assertEqual(con.sql('SELECT match_id,outcome_90 FROM live_regulation').fetchall(),
+                             [('0',1)])
