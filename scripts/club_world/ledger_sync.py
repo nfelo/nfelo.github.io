@@ -220,7 +220,7 @@ def resolve_changes(con,evidence=None):
         UNION ALL
         -- A source correction can reuse an archived fixture ID. Require the
         -- original orientation as well as a fresh event and phase check.
-        SELECT s.* EXCLUDE(disputed) FROM seen s JOIN raw r USING(match_id)
+        SELECT s.* FROM seen s JOIN raw r USING(match_id)
         WHERE s.source='v10-live' AND s.status IN ('P','E')
           AND s.home=r.home AND s.away=r.away AND s.day=r.day""")
     confirm_regulation(con,evidence or {},before_alias=True)
