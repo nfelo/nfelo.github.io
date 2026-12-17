@@ -155,6 +155,14 @@ def check(t):
     print("MISSING",conn.sql("""select m.day::varchar,m.source_ref,h.name,a.name,m.status,m.leg from matches m join clubs h on h.club=m.home join clubs a on a.club=m.away
       anti join revised_games r using(match_id)
       where m.day>='2026-01-01' and (lower(m.competition) similar to '.*(copa do brasil|copa argentina|afc champions|caf |copa chile|copa colombia).*' or m.source_ref like 'espn-afc%')""").fetchall()[:45])
+    holds={r['match_id']:r['reason'] for r in info['holds']}
+    for g in conn.sql("""select m.match_id,m.day::varchar,m.source_ref,h.code,h.name,a.code,a.name,m.status,m.leg,m.home_goals,m.away_goals from matches m join clubs h on h.club=m.home join clubs a on a.club=m.away
+      anti join revised_games r using(match_id)
+      where m.day>='2026-01-01' and (lower(m.competition) similar to '.*(copa do brasil|copa argentina|afc champions|caf |copa chile|copa colombia).*' or m.source_ref like 'espn-afc%')""").fetchall():
+        print('OUTWHY',g,holds.get(g[0]),ev.get(g[0]))
+    print('OLDGONE',conn.sql("""select day::varchar,source_ref,competition,hn,an,home_goals,away_goals from prior_games anti join revised_games using(match_id)""").fetchall())
+    for sid,r in obs:
+        if str(r.get("id")) in ["401863526","401845538"] or (sid.startswith("espn-afc") and str(r.get('home_id'))=='17629'): print('SCORES',sid,r)
     print("HOLDINFO",Counter(r['reason'] for r in info['holds']))
     print("ADDED",conn.sql("""select competition,count(*) from revised_games anti join prior_games using(match_id) group by 1 order by 2 desc limit 35""").fetchall())
     print("DATEBINS",conn.sql("""select year(m.day),count(*) from revised.matches m anti join prior.matches p using(match_id) group by 1 order by 1""").fetchall())

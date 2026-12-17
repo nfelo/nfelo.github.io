@@ -1,33 +1,25 @@
-name: Validate the club release against the full site
+name: Inspect coverage by competition
 on:
   push:
     branches: [study/club-leagues-20261217]
 permissions:
   contents: read
 jobs:
-  verify:
+  audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      OPENBLAS_NUM_THREADS: '1'
-      OMP_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          sparse-checkout: |
+            club-state/input
+            config
+            scripts/club_world
+            scripts/v10
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt lxml==6.1.3
-      - name: Validate club updater and ratings
-        run: |
-          PYTHONPATH=scripts/v10:scripts/v10/engine:scripts python -m unittest discover -s scripts/v10 -p 'test_*.py' -q
-          node --check scripts/v10/assets/clubs/clubs.js
-          python -m unittest discover -s scripts/club_world/tests -q
-          python scripts/club_world/validate_calibration.py
-      - name: Build and verify the site
-        run: |
-          python scripts/build_site.py
-          python -m unittest discover -s tests -q
-          node --check public/assets/app.js
-          node --check public/clubs/clubs.js
+      - run: python -m pip install duckdb==1.4.3 lxml==6.1.3 numpy==2.3.5
+      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts:scripts/club_world python -m unittest test_cup_rounds test_competition_members test_team_review -q
+      - run: PYTHONPATH=scripts/v10:scripts/v10/engine:scripts:scripts/club_world python -u scripts/club_world/studies/coverage.py
