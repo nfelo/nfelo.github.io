@@ -178,11 +178,14 @@ def run(origin, dest, work):
     reg, cov, n = estimate(history, origin)
     adjustment = change(fixture[6], fixture[7], reg, cov)
     print('Prefix', origin, len(arrays['home']), len(clubs), len(fixture[0]), omitted, flush=True)
+    # Exercise report grouping on a uniform forecast before the expensive fits.
+    dummy = np.full((len(fixture[0]), 3), 1./3.)
+    summaries(fixture, membership, [[dummy]*3]*2)
     arms = []
     for league in (False, True):
         arms.append(predict(arrays, membership, fixture, adjustment, league))
         gc.collect()
-    result = dict(origin=origin, through=str(fixture[1].max()), training=len(arrays['home']),
+    result = dict(origin=origin, through=str(fixture[1][-1]), training=len(arrays['home']),
                   clubs=len(clubs), systems=len(set(membership)), prior_regional_matches=n,
                   upstream=info['upstream'], omitted=omitted, scores=summaries(fixture, membership, arms))
     dest.write_text(json.dumps(result, indent=2, allow_nan=False, sort_keys=True)+'\n')
