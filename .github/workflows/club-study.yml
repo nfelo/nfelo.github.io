@@ -1,4 +1,4 @@
-name: Validate the club release against the full site
+name: Confirm the expanded release and the reviewed Argentina results
 on:
   push:
     branches: [study/club-release-20261217]

@@ -24,6 +24,20 @@ def invalid_badge_matches(observations,ids):
  return flagged
 
 
+def reviewed_phase_conflict(items):
+ """Allow a generic FT flag only for an independently reviewed extra time game."""
+ from cup_evidence import phase_outcome, reviewed_extra_time
+ if len(items)!=2 or {row['status'] for _,_,row in items}!={'E','F'}:
+  return False
+ if len({tuple(row[k] for k in CORE if k!='status') for _,_,row in items})!=1:
+  return False
+ sources={s for s,_,_ in items}
+ if sources not in ({'espn-arg.1','fotmob-112'},{'espn-arg.supercopa','fotmob-9381'}):
+  return False
+ return any(s.startswith('espn-') and reviewed_extra_time(e) and phase_outcome(e)==1
+            for s,e,_ in items)
+
+
 def reconcile(input_path,observations,as_of,pending_clubs=()):
  c=live.duckdb.connect(str(input_path),read_only=True)
  clubs={r['club']:r for r in live.query(c,'SELECT * FROM clubs')}
@@ -53,15 +67,18 @@ def reconcile(input_path,observations,as_of,pending_clubs=()):
  reserved=defaultdict(set)
  for key,items in sorted(groups.items()):
   signatures={tuple(row[x] for x in CORE) for _,_,row in items};existing=pairs[key]
-  if len(signatures)>1:
+  if len(signatures)>1 and not reviewed_phase_conflict(items):
    for source,e,_ in items:held(source,e,'cross_source_result_conflict',bool(existing))
    continue
   # On agreement, keep the exact provider event that supplied a verified
   # regulation score. A feed with only the final score cannot reconstruct it.
-  from cup_evidence import phase_outcome
+  from cup_evidence import phase_outcome, reviewed_extra_time
   source,e,row=next((item for item in items if item[0].startswith('espn-')
                      and item[1].get('status') in ('E','P')
                      and (item[1].get('regulation_goals') is not None or phase_outcome(item[1]) is not None)),items[0])
+  if source=='espn-arg.supercopa' and reviewed_extra_time(e):
+   # Played in Córdoba, away from both clubs.
+   row['neutral']=True
   mid=row['match_id']
   if len(existing)>1:
    held(source,e,'existing_match_ambiguous',True);continue

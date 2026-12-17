@@ -108,3 +108,23 @@ class KnockoutTests(unittest.TestCase):
                                before_alias=True)
             self.assertEqual(con.sql('SELECT match_id,outcome_90 FROM live_regulation').fetchall(),
                              [('0',1)])
+
+    def test_only_reviewed_argentina_extra_time_overrides_generic_final(self):
+        from reconcile_sources import CORE, reviewed_phase_conflict
+        from cup_evidence import phase_outcome
+        e = dict(provider='espn', id='401871437', leg=0, home_id='5', away_id='10',
+                 date='2026-05-09', home_goals=2, away_goals=3, status='E',
+                 lifecycle='result', kind='league', neutral=False,
+                 raw_status=dict(name='STATUS_FINAL_AET', completed=True))
+        score = {k:e.get(k) for k in CORE}
+        def pair(event, other, provider='fotmob-112'):
+            return [(provider, {}, other),('espn-arg.1', event, score)]
+        final = dict(score, status='F')
+        self.assertTrue(reviewed_phase_conflict(pair(e, final)))
+        self.assertEqual(phase_outcome(e), 1)
+        for change in (dict(id='27'),dict(date='2026-05-10'),dict(home_id='10'),
+                       dict(leg=1),dict(home_goals=3),dict(raw_status={})):
+            self.assertFalse(reviewed_phase_conflict(pair(dict(e, **change), final)))
+        self.assertFalse(reviewed_phase_conflict(pair(e,dict(final,away_goals=4))))
+        self.assertFalse(reviewed_phase_conflict(pair(e,dict(final,neutral=True))))
+        self.assertFalse(reviewed_phase_conflict(pair(e,final,'other')))
