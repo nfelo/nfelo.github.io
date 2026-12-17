@@ -14,6 +14,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             club-state/input
+            config
             scripts/club_world
             scripts/v10
       - uses: actions/setup-python@v6

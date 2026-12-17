@@ -8,7 +8,10 @@
   "https://assets1.afa.com.ar/2025/Boletin-Especial-6811---Reglamento-de-la-Copa-Argentina-2026.pdf#page=3",
   "https://www.tycsports.com/copa-argentina/sorteo-copa-argentina-2026-equipos-cruces-y-cronograma-id703316.html",
   "https://rankings.citizenofnowhere.org/football/countries/zanzibar",
-  "https://cecafaonline.com/nairobi-united-fc-through-to-caf-confederation-cup-group-stage/"
+  "https://cecafaonline.com/nairobi-united-fc-through-to-caf-confederation-cup-group-stage/",
+  "https://www.cbf.com.br/futebol-brasileiro/jogos/copa-do-brasil/masculino/2026/capital-futebol-clube-x-manaus/832912?view=alteracoes",
+  "https://www.cbf.com.br/futebol-brasileiro/times/copa-do-brasil/masculino/2026",
+  "https://www.rsssf.org/tablesn/niger2026.html"
 ],
 "entries": [
   {"country":"argentina","name":"Deportivo Maipú","espn":"11978","espn_label":"Deportivo Maipú","fotmob":"213590","fotmob_label":"Deportivo Maipú","tier":2},
@@ -33,11 +36,12 @@
   {"country":"brazil","name":"Araguaína","espn":"131670","espn_label":"Araguaiana","fotmob":"197392","fotmob_label":"Araguaína","tier":4},
   {"country":"kenya","name":"Nairobi United","espn":"131378","espn_label":"Nairobi United","fotmob":"1800358","fotmob_label":"Nairobi United","tier":1},
   {"country":"guinea-bissau","name":"FC Canchungo","espn":"132933","espn_label":"Canchungo","fotmob":"2137081","fotmob_label":"Canchungo","tier":1},
-  {"country":"gambia","name":"Medina United","espn":"133216","espn_label":"Medina United","fotmob":"2137078","fotmob_label":"Medina United FC","tier":1}
+  {"country":"gambia","name":"Medina United","espn":"133216","espn_label":"Medina United","fotmob":"2137078","fotmob_label":"Medina United FC","tier":1},
+  {"country":"niger","name":"AS ZAM de Goudel","espn":"133110","espn_label":"AS ZAM","fotmob":"1823298","fotmob_label":"AS ZAM","tier":1}
 ],
 "season_2026": {
   "argentina": {"2":["5263","17352","10162"],"3":["10103","10105"],"4":["17706"]},
-  "brazil": {"3":["17326"],"4":["4786","20855","22489","22487","22486","131678","131676","6277","18195","18190","15557","4909","20699","131674","6195","7634","13143","15561","17325","17710","19400","21550","22189","22190","131672","131673","131681"]},
+  "brazil": {"3":["17326"],"4":["4786","20855","22489","22487","22486","131678","131676","6277","18195","18190","15557","4909","20699","131674","6195","7634","13143","15561","17325","17710","19400","21550","22189","131672","131673","131681","131679","22557"]},
   "chile": {"2":["17365","10139","10138","4423"]},
   "colombia": {"2":["5487"]},
   "zanzibar": {"1":["133223","132889"]},

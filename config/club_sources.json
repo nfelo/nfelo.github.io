@@ -53,7 +53,7 @@
     {"code":"c94c141dbb037","country":"ghana","name":"Nations","espn":"21984","label":"Nations"},
     {"code":"c4af809df4ea7","country":"oman","name":"Al Nahda","espn":"21994","label":"Al-Nahda Club"},
     {"code":"c65a40445caab","country":"brazil","name":"Sampaio","espn":"22189","label":"GA Sampaio"},
-    {"code":"c4eeafce80f12","country":"brazil","name":"Capital (DF)","espn":"22190","label":"Capital"},
+    {"code":"c3d5923729bc2","country":"brazil","name":"Capital (TO)","espn":"22190","label":"Capital"},
     {"code":"cb1572113a40a","country":"zimbabwe","name":"Zimbabwe Scotland Fc","espn":"22563","label":"Scottland Mabvuku","fotmob":"1721920"},
     {"code":"c47e2c21cecd9","country":"hong-kong","name":"Wofoo Tai Po","espn":"131377","label":"Tai Po FC"},
     {"code":"ped1506684d6","country":"brazil","name":"Laguna","espn":"131672","label":"Clube Laguna"},
@@ -118,7 +118,8 @@
     {"code":"cb51501136f5f","name":"União de Rondonópolis","country":"brazil","fotmob":"197821","label":"União Rondonópolis"},
     {"code":"c94ad70c973c6","name":"Sãojoseense","country":"brazil","fotmob":"1320837","label":"São Joseense"},
     {"code":"c2f3d59f88205","name":"Ceov Operário","country":"brazil","fotmob":"197816","label":"Operário VG"},
-    {"code":"c304912a769f6","name":"Club Atletico Alvarado","country":"argentina","fotmob":"354496","label":"CA Alvarado"}
+    {"code":"c304912a769f6","name":"Club Atletico Alvarado","country":"argentina","fotmob":"354496","label":"CA Alvarado"},
+    {"code":"c257ed1a72e68","name":"Primavera (MT)","country":"brazil","espn":"131679","label":"Primavera MG"}
   ],
   "league_replacements": {
     "fotmob-260": ["https://globalsportsarchive.com/en/soccer/competition/abissnet-superiore-2026-2027/80432"],
