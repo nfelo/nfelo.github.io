@@ -165,6 +165,7 @@ def check(t):
         if str(r.get("id")) in ["401863526","401845538"] or (sid.startswith("espn-afc") and str(r.get('home_id'))=='17629'): print('SCORES',sid,r)
     print('GONE201',conn.sql("""select p.day::varchar,p.hn,p.an,p.home_goals,p.away_goals,r.home_goals,r.away_goals,r.status,r.source_ref from (select * from prior_games anti join revised_games using(match_id)) p left join revised_games r on p.home=r.home and p.away=r.away and p.kind=r.kind and abs(p.day-r.day)<=1""").fetchall())
     print('VITAL',conn.sql("""select home,away,source_ref,rating_outcome from revised_games where source_ref in ('espn-bra.copa_do_brazil:401863526','espn-arg.copa:401845538')""").fetchall())
+    print("ARGAET",conn.sql("""select day::varchar,source_ref,hn,an,home_goals,away_goals,status,rating_outcome,signed_home_advantage from revised_games where source_ref in ('espn-arg.1:401871437','espn-arg.1:401872291','espn-arg.1:401872179','espn-arg.1:401933756','espn-arg.1:401936657','espn-arg.supercopa:401875813') order by 1""").fetchall())
     print("STATES",conn.sql("""select day::varchar,source_ref,hn,an,home_goals,away_goals,status,rating_outcome from revised_games where kind='state' and status='P' and day<'2026-04-01' order by 1""").fetchall())
     for item in info["holds"]:
         if 'changed knockout' in item["reason"]:

@@ -39,6 +39,31 @@ def regulation_score(row, details):
     return normal
 
 
+# Both scoreboards report the same final goals. One uses its generic
+# full-time flag for extra time. The match reports confirm the phase.
+ARGENTINA_AET = {
+    # https://www.tycsports.com/boca-juniors/boca-huracan-milton-gimenez-gol-espalda-galindez-bombonera-torneo-apertura-liga-profesional-id729666.html
+    '401871437': ('2026-05-09', '5', '10', 2, 3, 'league'),
+    # https://noticiasargentinas.com/deportes/argentinos-juniors-vs-huracan-en-vivo--el-minuto-a-minuto-del-torneo-apertura_a6a0349774d461d3001704c1c
+    '401872291': ('2026-05-12', '3', '10', 1, 0, 'league'),
+    # https://www.afa.com.ar/2462/posts/rosario-central-derroto-2-1-a-racing-en-tiempo-extra
+    '401872179': ('2026-05-13', '17', '15', 2, 1, 'league'),
+    # https://noticiasargentinas.com/deportes/gimnasia-derroto-a-newell-s-y-llego-a-los-cuartos-de-final-del-torneo-clausura-2026_a6b04c1747f7e413086557a3c
+    '401933756': ('2026-11-23', '9', '14', 4, 2, 'league'),
+    # https://noticiasargentinas.com/deportes/boca-recibe-a-gimnasia-y-esgrima-la-plata-por-los-cuartos-de-final-del-torneo-clausura_a6b0ab1b52650c851d70be993
+    '401936657': ('2026-11-29', '5', '9', 1, 0, 'league'),
+    # https://www.copaargentina.org/es/pwa/news/12001_Estudiantes-de-La-Plata-nuevo-campeon-de-la-Supercopa-Argentina
+    '401875813': ('2026-11-12', '8', '9744', 3, 2, 'super_cup'),
+}
+
+
+def reviewed_extra_time(event):
+    expected = ARGENTINA_AET.get(event.get('id'))
+    actual = tuple(event.get(k) for k in ('date','home_id','away_id','home_goals','away_goals','kind'))
+    return (event.get('provider')=='espn' and event.get('leg')==0 and
+            event.get('status')=='E' and expected==actual)
+
+
 def phase_outcome(event):
     """Use a confirmed knockout phase to recover W/D/L only, never goal counts.
 
@@ -51,7 +76,8 @@ def phase_outcome(event):
     if (status not in labels or raw.get('name') != labels[status] or
             raw.get('completed') is not True or event.get('lifecycle')!='result'):
         return None
-    if event.get('kind') not in ('domestic_cup','continental','intercontinental','state','super_cup'):
+    if (event.get('kind') not in ('domestic_cup','continental','intercontinental','state','super_cup')
+            and not reviewed_extra_time(event)):
         return None
     if event.get('leg') == 0:
         before = 0
