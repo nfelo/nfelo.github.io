@@ -29,6 +29,7 @@ def check(t):
     print('LEGACY',c.sql("""select name,code,max(day),arg_max(home_tier,day) from matches join clubs on club=home where country='brazil' and kind='state' and day>'2024-01-01' group by all order by 1""").fetchall()[:70])
     for q in ["select m.day,h.name,a.name,h.code,a.code,m.home_goals,m.away_goals,m.source_ref,m.kind from matches m join clubs h on h.club=home join clubs a on a.club=away where m.day>='2026-01-01' and (h.code in ('c189c10b5a743','ca79f6ffd46d9','c94d1fea8fb2f','cdf8f0d60837a') or a.code in ('c189c10b5a743','ca79f6ffd46d9','c94d1fea8fb2f','cdf8f0d60837a')) and m.kind not in ('league','state') order by 1"]:
         for x in c.sql(q).fetchall():print('EXISTING',*x)
+    for r in c.sql("""select home,away,day,h.name,a.name,m.competition from matches m join clubs h on h.club=home join clubs a on a.club=away where h.code='c189c10b5a743' or a.code='c189c10b5a743'""").fetchall():print("BENT",r)
     c.close()
     prior={sid:json.loads(p) for sid,p in db.execute("select source,payload from raw_routes")}
     for sid,rows in prior.items():
@@ -78,6 +79,14 @@ def check(t):
             by_key[(mat['date'],mat['home'],mat['away'])].append((sid, mat.get('status'),mat.get('neutral'),mat.get('leg'),mat.get('kind'),mat.get('home_goals'),mat.get('away_goals')))
     resolver.close()
     changes,fixtures,exceptions,n=v10_live.reconcile(path,free_update.prefer_live_schedules(obs),asof,pending)
+    counts=defaultdict(Counter)
+    for sid, event in obs:
+        if sid.startswith(('espn-bra.copa','espn-afc.','espn-arg.copa','espn-caf.','espn-chi.copa','espn-col.copa')):
+            if event.get('lifecycle')=='result' and str(event.get('date'))[:4]=='2026':
+                counts[sid]['total']+=1
+                if event.get('status') in ('E','P') and event.get('regulation_goals') is None:
+                    print('MISSING90',sid,event['id'],event['date'],event['home_name'],event['away_name'],event.get('status'))
+    print('TOTALS',dict(counts))
     print('RESULT',len(changes),len(fixtures),len(exceptions),n)
     print('CHANGE',Counter((row or {}).get('source_ref','removed').split(':')[0] for row in changes.values()))
     print('CONFLICT',Counter((e['source'],e['reason']) for e in exceptions if e['source'].startswith(('espn-arg','espn-bra','espn-afc','espn-caf'))))

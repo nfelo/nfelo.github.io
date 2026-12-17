@@ -61,7 +61,7 @@ def apply_review(resolver, batches, normalise):
                                 (team['club'], json.dumps(team)))
         if (team['country'], team['name']) != (entry['country'], entry['name']):
             raise ValueError('reviewed_team_code_conflict:' + code)
-        for provider in ('gsa', 'fotmob'):
+        for provider in ('gsa', 'fotmob', 'espn'):
             if provider not in entry:
                 continue
             key = provider, entry[provider]
@@ -103,7 +103,7 @@ def superseded(observations, clubs, ids):
     codes = {r['club']: r['code'] for r in clubs.values()}
     merges = aliases()
     separate = {(s['former'], s['code'], p, s[p])
-                for s in REVIEW['splits'] for p in ('fotmob','gsa') if p in s}
+                for s in REVIEW['splits'] for p in ('fotmob','gsa','espn') if p in s}
     events = {r['source_ref']: r for r in ids.values() if r['source'] == 'v10-live'}
     invalid = set()
     for source, event in observations:

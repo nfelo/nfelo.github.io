@@ -16,6 +16,24 @@
   ],
   "splits": [
     {
+      "former": "ca79f6ffd46d9",
+      "code": "pa81ca000001",
+      "name": "Vasco da Gama (AC)",
+      "country": "brazil",
+      "reserve": false,
+      "fotmob": "198608",
+      "espn": "131683"
+    },
+    {
+      "former": "c189c10b5a743",
+      "code": "pbe471000002",
+      "name": "El Merriekh Bentiu",
+      "country": "south-sudan",
+      "reserve": false,
+      "fotmob": "1659204",
+      "espn": "133215"
+    },
+    {
       "former": "cbb7a8984bcb7",
       "code": "p0d61d5eded9",
       "name": "Al-Gharafa II",

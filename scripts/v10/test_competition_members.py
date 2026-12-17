@@ -45,3 +45,19 @@ class CompetitionMembershipTests(unittest.TestCase):
     def test_distinct_entrant_identifiers(self):
         for key in ('espn','fotmob'):
             self.assertEqual(len(REVIEW['entries']), len({m[key] for m in REVIEW['entries']}))
+
+    def test_only_two_verified_senior_games_change_identity(self):
+        from competition_members import confirmed_castanhal
+        e = dict(id='401858660', home_id='19962', away_id='3448', lifecycle='result',
+                 kickoff='2026-02-25T18:30Z',home_goals=1,away_goals=1)
+        self.assertTrue(confirmed_castanhal(e))
+        for change in (dict(id='100'), dict(home_goals=0), dict(away_id='456'), dict(lifecycle='fixture')):
+            self.assertFalse(confirmed_castanhal(dict(e, **change)))
+
+    def test_state_tournaments_and_senior_identities(self):
+        for state in ('carioca','gaucho','mineiro','paulista'):
+            self.assertEqual(SOURCES['espn-bra.camp.'+state]['kind'],'state')
+        from team_review import REVIEW as identities
+        registrations = {r['espn']:r for r in identities['splits'] if 'espn' in r}
+        self.assertEqual(registrations['131683']['fotmob'], '198608')
+        self.assertNotEqual(registrations['131683']['code'], registrations['131683']['former'])

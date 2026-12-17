@@ -56,7 +56,12 @@ def reconcile(input_path,observations,as_of,pending_clubs=()):
   if len(signatures)>1:
    for source,e,_ in items:held(source,e,'cross_source_result_conflict',bool(existing))
    continue
-  source,e,row=items[0];mid=row['match_id']
+  # On agreement, keep the exact provider event that supplied a verified
+  # regulation score. A feed with only the final score cannot reconstruct it.
+  source,e,row=next((item for item in items if item[0].startswith('espn-')
+                     and item[1].get('status') in ('E','P')
+                     and item[1].get('regulation_goals') is not None),items[0])
+  mid=row['match_id']
   if len(existing)>1:
    held(source,e,'existing_match_ambiguous',True);continue
   if existing:

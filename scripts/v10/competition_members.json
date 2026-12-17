@@ -11,7 +11,14 @@
   "https://cecafaonline.com/nairobi-united-fc-through-to-caf-confederation-cup-group-stage/",
   "https://www.cbf.com.br/futebol-brasileiro/jogos/copa-do-brasil/masculino/2026/capital-futebol-clube-x-manaus/832912?view=alteracoes",
   "https://www.cbf.com.br/futebol-brasileiro/times/copa-do-brasil/masculino/2026",
-  "https://www.rsssf.org/tablesn/niger2026.html"
+  "https://www.rsssf.org/tablesn/niger2026.html",
+  "https://www.cbf.com.br/futebol-brasileiro/jogos/copa-do-brasil/profissional/2026/vasco-da-gama-x-velo-clube/832707",
+  "https://www.cbf.com.br/futebol-brasileiro/jogos/copa-do-brasil/profissional/2026/castanhal-x-guarani/832887",
+  "https://www.cbf.com.br/futebol-brasileiro/jogos/copa-do-brasil/profissional/2026/castanhal-x-nova-iguacu-saf/833314",
+  "https://www.rsssf.org/tablesz/zsoed2026.html",
+  "https://www.rsssf.org/tablese/eqguinea2026.html",
+  "https://www.rsssf.org/tablesg/gbis2026.html",
+  "https://www.cafonline.com/media/ccupjfb0/en-totalenergies-caf-champions-league-list-of-licensed-clubs-2024_25-upd.pdf#page=1"
 ],
 "entries": [
   {"country":"argentina","name":"Deportivo Maipú","espn":"11978","espn_label":"Deportivo Maipú","fotmob":"213590","fotmob_label":"Deportivo Maipú","tier":2},
@@ -37,14 +44,23 @@
   {"country":"kenya","name":"Nairobi United","espn":"131378","espn_label":"Nairobi United","fotmob":"1800358","fotmob_label":"Nairobi United","tier":1},
   {"country":"guinea-bissau","name":"FC Canchungo","espn":"132933","espn_label":"Canchungo","fotmob":"2137081","fotmob_label":"Canchungo","tier":1},
   {"country":"gambia","name":"Medina United","espn":"133216","espn_label":"Medina United","fotmob":"2137078","fotmob_label":"Medina United FC","tier":1},
-  {"country":"niger","name":"AS ZAM de Goudel","espn":"133110","espn_label":"AS ZAM","fotmob":"1823298","fotmob_label":"AS ZAM","tier":1}
+  {"country":"niger","name":"AS ZAM de Goudel","espn":"133110","espn_label":"AS ZAM","fotmob":"1823298","fotmob_label":"AS ZAM","tier":1},
+  {"country":"chile","name":"Deportes Recoleta","espn":"19197","espn_label":"Deportes Recoleta","fotmob":"1264972","fotmob_label":"Deportes Recoleta","tier":2,"badge":["gsa-78160","32542","CD Recoleta"]},
+  {"country":"colombia","name":"Atlético FC","espn":"17370","espn_label":"Atlético FC","fotmob":"193031","fotmob_label":"Atlético FC","tier":2,"badge":["gsa-78166","17893","Atlético FC"]},
+  {"country":"saudi-arabia","name":"Al-Ula","espn":"131747","espn_label":"Al Ula","fotmob":"1793879","fotmob_label":"Al-Ula FC","tier":2,"badge":["gsa-81177","6190","Al Ula SC"]},
+  {"country":"saudi-arabia","name":"Al Bukayriyah","espn":"22279","espn_label":"Al Bukayriyah","fotmob":"1017726","fotmob_label":"Al Bukayriyah","tier":2,"badge":["gsa-81177","6191","Al Bukiryah Club"]},
+  {"country":"brazil","name":"América (SE)","espn":"131677","espn_label":"América SE","fotmob":"197401","fotmob_label":"América SE","tier":4},
+  {"country":"brazil","name":"FC Pantanal","espn":"131685","espn_label":"Pantanal Corumba","fotmob":"197614","fotmob_label":"FC Pantanal","tier":4},
+  {"country":"guinea-bissau","name":"UD Internacional de Bissau","espn":"133111","espn_label":"UD Internacional","fotmob":"2161026","fotmob_label":"UDIB","tier":1}
 ],
+"brazil_state_only_2026": ["10265","22520","131559","18399","131565","17635","131564","131671","22191","22193","19398","22190","131683"],
 "season_2026": {
   "argentina": {"2":["5263","17352","10162"],"3":["10103","10105"],"4":["17706"]},
   "brazil": {"3":["17326"],"4":["4786","20855","22489","22487","22486","131678","131676","6277","18195","18190","15557","4909","20699","131674","6195","7634","13143","15561","17325","17710","19400","21550","22189","131672","131673","131681","131679","22557","131682","131684"]},
   "chile": {"2":["17365","10139","10138","4423","10143","4135"]},
   "colombia": {"2":["5487","22184"]},
   "zanzibar": {"1":["133223","132889"]},
-  "equatorial-guinea": {"1":["132932"]},
-  "comoros": {"1":["132930"]}
+  "equatorial-guinea": {"1":["132932","132884"]},
+  "comoros": {"1":["132930"]},
+  "south-sudan": {"1":["133113","133215"]}
 }}

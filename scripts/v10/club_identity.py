@@ -315,6 +315,25 @@ class Resolver:
    if len(countries)==1:
     for r in records:
      if not r.get('venue_country'):r['venue_country']=next(iter(countries))
+  # Transfer a reviewed central venue only between matching completed
+  # fixtures. The two providers often use different competition keys.
+  hubs=defaultdict(set);paired=[]
+  for source,rows in batches:
+   if source['kind']!='continental':continue
+   for r in rows:
+    if r.get('lifecycle')!='result' or r.get('leg') not in (0,None):continue
+    h,a=(self.bindings.get((source['provider'],str(r.get(k+'_id')))) for k in ('home','away'))
+    if h is None or a is None:continue
+    try:day=self.local_day(r,source,h)
+    except (ValueError,KeyError,TypeError):continue
+    key=day,h,a,r.get('home_goals'),r.get('away_goals'),r.get('status')
+    if r.get('central_host'):hubs[key].add(r['central_host'])
+    if source['id'] in ('fotmob-525','fotmob-9469'):paired.append((key,r))
+  for key,r in paired:
+   hosts=hubs.get(key,set())
+   if len(hosts)==1 and r.get('venue_country') in (None,'',*hosts):
+    r['central_host']=next(iter(hosts))
+    r['leg']=0
   guard_competition_bindings(self,batches)
   self.db.commit()
  def local_day(self,r,source,home):
@@ -370,11 +389,6 @@ class Resolver:
     final=bool(re.fullmatch(r'final',r.get('round_name',''),re.I))
     out['neutral']=bool(source.get('neutral_all') or (source.get('neutral_final') and final) or r.get('neutral'))
     out['venue_basis']='competition_neutral_rule' if source.get('neutral_all') or (source.get('neutral_final') and final) else 'provider_flag' if type(r.get('neutral')) is bool else 'listed_home_ground_assumption'
-    if r.get('central_host'):
-     host=self.countries.get(norm(r['central_host']))
-     if not host:raise ValueError('unknown_central_host')
-     out['neutral']=host!=self.clubs[out['home']]['country']
-     out['venue_basis']='reviewed_central_host'
     # A league round is single-legged. Cup phases require a bracket or an
     # explicit source leg, so a second leg is never silently weighted as one.
     leg=r.get('leg')
@@ -385,6 +399,11 @@ class Resolver:
     if leg:
      out['tie_key']=':'.join([source['competition_key'],str(r['season']),(r.get('tie_round') or r.get('round_name') or ''),str(min(out['home'],out['away'])),str(max(out['home'],out['away']))])
     if out['neutral'] and not source.get('timezones') and not r.get('venue_country'):raise ValueError('neutral_venue_country_missing')
+   if r.get('central_host') and out.get('leg')==0:
+    host=self.countries.get(norm(r['central_host']))
+    if not host:raise ValueError('unknown_central_host')
+    out['neutral']=host!=self.clubs[out['home']]['country']
+    out['venue_basis']='reviewed_central_host'
    if ((not existing or (len(existing)==1 and existing[0].get('source')=='v10-live'))
        and self.final_abroad(out,r.get('venue_country'))):
     out.update(neutral=True,venue_basis='final_in_third_country')
