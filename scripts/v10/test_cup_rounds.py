@@ -89,3 +89,42 @@ class KnockoutTests(unittest.TestCase):
                 'v10-live' AS source FROM range(?) t(i)""",[len(variants)])
             confirm_regulation(con,{str(i):dict(fact,**v) for i,v in enumerate(variants)})
             self.assertEqual(con.execute("SELECT match_id,outcome_90 FROM live_regulation").fetchall(),[('0',1)])
+
+    def test_confirmed_shootout_uses_exact_pre_redirect_participants(self):
+        fact = dict(ref='espn-cup:55', day='2026-03-12', home='tuna', away='juventude',
+                    hg=1, ag=1, status='P', leg=0, before=None, goals=None,
+                    kicks=[1,4], phase_outcome=1)
+        variants = [{}, dict(home='wrong'), dict(away='after_redirect'),
+                    dict(phase_outcome=0), dict(kicks=[4,4]), dict(ref='espn-cup:56'),
+                    dict(leg=1), dict(day='2026-03-13'), dict(ag=2), dict(kicks=[])]
+        with duckdb.connect() as con:
+            con.execute("""CREATE TABLE evidence_sides AS
+                SELECT CAST(i AS VARCHAR) match_id,'espn-cup:55' source_ref,
+                DATE '2026-03-12' AS day,'tuna' AS home,'juventude' AS away,
+                1 home_goals,1 away_goals,'P' status,0 leg,NULL::INT aggregate_before_home,
+                NULL::INT aggregate_after_home,'v10-live' AS source FROM range(?) t(i)""",
+                        [len(variants)])
+            confirm_regulation(con, {str(i):dict(fact, **v) for i,v in enumerate(variants)},
+                               before_alias=True)
+            self.assertEqual(con.sql('SELECT match_id,outcome_90 FROM live_regulation').fetchall(),
+                             [('0',1)])
+
+    def test_only_reviewed_argentina_extra_time_overrides_generic_final(self):
+        from reconcile_sources import CORE, reviewed_phase_conflict
+        from cup_evidence import phase_outcome
+        e = dict(provider='espn', id='401871437', leg=0, home_id='5', away_id='10',
+                 date='2026-05-09', home_goals=2, away_goals=3, status='E',
+                 lifecycle='result', kind='league', neutral=False,
+                 raw_status=dict(name='STATUS_FINAL_AET', completed=True))
+        score = {k:e.get(k) for k in CORE}
+        def pair(event, other, provider='fotmob-112'):
+            return [(provider, {}, other),('espn-arg.1', event, score)]
+        final = dict(score, status='F')
+        self.assertTrue(reviewed_phase_conflict(pair(e, final)))
+        self.assertEqual(phase_outcome(e), 1)
+        for change in (dict(id='27'),dict(date='2026-05-10'),dict(home_id='10'),
+                       dict(leg=1),dict(home_goals=3),dict(raw_status={})):
+            self.assertFalse(reviewed_phase_conflict(pair(dict(e, **change), final)))
+        self.assertFalse(reviewed_phase_conflict(pair(e,dict(final,away_goals=4))))
+        self.assertFalse(reviewed_phase_conflict(pair(e,dict(final,neutral=True))))
+        self.assertFalse(reviewed_phase_conflict(pair(e,final,'other')))

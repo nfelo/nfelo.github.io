@@ -83,7 +83,15 @@ def espn_tie(r,source,slug):
  if len(numbers)>1:raise ValueError('conflicting_leg_information')
  r['leg']=next(iter(numbers),None)
  edition=str(r['season'])
- if slug not in source.get('single_rounds',{}).get(edition,[]):return
+ # Only the rescheduled western ties were centralised in April 2026.
+ # Earlier home-and-away phases retain their own leg and aggregate data.
+ central=source.get('central_rounds',{}).get(edition)
+ dated=bool(central and slug in central['rounds'] and
+            central['start']<=(r.get('kickoff') or '')[:10]<=central['end'] and
+            r.get('venue_country')==central['country'])
+ if not dated and slug not in source.get('single_rounds',{}).get(edition,[]):return
+ if dated:r['central_host']=central['country']
+ if edition in source.get('neutral_editions',[]):r['neutral']=True
  if r['leg'] or any(r.get(side+'_aggregate') is not None for side in ('home','away')) or re.search(r'\baggregate\b',notes,re.I):
   raise ValueError('single_match_stage_has_aggregate_or_leg')
  r.update(leg=0,round_name=slug.replace('-',' ').title(),round_source='reviewed_format:'+edition+':'+slug)
