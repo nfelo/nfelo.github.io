@@ -539,11 +539,11 @@
     "duplicates": 314,
     "moved": 1888
   },
-  "matches": 1697778,
+  "matches": 1697804,
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "post_cutoff": 7158,
+  "post_cutoff": 7182,
   "through": "2026-12-18",
-  "upstream": "e242916d16d24d3430dfe43ec7e6b8b46f7b5223632c138e34ee5fffb0685fdf",
-  "upstream_matches": 1704618,
+  "upstream": "f395e96f11d861531a9499e8eaedd371cc43b119e60d290a68aaf4fd534a9408",
+  "upstream_matches": 1704644,
   "withdrawn_reviewed_rows": 38
 }
