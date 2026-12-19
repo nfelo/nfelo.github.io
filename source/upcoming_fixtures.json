@@ -5,7 +5,7 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-19T02:19:10+00:00",
+  "checked_at": "2026-12-19T12:34:33+00:00",
   "fixtures": [
     {
       "date": "2027-01-09",
@@ -3352,6 +3352,48 @@
       "country": "Saudi Arabia",
       "neutral": false,
       "home_sign": 1
+    },
+    {
+      "date": "2027-12-24",
+      "date_precision": "day",
+      "team1_code": "BH",
+      "team2_code": "KP",
+      "team1_name": "Bahrain",
+      "team2_name": "North Korea",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
+    },
+    {
+      "date": "2027-12-24",
+      "date_precision": "day",
+      "team1_code": "OM",
+      "team2_code": "KW",
+      "team1_name": "Oman",
+      "team2_name": "Kuwait",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
+    },
+    {
+      "date": "2027-12-24",
+      "date_precision": "day",
+      "team1_code": "UZ",
+      "team2_code": "JO",
+      "team1_name": "Uzbekistan",
+      "team2_name": "Jordan",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
     }
   ]
 }
