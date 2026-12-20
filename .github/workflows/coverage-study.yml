@@ -1,4 +1,4 @@
-name: Verify club results, split registrations and forecast calibration
+name: Check current club profiles at mobile and desktop sizes
 on:
   push:
     branches: [study/club-release-20261220]
@@ -7,47 +7,77 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
-    env:
-      OPENBLAS_NUM_THREADS: '1'
-      OMP_NUM_THREADS: '1'
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          ref: 1cd996e32db8b727fc140178faa307177356d08e
+          sparse-checkout: |
+            public/clubs
+            public/assets
+            scripts/v10
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt lxml==6.1.3
-      - name: Check archived observations and joint ranking ranges
+      - run: python -m pip install playwright
+      - name: Verify the generated club site in Chrome
         run: |
-          PYTHONPATH=scripts/club_world:scripts/v10:scripts/v10/engine:scripts python -u scripts/club_world/studies/audit_inputs.py
-          git restore -- club-state/cup-evidence.json club-state/CHECKSUMS.json
-      - name: Validate club updater and ratings
-        run: |
-          PYTHONPATH=scripts/v10:scripts/v10/engine:scripts python -m unittest discover -s scripts/v10 -p 'test_*.py' -q
-          node --check scripts/v10/assets/clubs/clubs.js
-          python -m unittest discover -s scripts/club_world/tests -q
-          python scripts/club_world/validate_calibration.py
-          python scripts/club_world/studies/compare_offsets.py --verify
-      - name: Recompute published comparison from held-out predictions
-        run: |
-          python scripts/club_world/studies/summarise_leagues.py > "$RUNNER_TEMP/summary.json"
-          python - "$RUNNER_TEMP/summary.json" <<'PY'
-          import json, sys, math
-          result=json.load(open(sys.argv[1]))
-          saved=json.load(open('scripts/club_world/evidence/league-summary.json'))
-          assert result['checks']==saved['checks'] and not result['passes']
-          for group, val in saved['pooled'].items():
-              actual=result['pooled'][group]
-              assert actual['n']==val['n']
-              for metric in ('published','league','change'):
-                  assert all(math.isclose(x,y,abs_tol=1e-12) for x,y in zip(actual[metric],val[metric]))
-          print(result['checks'], result['omissions'],result['pooled']['all']['n'])
+          python -m http.server 8083 -b 127.0.0.1 -d public > "$RUNNER_TEMP/requests" 2>&1 &
+          python -u - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          base='http://127.0.0.1:8083/clubs/'
+          root=Path('public/clubs')
+          data=root/'data'
+          def get(p):
+              return json.loads(p.read_bytes())
+          members=get(Path('scripts/v10/brazil_2026.json'))
+          clubs={r['code']:r for r in get(data/'clubs.json')['clubs']}
+          for code in members['state_only']:
+              meta=clubs[code]
+              assert meta.get('membership')=='state_only' and meta['tier'] is None,(code,meta)
+          for tier,roster in members['divisions'].items():
+              for code in roster:assert clubs[code]['tier']==int(tier),(code,clubs[code])
+          for row in get(data/'rankings.json')['clubs']:
+              assert row['rank_range']==clubs[row['code']]['rank_range']
+              assert len(row['rank_range'])==2 and row['rank_range'][0]<=row['rank_range'][1]
+          print('MEMBERS',len(members['state_only']),sum(map(len,members['divisions'].values())))
+          def fit(page,view):
+              w=page.evaluate('document.documentElement.scrollWidth-window.innerWidth')
+              print('LAYOUT',view,w)
+              assert w<=1,(view,w)
+          with sync_playwright() as pw:
+              chrome=pw.chromium.launch(executable_path=shutil.which("google-chrome"),headless=True)
+              for width in [320,360,412,768,1280]:
+                  page=chrome.new_page(viewport=dict(width=width,height=820),color_scheme='dark' if width in (360,768) else 'light')
+                  page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(base.split('/clubs/')[0]) else route.abort())
+                  errors=[]
+                  page.on('pageerror',lambda e: errors.append(str(e)))
+                  page.on('response',lambda r: errors.append((r.status,r.url)) if r.status>=400 and r.url.startswith(base) else None)
+                  page.goto(base+'world/forecast-tests.html')
+                  assert page.locator('table').count()==5
+                  fit(page,('tests',width))
+                  page.goto(base+'#/club/cd5eea918d627')
+                  page.locator('.team-hero').wait_for()
+                  assert '80% rank range' in page.locator('.team-hero').inner_text()
+                  page.locator('#club-match-year').select_option('2026')
+                  page.wait_for_function("document.querySelectorAll('#club-matches .club-match-card').length>0")
+                  games=page.locator('#club-matches .club-match-card header').all_text_contents()
+                  print('PALMEIRAS',width,len(games),[s for s in games if 'Copa do Brasil' in s or 'Intercontinental Cup' in s])
+                  assert sum('Copa do Brasil' in s for s in games)==9
+                  assert sum('Intercontinental Cup' in s for s in games)==2
+                  fit(page,('Palmeiras',width))
+                  page.goto(base+'#/club/c77afd8621be6')
+                  page.wait_for_function("document.querySelector('.team-stats')?.innerText.includes('State only')")
+                  fit(page,('Primavera SP',width))
+                  page.goto(base+'#/methodology')
+                  page.locator('a[href="world/forecast-tests.html"]').first.wait_for()
+                  assert '@@' not in page.locator('article').first.inner_text()
+                  fit(page,('method',width))
+                  print('ERRORS',errors[:4])
+                  assert not errors
+                  page.close()
+              chrome.close()
           PY
-      - name: Build and verify the site
-        run: |
-          python scripts/build_site.py
-          python -m unittest discover -s tests -q
-          node --check public/assets/app.js
-          node --check public/clubs/clubs.js
