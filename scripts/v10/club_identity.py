@@ -350,6 +350,10 @@ class Resolver:
   return next(iter(days))
  def tier(self,club,day,source):
   if source['kind']=='league' and source.get('tier'):return source['tier']
+  registered=getattr(self,'season_tiers',{})
+  # None is reviewed non-membership. A missing key remains unknown.
+  if source['kind']!='league' and (club,day.year) in registered and registered[club,day.year] is None:
+   return None
   history=self.tiers.get(club,[]);index=bisect_right(history,(day,100))-1
   if index>=0:return history[index][1]
   tier=getattr(self,'season_tiers',{}).get((club,day.year))
@@ -382,7 +386,9 @@ class Resolver:
     if len(comparable)==1:day=comparable[0]
    if r['lifecycle']=='result' and day>as_of:raise ValueError('future_completed_result')
    out.update(date=str(day),cross_border=self.clubs[out['home']]['country']!=self.clubs[out['away']]['country'])
-   for side in ('home','away'):out[side+'_tier']=self.tier(out[side],day,source)
+   for side in ('home','away'):
+    out[side+'_tier']=self.tier(out[side],day,source)
+    if out[side+'_tier'] is None:out[side+'_membership']='state_only'
    if len(existing)==1:
     for field in ('competition_key','competition','neutral','leg','tie_key','round_name','aggregate_before_home','aggregate_after_home'):out[field]=existing[0][field]
    else:

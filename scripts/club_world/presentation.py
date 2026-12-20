@@ -9,7 +9,7 @@ import re
 import shutil
 import numpy as np
 from region_fit import INDEX, REGIONS, change, probabilities, quadrature
-from club_lineage import MERGED, MODERN
+from club_lineage import MERGED, MODERN, BR_ALIASES, BR_STATE, BR_TIERS
 from world_model import DRIFT, day_number, activity, ACTIVE_DAYS, RECENT_DAYS, MIN_RECENT, MIN_MATCHES
 from profile_data import publish_club_profiles, publish_reviewed_histories
 from history_revisions import (publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs,
@@ -167,14 +167,25 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
     if db is None:
         raise ValueError('Current ranking requires a dated match ledger')
     table=state.table(clubs,offsets,cov,activity(db,state.through))
+    for row in table:
+        if row['country']!='brazil' or str(row.get('last',''))[:4]!='2026':
+            continue
+        key=row['code']
+        if key in BR_STATE:
+            row.update(tier=None, membership='state_only', membership_year=2026)
+        elif key in BR_TIERS:
+            row.update(tier=BR_TIERS[key], membership='national', membership_year=2026)
     ranked=sorted((r for r in table if r['rank']),key=lambda r:r['rank'])
+    from rank_ranges import ranking_ranges
+    uncertainty=ranking_ranges(state,ranked,offsets,cov)
+    write(world/'rank-uncertainty.json',uncertainty)
     raw={r['code']:r for r in table}
     top=[]
     for r in ranked:
         o={**by_code.get(r['code'],{}),**r,'mean':r['rating'],'provisional':False}
         top.append(o)
     # Keep historical-only profiles, and route empty alias links to the surviving club.
-    redirects={a:b for a,b in {**MERGED,**MODERN}.items() if a not in raw and b in raw}
+    redirects={a:b for a,b in {**MERGED,**MODERN,**BR_ALIASES}.items() if a not in raw and b in raw}
     new_catalog=[]
     for code in sorted((set(by_code)|set(raw))-set(redirects)):
         current=raw.get(code)
@@ -221,7 +232,14 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
             release = read(world/'generation.json')
             publish_history_revisions(data, db, source_parts, {k: release[k] for k in ('model','upstream','overlay')})
     publish_club_profiles(data)
-    write(data/'world-method.json',dict(html=(HERE/'method.html').read_text().replace('@@DATE@@',state.through)))
+    method=(HERE/'method.html').read_text().replace('@@DATE@@',state.through)
+    for key,cut in [('england','20'),('south_america','50')]:
+        group=uncertainty['counts'][key].get(cut)
+        if group:
+            lo,hi=group['range80']
+            label=f"{group['ranked']} (80% range {lo}–{hi})"
+            method=method.replace('@@'+key+'@@', label)
+    write(data/'world-method.json',dict(html=method))
     publication=read(data/'publication.json');publication['fixtures']=len(forecast);write(data/'publication.json',publication)
     dates=read(data/'indexes/dates.json')
     counts={}

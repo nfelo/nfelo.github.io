@@ -1,0 +1,111 @@
+{
+  "2010-09-01": {
+    "eligible": 357,
+    "excluded": {},
+    "different_systems": 350
+  },
+  "2011-09-01": {
+    "eligible": 325,
+    "excluded": {
+      "absent_club": 6,
+      "unverified_phase": 5
+    },
+    "different_systems": 322
+  },
+  "2012-09-01": {
+    "eligible": 336,
+    "excluded": {},
+    "different_systems": 335
+  },
+  "2013-09-01": {
+    "eligible": 335,
+    "excluded": {
+      "unverified_phase": 1
+    },
+    "different_systems": 327
+  },
+  "2014-09-01": {
+    "eligible": 334,
+    "excluded": {
+      "unverified_phase": 3,
+      "absent_club": 1
+    },
+    "different_systems": 328
+  },
+  "2015-09-01": {
+    "eligible": 379,
+    "excluded": {
+      "unverified_phase": 4
+    },
+    "different_systems": 372
+  },
+  "2016-09-01": {
+    "eligible": 387,
+    "excluded": {
+      "unverified_phase": 1
+    },
+    "different_systems": 381
+  },
+  "2017-09-01": {
+    "eligible": 342,
+    "excluded": {},
+    "different_systems": 340
+  },
+  "2018-09-01": {
+    "eligible": 340,
+    "excluded": {
+      "unverified_phase": 1
+    },
+    "different_systems": 334
+  },
+  "2019-09-01": {
+    "eligible": 290,
+    "excluded": {},
+    "different_systems": 290
+  },
+  "2020-09-01": {
+    "eligible": 446,
+    "excluded": {
+      "unverified_phase": 17
+    },
+    "different_systems": 445
+  },
+  "2021-09-01": {
+    "eligible": 406,
+    "excluded": {
+      "unverified_phase": 3
+    },
+    "different_systems": 406
+  },
+  "2022-09-01": {
+    "eligible": 402,
+    "excluded": {
+      "unverified_phase": 8
+    },
+    "different_systems": 398
+  },
+  "2023-09-01": {
+    "eligible": 399,
+    "excluded": {
+      "unverified_phase": 8
+    },
+    "different_systems": 397
+  },
+  "2024-09-01": {
+    "eligible": 531,
+    "excluded": {},
+    "different_systems": 522
+  },
+  "2025-09-01": {
+    "eligible": 524,
+    "excluded": {
+      "unverified_phase": 2
+    },
+    "different_systems": 516
+  },
+  "2026-09-01": {
+    "eligible": 324,
+    "excluded": {},
+    "different_systems": 323
+  }
+}
