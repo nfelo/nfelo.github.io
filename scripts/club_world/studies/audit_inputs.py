@@ -5,15 +5,6 @@ from collections import Counter
 with tempfile.TemporaryDirectory() as work:
     t=Path(work)
     db=t/'review.duckdb'
-    realresolve=ledger_sync.resolve_changes
-    def track(con,*args):
-        realresolve(con,*args)
-        for q in ["select i.match_id,i.day,i.home,i.away,i.competition_key,i.source_ref,i.status,i.neutral,i.home_goals,i.away_goals,e.match_id,e.competition_key,e.source_ref,e.status,e.neutral,e.home_goals,e.away_goals,e.competition,e.leg,i.leg from candidate_clashes k join incoming i using(match_id) join accepted e on e.match_id=k.archived_id",
-                  "select * from sides where code in (select code from ov_ambiguous) and y>=2025",
-                  *["select * from ov_"+t+"_rules where code in ('c43c2b67e4cee','c19c3d67ea359','c90ff31621d45','c237e950f8e60','c44327e882c13','c1033d8ce323d','c3650bd6837f3','c485c4160af92','c71b08adce4f0','cbd0567f3a55a') "+("and y>=2024" if t in ("year","recent") else "") for t in ('scope','recent','year')]]:
-            print("QUERY",q[:32])
-            for r in con.execute(q).fetchall():print("RULE",*r)
-    ledger_sync.resolve_changes=track
     report=ledger_sync.build(Path('club-state'),db)
     print("REPORT",report['matches'],report['through'],Counter(r['reason'] for r in report['holds']))
     c=duckdb.connect(str(db))
@@ -27,8 +18,8 @@ with tempfile.TemporaryDirectory() as work:
         return [dict(zip([col[0] for col in result.description],r)) for r in result.fetchall()]
     def log(k,items):
         for r in items:print(k,json.dumps(r,default=str,ensure_ascii=False,separators=(',',':')))
-    log('C',rows("""select s.match_id hold_id,g.match_id,g.day,g.home,g.hn,g.away,g.an,g.home_goals,g.away_goals,g.competition,g.status,g.source_ref from src s join held on s.match_id=id join games g on abs(g.day-s.day)<=1 and g.hc=s.hc and g.home_goals=s.home_goals and g.away_goals=s.away_goals and g.kind=s.kind where s.hc in ('brazil','argentina') AND reason='unresolved club identity' """))
-    log('J',rows("""select distinct home,hn,away,an,competition from games where day>='2026-01-01' and (lower(hn) like '%mangasport%' or lower(an) like '%mangasport%' or lower(hn) like '%rahimo%' or lower(an) like '%rahimo%')"""))
-    log('B',rows("""select home,hn,any_value(home_tier) tier,competition,count(*) n from games where hc='brazil' and season=2026 and kind='league' group by home,hn,competition"""))
-    print("COLUMNS",c.execute("describe clubs").fetchall())
-    print("MANIFEST",json.load(open('club-state/CHECKSUMS.json')).keys().__len__())
+    log('D',rows("""select distinct home, hn, away, an, count(*) n from games where day>='2026-01-01' and hc='brazil' and home_tier=4 and kind='league' group by home,hn,away,an"""))
+    log('O',rows("""select home,hn,away,an,day,home_goals,away_goals,status,leg,tie_key,source_ref,competition from games where day>='2025-01-01' and ((home='ce5f4f46ae4d3' and away='c4613fcba611f') or (day>='2026-01-29' and day<'2026-02-04' and (lower(hn) like '%paulo%' or lower(an) like '%santos%')) or (day>='2025-11-18' and day<'2025-12-05' and (lower(hn) like '%juventude%' or lower(an) like '%juventude%')))"""))
+    log('K',rows("""select home, hn, min(day) since, max(day) last_game, competition, kind, count(*) n from games where (home in ('c9be5f07be43f','c260a546660d0','c65a40445caab','c2b0f7e19ddfa','c2f3d59f88205','c960b5f011216','c94d1fea8fb2f','cdf8f0d60837a','c406e3e3ebf1c','c64a17c9ed6b1','c3375396e8f9a','c0ed469ccc68b','cfc8ac74427a8','cdeca9f1571a0','ca8bc682d85f9','c641c1799f50d')) group by home,hn,competition,kind"""))
+    log('F',rows("""select distinct m.home, m.hn,m.away,m.an,m.day,m.status,m.leg,m.source_ref,m.home_goals,m.away_goals,m.competition from games m join src s on (m.home=s.home and m.away=s.away or m.home=s.away and m.away=s.home) and abs(m.day-s.day)<=35 and m.kind=s.kind join held on s.match_id=id where reason='regulation outcome unavailable'"""))
+    log('V',rows("""select home,hn,away,an,day,home_goals,away_goals,status,leg,tie_key,source_ref,competition from src where source_ref in ('fotmob-9851:5750747','fotmob-9464:1000015007','fotmob-11646:1000021805','fotmob-9039:6690248')"""))
