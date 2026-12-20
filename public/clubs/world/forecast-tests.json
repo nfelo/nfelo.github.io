@@ -1,0 +1,610 @@
+{
+  "europe": {
+    "all": {
+      "n": 5052,
+      "clusters": 13,
+      "focal_games": 897,
+      "observed": 598.5,
+      "published": {
+        "scores": [
+          0.9393671704657611,
+          0.554272603712163
+        ],
+        "expected": 587.4440185467486,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 13.680929762601378
+      },
+      "association": {
+        "scores": [
+          0.9401001039221422,
+          0.5546417253261438
+        ],
+        "expected": 589.7359889858351,
+        "paired_cluster_se": [
+          0.0009591382966176567,
+          0.0006294845501688206
+        ],
+        "cluster_residual_rms": 14.186275736369433
+      }
+    },
+    "england": {
+      "n": 897,
+      "clusters": 13,
+      "focal_games": 897,
+      "observed": 598.5,
+      "published": {
+        "scores": [
+          0.8992242854930342,
+          0.5259437320421878
+        ],
+        "expected": 587.4440185467486,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 13.680929762601378
+      },
+      "association": {
+        "scores": [
+          0.9007879905436917,
+          0.5265693885062723
+        ],
+        "expected": 589.7359889858351,
+        "paired_cluster_se": [
+          0.001640615661802704,
+          0.0010247467121995246
+        ],
+        "cluster_residual_rms": 14.186275736369433
+      }
+    },
+    "top6": {
+      "n": 749,
+      "clusters": 13,
+      "focal_games": 749,
+      "observed": 498.0,
+      "published": {
+        "scores": [
+          0.8992070308383904,
+          0.5264138692609593
+        ],
+        "expected": 491.2544459180308,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 12.13543687749438
+      },
+      "association": {
+        "scores": [
+          0.9010237989701628,
+          0.5271804917300582
+        ],
+        "expected": 491.9575444423454,
+        "paired_cluster_se": [
+          0.001448569624876684,
+          0.000913265359159316
+        ],
+        "cluster_residual_rms": 12.851036137683707
+      }
+    },
+    "other": {
+      "n": 148,
+      "clusters": 10,
+      "focal_games": 148,
+      "observed": 100.5,
+      "published": {
+        "scores": [
+          0.8993116080357958,
+          0.5235644565228658
+        ],
+        "expected": 96.18957262871783,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 6.179363279751765
+      },
+      "association": {
+        "scores": [
+          0.899594608709727,
+          0.5234767107048146
+        ],
+        "expected": 97.77844454348968,
+        "paired_cluster_se": [
+          0.00611345734737391,
+          0.003756423660299003
+        ],
+        "cluster_residual_rms": 5.938195342506555
+      }
+    },
+    "since2020": {
+      "n": 3007,
+      "clusters": 7,
+      "focal_games": 549,
+      "observed": 380.0,
+      "published": {
+        "scores": [
+          0.9313303458813964,
+          0.5483415508480226
+        ],
+        "expected": 370.5421579084524,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 11.9080330904639
+      },
+      "association": {
+        "scores": [
+          0.9316310569533168,
+          0.5483673234075948
+        ],
+        "expected": 374.9946867863049,
+        "paired_cluster_se": [
+          0.0014520394390680452,
+          0.0009052811150567923
+        ],
+        "cluster_residual_rms": 12.195581804313964
+      }
+    },
+    "england2020": {
+      "n": 549,
+      "clusters": 7,
+      "focal_games": 549,
+      "observed": 380.0,
+      "published": {
+        "scores": [
+          0.8823141594449626,
+          0.5134541777410627
+        ],
+        "expected": 370.5421579084524,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 11.9080330904639
+      },
+      "association": {
+        "scores": [
+          0.8832762896808105,
+          0.5135016730162145
+        ],
+        "expected": 374.9946867863049,
+        "paired_cluster_se": [
+          0.0026868035544884727,
+          0.0016315262256145846
+        ],
+        "cluster_residual_rms": 12.195581804313964
+      }
+    },
+    "top62020": {
+      "n": 422,
+      "clusters": 7,
+      "focal_games": 422,
+      "observed": 290.0,
+      "published": {
+        "scores": [
+          0.8832018262848502,
+          0.5147743972778048
+        ],
+        "expected": 287.2837237589346,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 9.438991200719016
+      },
+      "association": {
+        "scores": [
+          0.8838770267558879,
+          0.5145288113711133
+        ],
+        "expected": 290.24682362178237,
+        "paired_cluster_se": [
+          0.0024588627710882636,
+          0.0014582179845081455
+        ],
+        "cluster_residual_rms": 9.831251033271984
+      }
+    },
+    "other2020": {
+      "n": 127,
+      "clusters": 7,
+      "focal_games": 127,
+      "observed": 90.0,
+      "published": {
+        "scores": [
+          0.8793645893155707,
+          0.509067306524488
+        ],
+        "expected": 83.25843414951777,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 5.716488428103257
+      },
+      "association": {
+        "scores": [
+          0.881280139714804,
+          0.5100886621046592
+        ],
+        "expected": 84.74786316452254,
+        "paired_cluster_se": [
+          0.00706507839099154,
+          0.004292389996149896
+        ],
+        "cluster_residual_rms": 5.491199081076464
+      }
+    }
+  },
+  "world": {
+    "all": {
+      "n": 204,
+      "clusters": 24,
+      "focal_games": 114,
+      "observed": 56.0,
+      "published": {
+        "scores": [
+          0.9028938545693407,
+          0.5314441988292453
+        ],
+        "expected": 52.281284333996524,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 5.2966912581110055
+      },
+      "cluster": {
+        "scores": [
+          0.904374936687461,
+          0.5320666073014535
+        ],
+        "expected": 54.185990639214396,
+        "paired_cluster_se": [
+          0.0029012688821473914,
+          0.00215738782527224
+        ],
+        "cluster_residual_rms": 5.291832483743585
+      },
+      "global": {
+        "scores": [
+          0.923110192797524,
+          0.5457528926637816
+        ],
+        "expected": 61.751101957700115,
+        "paired_cluster_se": [
+          0.015404301661707679,
+          0.010951361956294087
+        ],
+        "cluster_residual_rms": 7.304221389003373
+      }
+    },
+    "South America": {
+      "n": 114,
+      "clusters": 23,
+      "focal_games": 114,
+      "observed": 56.0,
+      "published": {
+        "scores": [
+          0.9857116317161712,
+          0.5867101417102127
+        ],
+        "expected": 52.281284333996524,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 5.2966912581110055
+      },
+      "cluster": {
+        "scores": [
+          0.9853337713842092,
+          0.5863899572478256
+        ],
+        "expected": 54.185990639214396,
+        "paired_cluster_se": [
+          0.004706012366078155,
+          0.0032979989587236403
+        ],
+        "cluster_residual_rms": 5.291832483743585
+      },
+      "global": {
+        "scores": [
+          1.0212325508650926,
+          0.6116715403678595
+        ],
+        "expected": 61.751101957700115,
+        "paired_cluster_se": [
+          0.023028759466832114,
+          0.01654543311183797
+        ],
+        "cluster_residual_rms": 7.304221389003373
+      }
+    },
+    "sa_other": {
+      "n": 65,
+      "clusters": 9,
+      "focal_games": 65,
+      "observed": 29.5,
+      "published": {
+        "scores": [
+          0.9455962941700796,
+          0.5591600927902037
+        ],
+        "expected": 30.73954931953419,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 2.7664636128520335
+      },
+      "cluster": {
+        "scores": [
+          0.9508490005881001,
+          0.5628415777054189
+        ],
+        "expected": 32.05423968693785,
+        "paired_cluster_se": [
+          0.005281752303142806,
+          0.004020353380592564
+        ],
+        "cluster_residual_rms": 3.1824084928285967
+      },
+      "global": {
+        "scores": [
+          1.0072468149098157,
+          0.6018860563229677
+        ],
+        "expected": 38.4890006344306,
+        "paired_cluster_se": [
+          0.029484938711100896,
+          0.0217956027517598
+        ],
+        "cluster_residual_rms": 6.0042081387153114
+      }
+    },
+    "global": {
+      "n": 139,
+      "clusters": 15,
+      "focal_games": 49,
+      "observed": 26.5,
+      "published": {
+        "scores": [
+          0.8829250878495716,
+          0.5184835289913866
+        ],
+        "expected": 21.54173501446233,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 4.516814957745693
+      },
+      "cluster": {
+        "scores": [
+          0.8826424607627006,
+          0.5176754340909656
+        ],
+        "expected": 22.13175095227656,
+        "paired_cluster_se": [
+          0.0029702898178912635,
+          0.0021733936368539745
+        ],
+        "cluster_residual_rms": 4.227974363779447
+      },
+      "global": {
+        "scores": [
+          0.883765729219834,
+          0.5195035715281909
+        ],
+        "expected": 23.26210132326951,
+        "paired_cluster_se": [
+          0.007955889051448015,
+          0.00571241101949244
+        ],
+        "cluster_residual_rms": 4.159463273856276
+      }
+    },
+    "sa_global": {
+      "n": 49,
+      "clusters": 14,
+      "focal_games": 49,
+      "observed": 26.5,
+      "published": {
+        "scores": [
+          1.0389258549915987,
+          0.6232561249714491
+        ],
+        "expected": 21.54173501446233,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 4.516814957745693
+      },
+      "cluster": {
+        "scores": [
+          1.031078875501498,
+          0.6176276035795898
+        ],
+        "expected": 22.13175095227656,
+        "paired_cluster_se": [
+          0.0046879376947159615,
+          0.0031441789316439786
+        ],
+        "cluster_residual_rms": 4.227974363779447
+      },
+      "global": {
+        "scores": [
+          1.0397850577445418,
+          0.6246522845090428
+        ],
+        "expected": 23.26210132326951,
+        "paired_cluster_se": [
+          0.01805637446872472,
+          0.013224330910618224
+        ],
+        "cluster_residual_rms": 4.159463273856276
+      }
+    },
+    "sa_outside_2025": {
+      "n": 23,
+      "clusters": 12,
+      "focal_games": 23,
+      "observed": 11.0,
+      "published": {
+        "scores": [
+          0.9846574670005441,
+          0.5972523778003321
+        ],
+        "expected": 11.045835072224193,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 1.6507852763926076
+      },
+      "cluster": {
+        "scores": [
+          0.983831463501109,
+          0.5952268839326309
+        ],
+        "expected": 11.28889650810438,
+        "paired_cluster_se": [
+          0.008093071962101395,
+          0.0061507799860276435
+        ],
+        "cluster_residual_rms": 1.6574681988417916
+      },
+      "global": {
+        "scores": [
+          1.0161909832013853,
+          0.6205611035597604
+        ],
+        "expected": 12.16598693347757,
+        "paired_cluster_se": [
+          0.030296439327125616,
+          0.022369069230409898
+        ],
+        "cluster_residual_rms": 1.784756492966819
+      }
+    },
+    "global2025": {
+      "n": 57,
+      "clusters": 2,
+      "focal_games": 26,
+      "observed": 15.5,
+      "published": {
+        "scores": [
+          0.893958052210941,
+          0.52173213321021
+        ],
+        "expected": 10.495899942238136,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 4.204346005475834
+      },
+      "cluster": {
+        "scores": [
+          0.8908847764677871,
+          0.5192912878176913
+        ],
+        "expected": 10.84285444417218,
+        "paired_cluster_se": [
+          0.002114157161736265,
+          0.0011822144449198393
+        ],
+        "cluster_residual_rms": 3.8895457820424695
+      },
+      "global": {
+        "scores": [
+          0.8789150501390183,
+          0.5116623195926308
+        ],
+        "expected": 11.096114389791937,
+        "paired_cluster_se": [
+          0.010613397134396829,
+          0.008432674322724435
+        ],
+        "cluster_residual_rms": 3.757097149046316
+      }
+    },
+    "global2026": {
+      "n": 4,
+      "clusters": 2,
+      "focal_games": 2,
+      "observed": 1.5,
+      "published": {
+        "scores": [
+          0.9066376033435009,
+          0.5342167465169628
+        ],
+        "expected": 1.2635792381873872,
+        "paired_cluster_se": [
+          0.0,
+          0.0
+        ],
+        "cluster_residual_rms": 0.23642076181261285
+      },
+      "cluster": {
+        "scores": [
+          0.9123836676336461,
+          0.5370602469114981
+        ],
+        "expected": 1.2855508497440034,
+        "paired_cluster_se": [
+          0.0249433140856657,
+          0.017895171096881317
+        ],
+        "cluster_residual_rms": 0.21444915025599653
+      },
+      "global": {
+        "scores": [
+          0.8673653132559633,
+          0.5116874833185373
+        ],
+        "expected": 1.4217734812345089,
+        "paired_cluster_se": [
+          0.014809036388605357,
+          0.008066212531574364
+        ],
+        "cluster_residual_rms": 0.07822651876549114
+      }
+    }
+  },
+  "decisions": {
+    "association": {
+      "checks": {
+        "all": false,
+        "england": false,
+        "since2020": false
+      },
+      "passes": false
+    },
+    "cluster": {
+      "checks": {
+        "all": false,
+        "global": true,
+        "South America": true,
+        "sa_global": true
+      },
+      "passes": false
+    },
+    "global": {
+      "checks": {
+        "all": false,
+        "global": false,
+        "South America": false,
+        "sa_global": false
+      },
+      "passes": false
+    }
+  }
+}

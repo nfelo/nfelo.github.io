@@ -2356,6 +2356,21 @@
   },
   {
     "advantage": 80,
+    "away": "c9cb08f3e9998",
+    "away_region": "North America",
+    "competition": "Copa Libertadores",
+    "day": "2004-05-12",
+    "edition": "Copa Libertadores 2004",
+    "home": "cb9985dede375",
+    "home_region": "South America",
+    "match_id": "0eab77d2cc144068bd5125930d4d5ff9",
+    "mean": 146.7095798026504,
+    "origin": "2004-02-03",
+    "outcome": 2,
+    "variance": 8472.095890501772
+  },
+  {
+    "advantage": 80,
     "away": "cbb29017b62fd",
     "away_region": "South America",
     "competition": "Copa Libertadores",
@@ -3045,6 +3060,21 @@
     "variance": 24266.43090058177
   },
   {
+    "advantage": 80,
+    "away": "v10n_0a342fb1281ddb6f7e959b02",
+    "away_region": "North America",
+    "competition": "Copa Sudamericana",
+    "day": "2005-12-18",
+    "edition": "Copa Sudamericana 2005",
+    "home": "cf42f83368f38",
+    "home_region": "South America",
+    "match_id": "75517e85f14ea2f2406716600e02ea47",
+    "mean": 63.5685084675614,
+    "origin": "2005-02-15",
+    "outcome": 1,
+    "variance": 13786.944228833363
+  },
+  {
     "advantage": 0,
     "away": "cb79d7fa7157e",
     "away_region": "North America",
@@ -3418,6 +3448,21 @@
     "origin": "2006-01-24",
     "outcome": 0,
     "variance": 13658.569229931065
+  },
+  {
+    "advantage": 80,
+    "away": "v10n_e8cddd602fd6ae1232e15aea",
+    "away_region": "North America",
+    "competition": "Copa Libertadores",
+    "day": "2006-05-04",
+    "edition": "Copa Libertadores 2006",
+    "home": "c4a728cad5f94",
+    "home_region": "South America",
+    "match_id": "21bd5dc8f48e4b4aaafdca5859e3a79f",
+    "mean": -19.611589587005597,
+    "origin": "2006-01-24",
+    "outcome": 1,
+    "variance": 8929.798685342974
   },
   {
     "advantage": 80,
@@ -6976,6 +7021,21 @@
   },
   {
     "advantage": 80,
+    "away": "c78919168d79c",
+    "away_region": "North America",
+    "competition": "Copa Libertadores",
+    "day": "2013-01-30",
+    "edition": "Copa Libertadores 2013",
+    "home": "c1ce99075046b",
+    "home_region": "South America",
+    "match_id": "e9f0d1ad77851311574ca79c6053f42d",
+    "mean": 0.10189746745493267,
+    "origin": "2013-01-23",
+    "outcome": 1,
+    "variance": 9615.13215447339
+  },
+  {
+    "advantage": 80,
     "away": "c4f849604ad0a",
     "away_region": "North America",
     "competition": "Copa Libertadores",
@@ -8488,6 +8548,21 @@
     "origin": "2016-02-04",
     "outcome": 0,
     "variance": 9365.986156274477
+  },
+  {
+    "advantage": 80,
+    "away": "cff830e52be91",
+    "away_region": "South America",
+    "competition": "Copa Libertadores",
+    "day": "2016-05-25",
+    "edition": "Copa Libertadores 2016",
+    "home": "v10n_0a342fb1281ddb6f7e959b02",
+    "home_region": "North America",
+    "match_id": "35f2ec951443740b8a565a00bc34d8e4",
+    "mean": 111.44788985880189,
+    "origin": "2016-02-04",
+    "outcome": 0,
+    "variance": 9918.114815221576
   },
   {
     "advantage": 80,
