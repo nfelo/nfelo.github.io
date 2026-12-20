@@ -1,0 +1,98 @@
+name: Validate profile layout with the published match pages
+on:
+  push:
+    branches: [study/club-ranges-20261220]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt lxml==6.1.3 playwright
+      - name: Build the site and generate the match pages
+        run: |
+          python scripts/build_site.py
+          node --check public/assets/app.js
+          node --check public/clubs/clubs.js
+      - name: Check club pages at five widths
+        run: |
+          python -m http.server 8083 -b 127.0.0.1 -d public > "$RUNNER_TEMP/requests" 2>&1 &
+          python -u - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          base='http://127.0.0.1:8083/clubs/'
+          root=Path('public/clubs')
+          data=root/'data'
+          def get(p):
+              return json.loads(p.read_bytes())
+          members=get(Path('scripts/v10/brazil_2026.json'))
+          clubs={r['code']:r for r in get(data/'clubs.json')['clubs']}
+          for code in members['state_only']:
+              meta=clubs[code]
+              assert meta.get('membership')=='state_only' and meta['tier'] is None,(code,meta)
+          for tier,roster in members['divisions'].items():
+              for code in roster:assert clubs[code]['tier']==int(tier),(code,clubs[code])
+          for row in get(data/'rankings.json')['clubs']:
+              assert row['rank_range']==clubs[row['code']]['rank_range']
+              assert len(row['rank_range'])==2 and row['rank_range'][0]<=row['rank_range'][1]
+          print('MEMBERS',len(members['state_only']),sum(map(len,members['divisions'].values())))
+          def fit(page,view):
+              w=page.evaluate('document.documentElement.scrollWidth-window.innerWidth')
+              print('LAYOUT',view,w)
+              assert w<=1,(view,w)
+          with sync_playwright() as pw:
+              chrome=pw.chromium.launch(executable_path=shutil.which("google-chrome"),headless=True)
+              for width in [320,360,412,768,1280]:
+                  page=chrome.new_page(viewport=dict(width=width,height=820),color_scheme='dark' if width in (360,768) else 'light')
+                  page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(base.split('/clubs/')[0]) else route.abort())
+                  errors=[]
+                  page.on('pageerror',lambda e: errors.append(str(e)))
+                  page.on('response',lambda r: errors.append((r.status,r.url)) if r.status>=400 and r.url.startswith(base) else None)
+                  page.goto(base+'world/forecast-tests.html')
+                  assert page.locator('table').count()==5
+                  fit(page,('tests',width))
+                  page.goto(base+'#/club/cd5eea918d627')
+                  page.locator('.team-hero').wait_for()
+                  header=page.locator('.team-hero')
+                  print('HEADER',width,repr(header.inner_text()),repr(header.text_content().strip()[:210]))
+                  assert '80% rank range' in header.inner_text().casefold(),repr(header.inner_text())
+                  stats=page.locator('.team-rating > span')
+                  assert stats.count()==2 and stats.nth(0).is_visible() and stats.nth(1).is_visible()
+                  a,b=[stats.nth(i).bounding_box() for i in range(2)]
+                  assert b['y']>=a['y']+a['height']-1,(a,b)
+                  assert page.locator('#club-match-year').input_value()=='2026'
+                  page.locator('#club-match-year').select_option('2026')
+                  page.wait_for_function("document.querySelectorAll('#club-matches .club-match-card').length>0")
+                  games=page.locator('#club-matches .club-match-card header').all_text_contents()
+                  print('PALMEIRAS',width,len(games),[s for s in games if 'Copa do Brasil' in s or 'Intercontinental Cup' in s])
+                  assert sum('Copa do Brasil' in s for s in games)==9
+                  assert sum('Intercontinental Cup' in s for s in games)==2
+                  fit(page,('Palmeiras',width))
+                  page.goto(base+'#/club/c77afd8621be6')
+                  page.wait_for_function("document.querySelector('.team-stats')?.innerText.toLowerCase().includes('state only')")
+                  fit(page,('Primavera SP',width))
+                  page.goto(base+'#/methodology')
+                  page.locator('a[href="world/forecast-tests.html"]').first.wait_for()
+                  assert '@@' not in page.locator('article').first.inner_text()
+                  fit(page,('method',width))
+                  print('ERRORS',errors[:4])
+                  assert not errors,errors[:4]
+                  page.close()
+              chrome.close()
+          PY
+      - name: Run the regression suites
+        run: |
+          python -m unittest discover -s tests -q
+          python -m unittest discover -s scripts/club_world/tests -q
+          PYTHONPATH=scripts/v10:scripts/v10/engine:scripts python -m unittest discover -s scripts/v10 -p 'test_*.py' -q
