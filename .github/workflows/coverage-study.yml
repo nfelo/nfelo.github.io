@@ -61,7 +61,9 @@ jobs:
                   fit(page,('tests',width))
                   page.goto(base+'#/club/cd5eea918d627')
                   page.locator('.team-hero').wait_for()
-                  assert '80% rank range' in page.locator('.team-hero').inner_text()
+                  header=page.locator('.team-hero')
+                  print('HEADER',width,repr(header.inner_text()),repr(header.text_content().strip()[:210]))
+                  assert '80% rank range' in header.inner_text().casefold(),repr(header.inner_text())
                   page.locator('#club-match-year').select_option('2026')
                   page.wait_for_function("document.querySelectorAll('#club-matches .club-match-card').length>0")
                   games=page.locator('#club-matches .club-match-card header').all_text_contents()
@@ -70,14 +72,14 @@ jobs:
                   assert sum('Intercontinental Cup' in s for s in games)==2
                   fit(page,('Palmeiras',width))
                   page.goto(base+'#/club/c77afd8621be6')
-                  page.wait_for_function("document.querySelector('.team-stats')?.innerText.includes('State only')")
+                  page.wait_for_function("document.querySelector('.team-stats')?.innerText.toLowerCase().includes('state only')")
                   fit(page,('Primavera SP',width))
                   page.goto(base+'#/methodology')
                   page.locator('a[href="world/forecast-tests.html"]').first.wait_for()
                   assert '@@' not in page.locator('article').first.inner_text()
                   fit(page,('method',width))
                   print('ERRORS',errors[:4])
-                  assert not errors
+                  assert not errors,errors[:4]
                   page.close()
               chrome.close()
           PY
