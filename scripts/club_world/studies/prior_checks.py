@@ -187,7 +187,7 @@ def run(origin, work):
         for record in db.execute("""SELECT f.match_id,f.day::varchar,h.code,a.code,f.home_goals,f.away_goals,
               f.leg,f.aggregate_before_home,f.aggregate_after_home,f.status,f.competition,f.source_ref,f.rating_outcome
           FROM cup_matches_for_rating s JOIN cup_matches_for_rating f
-            ON ((s.away=f.home AND (s.home=f.away OR (s.match_id='35f2ec951443740b8a565a00bc34d8e4' AND f.away='v10n_0a342fb1281ddb6f7e959b02'))) OR s.match_id=f.match_id) AND f.day BETWEEN s.day-30 AND s.day
+            ON ((s.away=f.home AND (s.home=f.away OR (s.match_id='35f2ec951443740b8a565a00bc34d8e4' AND f.away=(SELECT club FROM clubs WHERE code='v10n_0a342fb1281ddb6f7e959b02')))) OR s.match_id=f.match_id) AND f.day BETWEEN s.day-30 AND s.day
           JOIN clubs h ON h.club=f.home JOIN clubs a ON a.club=f.away
           WHERE s.match_id IN (SELECT unnest(?::VARCHAR[])) ORDER BY f.day""",[WINDOWS[origin[:4]]['ids']]).fetchall():
             print('PAIR',json.dumps(record))
