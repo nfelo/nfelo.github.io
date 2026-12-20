@@ -842,3 +842,15 @@
 }
 
 .club-data-links {text-align:center;padding:24px 12px;line-height:2;overflow-wrap:anywhere}
+
+/* Keep the rating error and the rank interval on separate lines. */
+.team-hero .team-rating > span {
+  display: block;
+  line-height: 1.45;
+  margin-block-start: .35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-hero .team-rating > span + span {
+  margin-block-start: .1rem;
+}
