@@ -1,0 +1,172 @@
+[
+  {
+    "origin": "2004-02-03",
+    "day": "2004-05-12",
+    "match_id": "0eab77d2cc144068bd5125930d4d5ff9",
+    "home": "cb9985dede375",
+    "away": "c9cb08f3e9998",
+    "mean": 146.7095798026504,
+    "variance": 8472.095890501772,
+    "competition": "Copa Libertadores",
+    "advantage": 80,
+    "home_region": "South America",
+    "away_region": "North America",
+    "edition": "Copa Libertadores 2004",
+    "outcome": 2,
+    "first_leg": {
+      "id": "b0f61d3dd36a00464375df27b0ad9cff",
+      "day": "2004-05-05",
+      "goals": [
+        0,
+        1
+      ]
+    },
+    "old_home": "cb9985dede375",
+    "old_score": [
+      0,
+      0
+    ],
+    "old_status": "P?",
+    "score_90": [
+      1,
+      2
+    ],
+    "source": "https://www.ambito.com/deportes/river-sufrio-pero-sigue-n3273109"
+  },
+  {
+    "origin": "2005-02-15",
+    "day": "2005-12-18",
+    "match_id": "75517e85f14ea2f2406716600e02ea47",
+    "home": "cf42f83368f38",
+    "away": "v10n_0a342fb1281ddb6f7e959b02",
+    "mean": 63.5685084675614,
+    "variance": 13786.944228833363,
+    "competition": "Copa Sudamericana",
+    "advantage": 80,
+    "home_region": "South America",
+    "away_region": "North America",
+    "edition": "Copa Sudamericana 2005",
+    "outcome": 1,
+    "first_leg": {
+      "id": "97bc1aa2448f5dcbf60b8142841959d7",
+      "day": "2005-12-06",
+      "goals": [
+        1,
+        1
+      ]
+    },
+    "old_home": "cf42f83368f38",
+    "old_score": [
+      1,
+      1
+    ],
+    "old_status": "P",
+    "score_90": [
+      1,
+      1
+    ],
+    "source": "https://bocajrs.com.ar/partido/5380/boca-juniors-1-unam-1-2005"
+  },
+  {
+    "origin": "2006-01-24",
+    "day": "2006-05-04",
+    "match_id": "21bd5dc8f48e4b4aaafdca5859e3a79f",
+    "home": "c4a728cad5f94",
+    "away": "v10n_e8cddd602fd6ae1232e15aea",
+    "mean": -19.611589587005597,
+    "variance": 8929.798685342974,
+    "competition": "Copa Libertadores",
+    "advantage": 80,
+    "home_region": "South America",
+    "away_region": "North America",
+    "edition": "Copa Libertadores 2006",
+    "outcome": 1,
+    "first_leg": {
+      "id": "2277ad819a76acf77b2599206dd12572",
+      "day": "2006-04-27",
+      "goals": [
+        0,
+        0
+      ]
+    },
+    "old_home": "c4a728cad5f94",
+    "old_score": [
+      0,
+      0
+    ],
+    "old_status": "P",
+    "score_90": [
+      0,
+      0
+    ],
+    "source": "https://www.lr21.com.uy/deportes/209837-copa-libertadores-9"
+  },
+  {
+    "origin": "2013-01-23",
+    "day": "2013-01-30",
+    "match_id": "e9f0d1ad77851311574ca79c6053f42d",
+    "home": "c1ce99075046b",
+    "away": "c78919168d79c",
+    "mean": 0.10189746745493267,
+    "variance": 9615.13215447339,
+    "competition": "Copa Libertadores",
+    "advantage": 80,
+    "home_region": "South America",
+    "away_region": "North America",
+    "edition": "Copa Libertadores 2013",
+    "outcome": 1,
+    "first_leg": {
+      "id": "5a92e32537e9849a47f5964ca10e5828",
+      "day": "2013-01-23",
+      "goals": [
+        1,
+        1
+      ]
+    },
+    "old_home": "c1ce99075046b",
+    "old_score": [
+      1,
+      1
+    ],
+    "old_status": "P",
+    "score_90": [
+      1,
+      1
+    ],
+    "source": "https://www.24horas.cl/deportes/futbol-internacional/deportes-iquique-ya-esta-en-la-libertadores-491011"
+  },
+  {
+    "origin": "2016-02-04",
+    "day": "2016-05-25",
+    "match_id": "35f2ec951443740b8a565a00bc34d8e4",
+    "home": "v10n_0a342fb1281ddb6f7e959b02",
+    "away": "cff830e52be91",
+    "mean": 111.44788985880189,
+    "variance": 9918.114815221576,
+    "competition": "Copa Libertadores",
+    "advantage": 80,
+    "home_region": "North America",
+    "away_region": "South America",
+    "edition": "Copa Libertadores 2016",
+    "outcome": 0,
+    "first_leg": {
+      "id": "7a440a46992efd914e304a7ff6872026",
+      "day": "2016-05-18",
+      "goals": [
+        2,
+        1
+      ]
+    },
+    "old_home": "c9f3f54174479",
+    "old_score": [
+      0,
+      0
+    ],
+    "old_status": "P?",
+    "score_90": [
+      2,
+      1
+    ],
+    "source": "https://www.jornada.com.mx/2016/05/25/deportes/a37n1dep"
+  }
+]

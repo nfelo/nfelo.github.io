@@ -33,9 +33,9 @@ def sha(path):
 
 
 def model_key():
-    files=[ROOT/'club_lineage.py',ROOT.parent/'v10/reviewed_teams.json',ROOT/'seed/state.npz',ROOT/'world_model.py',ROOT/'region_fit.py',ROOT/'ledger_sync.py',ROOT/'overlay/manifest.json',
+    files=[ROOT/'club_lineage.py',ROOT.parent/'v10/reviewed_teams.json',ROOT.parent/'v10/brazil_2026.json',ROOT/'seed/state.npz',ROOT/'world_model.py',ROOT/'region_fit.py',ROOT/'ledger_sync.py',ROOT/'overlay/manifest.json',
            ROOT/'evidence/calibration-history.json',ROOT/'evidence/decision.json',
-           ROOT/'evidence/december-original.csv',ROOT/'identity-labels.json']
+           ROOT/'evidence/december-original.csv',ROOT/'identity-labels.json',ROOT/'evidence/americas-returns.json']
     for folder in ('peakcode','identity_repair','nfelo_review'):
         files.extend(p for p in (ROOT/folder).rglob('*') if p.suffix in ('.py','.c','.json'))
     return hashlib.sha256(''.join(f'{p.relative_to(ROOT.parent)} {sha(p)}\n' for p in sorted(files)).encode()).hexdigest()
@@ -220,6 +220,12 @@ def run(repo, out, work, previous, workers):
                 missing=read(same_inputs/'calibration-holds.json')
             else:
                 archived=read(ROOT/'evidence/calibration-history.json')
+                # Keep the original validation sample immutable. Additional
+                # contrasts were fitted at the same pre-tournament origins.
+                keys=tuple(archived[0])
+                verified=set(sync['identities']['verified_historical_returns'])
+                archived.extend({k:r[k] for k in keys} for r in read(ROOT/'evidence/americas-returns.json')
+                                if r['match_id'] in verified)
                 history,missing=refresh_history(db,archived,read(best/'calibration-history.json') if best else [],
                                                 Current(best/'state.npz') if best else None)
             generation(world,sync,history,missing)

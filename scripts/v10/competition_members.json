@@ -54,13 +54,12 @@
   {"country":"colombia","name":"Atlético FC","espn":"17370","espn_label":"Atlético FC","fotmob":"193031","fotmob_label":"Atlético FC","tier":2,"badge":["gsa-78166","17893","Atlético FC"]},
   {"country":"saudi-arabia","name":"Al-Ula","espn":"131747","espn_label":"Al Ula","fotmob":"1793879","fotmob_label":"Al-Ula FC","tier":2,"badge":["gsa-81177","6190","Al Ula SC"]},
   {"country":"saudi-arabia","name":"Al Bukayriyah","espn":"22279","espn_label":"Al Bukayriyah","fotmob":"1017726","fotmob_label":"Al Bukayriyah","tier":2,"badge":["gsa-81177","6191","Al Bukiryah Club"]},
-  {"country":"brazil","name":"América (SE)","espn":"131677","espn_label":"América SE","fotmob":"197401","fotmob_label":"América SE","tier":4},
-  {"country":"brazil","name":"FC Pantanal","espn":"131685","espn_label":"Pantanal Corumba","fotmob":"197614","fotmob_label":"FC Pantanal","tier":4},
+  {"country":"brazil","name":"América (SE)","espn":"131677","espn_label":"América SE","fotmob":"197401","fotmob_label":"América SE","tier":null},
+  {"country":"brazil","name":"FC Pantanal","espn":"131685","espn_label":"Pantanal Corumba","fotmob":"197614","fotmob_label":"FC Pantanal","tier":null},
   {"country":"guinea-bissau","name":"UD Internacional de Bissau","espn":"133111","espn_label":"UD Internacional","fotmob":"2161026","fotmob_label":"UDIB","tier":1},
   {"country":"comoros","name":"Atomic Ngomé","espn":"133108","espn_label":"Atomic Ngomé","fotmob":"2161016","fotmob_label":"Atomic Ngome","tier":1},
   {"country":"madagascar","name":"FC Rouge","espn":"rouge-madagascar-2026","espn_label":"FC Rouge","fotmob":"2161021","fotmob_label":"Rouge","tier":1}
 ],
-"brazil_state_only_2026": ["10265","22520","131559","18399","131565","17635","131564","131671","22191","22193","19398","22190","131683"],
 "season_2026": {
   "argentina": {"2":["5263","17352","10162"],"3":["10103","10105"],"4":["17706"]},
   "brazil": {"3":["17326"],"4":["4786","20855","22489","22487","22486","131678","131676","6277","18195","18190","15557","4909","20699","131674","6195","7634","13143","15561","17325","17710","19400","21550","22189","131672","131673","131681","131679","22557","131682","131684"]},

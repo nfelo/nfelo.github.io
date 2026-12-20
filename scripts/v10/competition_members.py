@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 REVIEW = json.loads(Path(__file__).with_name('competition_members.json').read_text())
+BRAZIL = json.loads(Path(__file__).with_name('brazil_2026.json').read_text())
 
 
 def admit(resolver, batches, normalise):
@@ -90,15 +91,14 @@ def admit(resolver, batches, normalise):
     virunga = codes.get('c21b897f893dc')
     if virunga and virunga['country']=='congo-dr' and virunga['name']=='Dc Virunga':
         resolver.season_tiers[virunga['club'], 2026] = 2
-    # The Brazilian archive groups state-only sides with the lowest national
-    # rating pool (4). This is not a claim that they played in Série D.
-    for pid in REVIEW['brazil_state_only_2026']:
-        idx = resolver.bindings.get(('espn', pid))
-        if idx is not None and resolver.clubs[idx]['country']=='brazil':
-            resolver.season_tiers[idx, 2026] = 4
+    # The code is competition-dependent for Cruzeiro (AL). Its reviewed
+    # Alagoano records are assigned only after the competition overlay.
+    for code in BRAZIL['state_only']:
+        club=codes.get(code)
+        if club and club['country']=='brazil' and code!='c19c3d67ea359':
+            resolver.season_tiers[club['club'], 2026] = None
     castanhal = codes.get('c6634eae0cd8a')
     if castanhal and castanhal['country']=='brazil' and castanhal['name']=='Castanhal':
-        resolver.season_tiers[castanhal['club'], 2026] = 4
         # The senior club played these two CBF fixtures. The provider also
         # uses 19962 for a youth side. Never bind that ID globally.
         for source, rows in batches:

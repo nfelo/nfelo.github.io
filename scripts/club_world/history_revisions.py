@@ -7,9 +7,9 @@ import json
 import duckdb
 
 if __package__:
-    from .club_lineage import MERGED, MODERN
+    from .club_lineage import MERGED, MODERN, BR_ALIASES, competition_fallback
 else:
-    from club_lineage import MERGED, MODERN
+    from club_lineage import MERGED, MODERN, BR_ALIASES, competition_fallback
 
 
 def encode(value):
@@ -157,9 +157,9 @@ def resolve_fixture_clubs(partitions, clubs, overlay):
                      [list(codes), list(scopes), list(years)])
         for name in ("year_rules", "scope_rules", "recent_rules", "global_rules", "ambiguous"):
             conn.read_parquet(str(overlay / (name + ".parquet"))).create_view(name)
-        resolved = conn.execute("""
+        resolved = conn.execute(f"""
             SELECT s.*, coalesce(y.dest, scope.dest, recent.dest, g.dest,
-                       CASE WHEN amb.code IS NULL THEN s.code END) AS dest
+                       {competition_fallback('')}) AS dest
             FROM sides s LEFT JOIN year_rules y USING(code,competition_key,y)
             LEFT JOIN scope_rules scope USING(code,competition_key)
             LEFT JOIN recent_rules recent ON recent.code=s.code AND recent.competition_key=s.competition_key AND s.y>=recent.y
@@ -169,6 +169,8 @@ def resolve_fixture_clubs(partitions, clubs, overlay):
         dest = MERGED.get(dest, dest)
         if year >= 2022:
             dest = MODERN.get(dest, dest)
+        if year == 2026:
+            dest = BR_ALIASES.get(dest, dest)
         for side in participants[code, scope, year]:
             if dest == side.get("club"):
                 continue

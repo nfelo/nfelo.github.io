@@ -12,11 +12,66 @@ UEFA = ('https://www.uefa.com/uefaconferenceleague/news/'
         '029b-1e43ed1cf056-ea20f3f23ef3-1000--conference-league-qualifying-fixtures-dates-how-it-works/')
 
 
+# Scope redirects to a single registration year. In particular Porto in the
+# 2026 national league is the club from Bahia. Porto's Pernambuco results
+# from earlier years stay on the original identity.
+BRAZIL = json.loads(TEAM_FILE.with_name('brazil_2026.json').read_text())
+BR_ALIASES = BRAZIL['aliases']
+BR_TIERS = {code:int(t) for t,teams in BRAZIL['divisions'].items() for code in teams}
+BR_STATE = set(BRAZIL['state_only'])
+
+
+def competition_fallback(prefix):
+    """Use identical, season-scoped registration checks for results and fixtures."""
+    if prefix not in ('ov_', ''):
+        raise ValueError('Unknown registration tables')
+    return f"""CASE WHEN amb.code IS NULL THEN s.code
+                      -- Competition-specific registrations. Names alone cannot
+                      -- distinguish Brazilian clubs in different states.
+                      WHEN s.y=2025 AND s.competition_key='v7:42dac4e344793790'
+                        AND s.code='c44327e882c13' THEN 'c95f8820a04a9'
+                      WHEN s.y=2026 AND s.competition_key='public:espn-bra.camp.paulista'
+                        AND s.code='c43c2b67e4cee' THEN 'c96d7fb8e69a1'
+                      WHEN s.y=2026 AND s.competition_key='public:espn-bra.camp.paulista'
+                        AND s.code='c237e950f8e60' THEN 'c13a9c5ee7aa1'
+                      WHEN s.competition_key IN ('public:espn-arg.copa','public:fotmob-112') AND s.y=2026
+                        AND s.code IN ('c1033d8ce323d','c3650bd6837f3','c485c4160af92',
+                                       'c71b08adce4f0','cbd0567f3a55a')
+                        AND EXISTS (SELECT 1 FROM {prefix}year_rules league
+                            WHERE league.competition_key='public:espn-arg.1'
+                            AND league.y=s.y AND league.code=s.code AND league.dest=s.code)
+                        THEN s.code END"""
+
+
+def brazil_membership(c):
+    """Publish only actual national divisions. A state or cup entry has no implied tier."""
+    if BR_STATE.intersection(BR_TIERS) or not set(BR_ALIASES.values()) <= BR_TIERS.keys():
+        raise ValueError('Conflicting Brazilian season evidence')
+    c.execute('CREATE TEMP TABLE br_registration(code VARCHAR PRIMARY KEY, tier INTEGER)')
+    c.executemany('INSERT INTO br_registration VALUES (?,?)',
+                  list(BR_TIERS.items()) + [(code,None) for code in sorted(BR_STATE)])
+    if c.execute("""SELECT count(*) FROM br_registration r JOIN clubs c USING(code)
+                    WHERE c.country<>'brazil'""").fetchone()[0]:
+        raise ValueError('Changed country for Brazilian season member')
+    for side in ('home','away'):
+        if c.execute(f"""SELECT count(*) FROM accepted a JOIN br_registration r ON a.{side}=r.code
+               WHERE a.day BETWEEN DATE '2026-01-01' AND DATE '2026-12-31'
+                 AND a.kind='league' AND r.tier IS NULL""").fetchone()[0]:
+            raise ValueError('New national league evidence for a state-only registration')
+        c.execute(f"""UPDATE accepted a SET {side}_tier=r.tier FROM br_registration r
+               WHERE a.{side}=r.code AND a.day BETWEEN DATE '2026-01-01' AND DATE '2026-12-31'
+                 AND a.{side}_tier IS DISTINCT FROM r.tier""")
+    return c.execute("""SELECT count(*) FROM accepted WHERE year(day)=2026
+                        AND (home IN (SELECT code FROM br_registration WHERE tier IS NULL)
+                          OR away IN (SELECT code FROM br_registration WHERE tier IS NULL))""").fetchone()[0]
+
+
 def consolidate(c):
     # Some predecessor clubs share a name with a modern club. Only unify the
     # overlapping modern feeds for those pairs, leaving earlier history intact.
     rules = [(a,b,'brazil','1800-01-01') for a,b in MERGED.items()]
     rules += [(s['former'],s['code'],s['country'],'2022-01-01') for s in DATA['modern']]
+    rules += [(a,b,'brazil','2026-01-01') for a,b in BR_ALIASES.items()]
     if len(set(r[0] for r in rules)) != len(rules) or {r[0] for r in rules} & {r[1] for r in rules}:
         raise ValueError('Duplicate or chained team redirect')
     c.execute('CREATE TEMP TABLE redirects(src VARCHAR PRIMARY KEY,dst VARCHAR,nation VARCHAR,start_day DATE)')
@@ -30,7 +85,9 @@ def consolidate(c):
                coalesce(h.dst,m.home) AS home, coalesce(a.dst,m.away) AS away,
                (h.dst IS NOT NULL)::INT+(a.dst IS NOT NULL)::INT AS n
         FROM accepted m LEFT JOIN redirects h ON h.src=m.home AND m.day>=h.start_day
+          AND (h.start_day<>DATE '2026-01-01' OR year(m.day)=2026)
         LEFT JOIN redirects a ON a.src=m.away AND m.day>=a.start_day
+          AND (a.start_day<>DATE '2026-01-01' OR year(m.day)=2026)
         WHERE h.dst IS NOT NULL OR a.dst IS NOT NULL''')
     # The 2024 qualifier against Gor Mahia belonged to Bentiu. Juba's
     # 2018 and 2023 Confederation Cup ties stay with their original club.
