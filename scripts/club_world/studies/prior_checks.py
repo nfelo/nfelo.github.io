@@ -126,9 +126,7 @@ def fixtures(db, origin, clubs):
     skipped = Counter()
     for mid, day, kind, event, h, a, rh, ra, adv, y, status, basis in rows:
         print('CHECK',json.dumps([mid,day,h,a,status,basis,h in ids,a in ids]))
-        if y is None or not verified_phase(dict(status=status, basis=basis)):
-            skipped['unverified_phase'] += 1
-        elif h not in ids or a not in ids:
+        if h not in ids or a not in ids:
             skipped['absent_club'] += 1
         else:
             keep.append((mid,day,kind,event,ids[h],ids[a],rh,ra,adv,y))
@@ -182,6 +180,14 @@ def run(origin, work):
     from ledger_sync import build
     from replay import cache, design
     info = build(ROOT.parents[1]/'club-state', NEW)
+    with duckdb.connect(str(NEW),read_only=True) as db:
+        for record in db.execute("""SELECT f.match_id,f.day::varchar,h.code,a.code,f.home_goals,f.away_goals,
+              f.leg,f.aggregate_before_home,f.aggregate_after_home,f.status,f.competition,f.source_ref,f.rating_outcome
+          FROM cup_matches_for_rating s JOIN cup_matches_for_rating f
+            ON ((s.away=f.home AND s.home=f.away) OR s.match_id=f.match_id) AND f.day BETWEEN s.day-30 AND s.day
+          JOIN clubs h ON h.club=f.home JOIN clubs a ON a.club=f.away
+          WHERE s.match_id IN (SELECT unnest(?::VARCHAR[])) ORDER BY f.day""",[WINDOWS[origin[:4]]['ids']]).fetchall():
+            print('PAIR',json.dumps(record))
     cache('expanded')
     arrays, _, clubs, _ = design('expanded', origin)
     if arrays['node_day'].max() >= day_number(origin):
@@ -192,7 +198,7 @@ def run(origin, work):
     mid,days,kinds,events,h,a,_,_,_,out = fixture
     for i,(l,r) in enumerate(zip(h,a)):
         row=dict(origin=origin,day=str(days[i]),match_id=str(mid[i]),home=clubs[l][1],away=clubs[r][1],
-                 mean=float(mu[i]),variance=float(var[i]),outcome=int(out[i]),competition=str(events[i]),
+                 mean=float(mu[i]),variance=float(var[i]),competition=str(events[i]),
                  advantage=int(fixture[8][i]),home_region=str(fixture[6][i]),away_region=str(fixture[7][i]))
         print('PRED',json.dumps(row,separators=(',',':')))
 

@@ -1,4 +1,4 @@
-name: Recover previously unscored South American cup forecasts
+name: Compute five historical forecasts independent of regulation verification
 on:
   push:
     branches: [study/club-old-forecasts-20261220]
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        year: [1998, 2000, 2001, 2004, 2005, 2006, 2013, 2016]
+        year: [2004, 2005, 2006, 2013, 2016]
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
