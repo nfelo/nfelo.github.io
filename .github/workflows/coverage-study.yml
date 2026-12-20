@@ -19,9 +19,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt lxml==6.1.3 playwright
-      - name: Build the site and generate the match pages
+      - name: Prepare the same match files used by Pages
         run: |
-          python scripts/build_site.py
+          PYTHONPATH=scripts python -c "from pathlib import Path; from club_match_pages import publish_match_pages; publish_match_pages(Path('public/clubs/data/matches'))"
           node --check public/assets/app.js
           node --check public/clubs/clubs.js
       - name: Check club pages at five widths
@@ -69,7 +69,10 @@ jobs:
                   assert '80% rank range' in header.inner_text().casefold(),repr(header.inner_text())
                   stats=page.locator('.team-rating > span')
                   assert stats.count()==2 and stats.nth(0).is_visible() and stats.nth(1).is_visible()
-                  a,b=[stats.nth(i).bounding_box() for i in range(2)]
+                  page.evaluate("document.fonts.ready")
+                  page.wait_for_timeout(600)
+                  a,b=stats.evaluate_all("labels => labels.map(label=>label.getBoundingClientRect().toJSON())")
+                  print('GAP',width,b['y']-a['y']-a['height'])
                   assert b['y']>=a['y']+a['height']-1,(a,b)
                   assert page.locator('#club-match-year').input_value()=='2026'
                   page.locator('#club-match-year').select_option('2026')
