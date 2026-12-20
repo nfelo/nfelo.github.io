@@ -33,7 +33,7 @@ def sha(path):
 
 
 def model_key():
-    files=[ROOT/'club_lineage.py',ROOT.parent/'v10/reviewed_teams.json',ROOT/'seed/state.npz',ROOT/'world_model.py',ROOT/'region_fit.py',ROOT/'ledger_sync.py',ROOT/'overlay/manifest.json',
+    files=[ROOT/'club_lineage.py',ROOT.parent/'v10/reviewed_teams.json',ROOT.parent/'v10/brazil_2026.json',ROOT/'seed/state.npz',ROOT/'world_model.py',ROOT/'region_fit.py',ROOT/'ledger_sync.py',ROOT/'overlay/manifest.json',
            ROOT/'evidence/calibration-history.json',ROOT/'evidence/decision.json',
            ROOT/'evidence/december-original.csv',ROOT/'identity-labels.json']
     for folder in ('peakcode','identity_repair','nfelo_review'):

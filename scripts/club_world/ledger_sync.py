@@ -186,27 +186,12 @@ def resolve_changes(con,evidence=None):
     con.execute("""CREATE TEMP TABLE pending AS SELECT p.* FROM patched p ANTI JOIN ov_retained k USING(match_id)
                    ANTI JOIN ov_excluded x ON x.match_id=p.match_id AND x.guard_hash=hash(p.day,p.home,p.away,p.home_goals,p.away_goals,p.competition_key,p.kind,p.status)
                    WHERE NOT p.disputed""")
-    con.execute("""CREATE TEMP TABLE sides AS
+    con.execute(f"""CREATE TEMP TABLE sides AS
        WITH distinct_sides AS (
          SELECT DISTINCT home AS code,competition_key,year(day) AS y FROM pending
          UNION SELECT DISTINCT away,competition_key,year(day) FROM pending)
        SELECT s.*,COALESCE(y.dest,scope.dest,recent.dest,g.dest,
-                 CASE WHEN amb.code IS NULL THEN s.code
-                      -- Competition-specific registrations. Names alone cannot
-                      -- distinguish Brazilian clubs in different states.
-                      WHEN s.y=2025 AND s.competition_key='v7:42dac4e344793790'
-                        AND s.code='c44327e882c13' THEN 'c95f8820a04a9'
-                      WHEN s.y=2026 AND s.competition_key='public:espn-bra.camp.paulista'
-                        AND s.code='c43c2b67e4cee' THEN 'c96d7fb8e69a1'
-                      WHEN s.y=2026 AND s.competition_key='public:espn-bra.camp.paulista'
-                        AND s.code='c237e950f8e60' THEN 'c13a9c5ee7aa1'
-                      WHEN s.competition_key IN ('public:espn-arg.copa','public:fotmob-112') AND s.y=2026
-                        AND s.code IN ('c1033d8ce323d','c3650bd6837f3','c485c4160af92',
-                                       'c71b08adce4f0','cbd0567f3a55a')
-                        AND EXISTS (SELECT 1 FROM ov_year_rules league
-                            WHERE league.competition_key='public:espn-arg.1'
-                            AND league.y=s.y AND league.code=s.code AND league.dest=s.code)
-                        THEN s.code END) AS resolved
+                 {club_lineage.competition_fallback('ov_')}) AS resolved
        FROM distinct_sides s
        LEFT JOIN ov_year_rules y ON y.code=s.code AND y.competition_key=s.competition_key AND y.y=s.y
        LEFT JOIN ov_scope_rules scope ON scope.code=s.code AND scope.competition_key=s.competition_key
@@ -259,6 +244,20 @@ def resolve_changes(con,evidence=None):
         WHERE s.source='v10-live' AND s.status IN ('P','E')
           AND s.home=r.home AND s.away=r.away AND s.day=r.day""")
     confirm_regulation(con,evidence or {},before_alias=True)
+    # Both legs ended scoreless. The older archive stores them as independent
+    # games in different seasons. Pair only these exact fixtures.
+    # https://e-s-tunis.com/fr/news/2025/09/28/15709-rahimo-fc-prochain-adversaire
+    con.execute("""CREATE TEMP TABLE caf_pair AS
+        SELECT f.match_id AS first_id,s.match_id AS second_id FROM seen f JOIN incoming s
+          ON f.competition_key=s.competition_key AND f.home=s.away AND f.away=s.home
+        WHERE f.match_id='dbd3ea5ca53d6054131b0d6d4a4a82c9' AND f.day='2025-09-20'
+          AND f.home='ce5f4f46ae4d3' AND f.away='c4613fcba611f' AND f.status='F'
+          AND s.day='2025-09-28' AND s.source_ref='fotmob-10619:4927930' AND s.status='P'
+          AND f.home_goals=0 AND f.away_goals=0 AND s.home_goals=0 AND s.away_goals=0
+          AND f.leg=0 AND s.leg=0""")
+    con.execute("""DELETE FROM live_regulation WHERE match_id IN
+        (SELECT match_id FROM incoming WHERE source_ref='fotmob-10619:4927930' AND leg=0)
+        AND match_id NOT IN (SELECT second_id FROM caf_pair)""")
     con.execute("""INSERT INTO holds SELECT i.match_id,'regulation outcome unavailable' FROM incoming i
         WHERE (i.status LIKE 'P%' OR i.status LIKE 'E%' OR i.status LIKE 'AET%')
         AND NOT EXISTS (SELECT 1 FROM live_regulation r WHERE r.match_id=i.match_id)
@@ -299,7 +298,13 @@ def build(bundle, destination, overlay=OVERLAY):
                  SELECT r.club AS original,r.code,{attributes} FROM ov_roster r LEFT JOIN up_clubs u USING(code)
                  UNION ALL SELECT NULL,{roster} FROM up_clubs u ANTI JOIN ov_roster o USING(code))
                  SELECT (row_number() OVER(ORDER BY original NULLS LAST,code)-1)::INTEGER AS club,{roster} FROM all_rows""")
+            c.execute("""UPDATE accepted a SET leg=CASE WHEN a.match_id=p.first_id THEN 1 ELSE 2 END,
+                    tie_key='caf:2025-26:1:rahimo:mangasport',aggregate_before_home=0,aggregate_after_home=0,
+                    season=2026 FROM caf_pair p WHERE a.match_id IN (p.first_id,p.second_id)
+                      AND EXISTS (SELECT 1 FROM accepted WHERE match_id=p.first_id)
+                      AND EXISTS (SELECT 1 FROM accepted WHERE match_id=p.second_id)""")
             identities=club_lineage.consolidate(c)
+            identities['brazil_state_matches_2026']=club_lineage.brazil_membership(c)
             if c.execute("""SELECT count(*) FROM duplicate_links d
                     LEFT JOIN accepted a ON a.match_id=d.archived_id
                     WHERE a.match_id IS NULL OR d.match_id IN (SELECT match_id FROM accepted)""").fetchone()[0]:

@@ -38,6 +38,9 @@
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
+  const tierLabel = (club) => club.tier != null ? `Tier ${number(club.tier)}`
+    : club.membership === "state_only" ? "State only" : "—";
+
   const number = (value, digits = 0) => {
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return "—";
@@ -454,7 +457,7 @@
               <td class="numeric">${rating(club.mean)}</td>
               <td class="numeric hide-mobile">±${rating(club.se)}</td>
               <td class="numeric hide-mobile">${number(club.matches)}</td>
-              <td><span class="club-tier">Tier ${number(club.tier)}</span><span class="rating-sub">${validDate(club.last)}</span></td>
+              <td><span class="club-tier">${tierLabel(club)}</span><span class="rating-sub">${validDate(club.last)}</span></td>
             </tr>`).join("")}</tbody>
           </table>
         </div>
@@ -468,7 +471,7 @@
           <div class="ranking-card-team">${clubIdentity(club)}</div>
           <div class="ranking-card-snapshot">
             <div><span>Underlying strength</span><b>${rating(club.mean)}</b></div>
-            <div><span>Latest tier</span><b>Tier ${number(club.tier)}</b></div>
+            <div><span>Latest tier</span><b>${tierLabel(club)}</b></div>
           </div>
           <details class="ranking-card-details">
             <summary>More ranking details</summary>
@@ -1326,7 +1329,7 @@
           <div><span>Historical peak</span><strong>${peak ? rating(peak.rating) : "—"}</strong>${peak ? `<small>${validDate(peak.date)}</small>` : ""}</div>
           <div><span>Nation</span><strong>${escapeHTML(club.country_name)}</strong></div>
           <div><span>Confederation</span><strong>${escapeHTML(club.continent)}</strong></div>
-          <div><span>Latest tier</span><strong>${number(club.tier)}</strong></div>
+          <div><span>Latest tier</span><strong>${tierLabel(club)}</strong></div>
           <div><span>Coverage</span><strong>${validDate(club.first)} – ${validDate(club.last)}</strong></div>
         </div>
         <nav class="context-actions team-context-actions" aria-label="Club tools"><a class="button button-quiet" href="#/compare?club=${selected}">Compare this club</a>${club.rank ? `<a class="button button-quiet" href="#/predict?club=${selected}">Predict a matchup</a>` : ""}<a class="button button-quiet" href="#/rankings">Current rankings</a></nav>

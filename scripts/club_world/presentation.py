@@ -9,7 +9,7 @@ import re
 import shutil
 import numpy as np
 from region_fit import INDEX, REGIONS, change, probabilities, quadrature
-from club_lineage import MERGED, MODERN
+from club_lineage import MERGED, MODERN, BR_ALIASES, BR_STATE, BR_TIERS
 from world_model import DRIFT, day_number, activity, ACTIVE_DAYS, RECENT_DAYS, MIN_RECENT, MIN_MATCHES
 from profile_data import publish_club_profiles, publish_reviewed_histories
 from history_revisions import (publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs,
@@ -167,6 +167,14 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
     if db is None:
         raise ValueError('Current ranking requires a dated match ledger')
     table=state.table(clubs,offsets,cov,activity(db,state.through))
+    for row in table:
+        if row['country']!='brazil' or str(row.get('last',''))[:4]!='2026':
+            continue
+        key=row['code']
+        if key in BR_STATE:
+            row.update(tier=None, membership='state_only', membership_year=2026)
+        elif key in BR_TIERS:
+            row.update(tier=BR_TIERS[key], membership='national', membership_year=2026)
     ranked=sorted((r for r in table if r['rank']),key=lambda r:r['rank'])
     raw={r['code']:r for r in table}
     top=[]
@@ -174,7 +182,7 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
         o={**by_code.get(r['code'],{}),**r,'mean':r['rating'],'provisional':False}
         top.append(o)
     # Keep historical-only profiles, and route empty alias links to the surviving club.
-    redirects={a:b for a,b in {**MERGED,**MODERN}.items() if a not in raw and b in raw}
+    redirects={a:b for a,b in {**MERGED,**MODERN,**BR_ALIASES}.items() if a not in raw and b in raw}
     new_catalog=[]
     for code in sorted((set(by_code)|set(raw))-set(redirects)):
         current=raw.get(code)

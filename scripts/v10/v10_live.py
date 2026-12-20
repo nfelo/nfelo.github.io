@@ -232,6 +232,13 @@ def model_record(source,event,clubs,as_of):
  for side in ('home','away'):
   if type(event.get(side)) is not int or event[side] not in clubs:raise ValueError('unknown_'+side+'_identity')
   if type(event.get(side+'_goals')) is not int or not 0<=event[side+'_goals']<=100:raise ValueError('invalid_'+side+'_score')
+  if event.get(side+'_membership')=='state_only':
+   from competition_members import BRAZIL
+   club=clubs[event[side]]
+   if (event.get(side+'_tier') is not None or event.get('kind')=='league' or day.year!=BRAZIL['year']
+       or club['country']!='brazil' or club['code'] not in BRAZIL['state_only']):
+    raise ValueError('invalid_state_registration')
+   continue
   if type(event.get(side+'_tier')) is not int or not 1<=event[side+'_tier']<=20:raise ValueError('invalid_'+side+'_tier')
  if event['home']==event['away']:raise ValueError('self_match')
  if type(event.get('neutral')) is not bool:raise ValueError('unknown_neutral_venue')
@@ -246,6 +253,10 @@ def model_record(source,event,clubs,as_of):
  if event['leg'] and event['aggregate_after_home']!=event['aggregate_before_home']+event['home_goals']-event['away_goals']:raise ValueError('aggregate_score_mismatch')
  if type(event.get('season')) is not int:raise ValueError('missing_season')
  row={k:event.get(k) for k in FIELDS};row.update(match_id='live_'+digest((source+':'+event['id']).encode())[:27],day=day,source='v10-live',source_ref=source+':'+event['id'])
+ # Only this frozen legacy replay requires a numeric pool. The source
+ # observation and the current match network retain a null national tier.
+ for side in ('home','away'):
+  if event.get(side+'_membership')=='state_only':row[side+'_tier']=4
  return row
 
 def reconcile(input_path,observations,as_of,pending_clubs=()):
