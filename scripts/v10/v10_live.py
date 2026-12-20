@@ -321,8 +321,8 @@ def update(root,as_of=None,*,fail_before_publish=False):
    finally:repair_connection.close()
   model_changed=current.get('model_identity')!=ENGINE_SHA+CONFIG_SHA
   export_sha=site_code_sha(config.get('full_site',False))
-  cup_rows=[(sid,r) for sid,r in observations if r.get('status') in ('P','E') and sid.startswith('espn-')]
-  score_sha=digest(encoded([(sid,r['id'],r.get('regulation_goals'),r.get('home_shootout'),r.get('away_shootout')) for sid,r in cup_rows]))
+  cup_rows=[(sid,r) for sid,r in observations if r.get('status') in ('P','E') and sid.startswith(('espn-','fotmob-'))]
+  score_sha=digest(encoded([(sid,r) for sid,r in cup_rows]))
   view_sha=digest(encoded(dict(site_version=3,score_sha=score_sha,site_code_sha=export_sha,full_site=config.get('full_site',False),fixtures=fixtures,exceptions=exceptions,health=[{k:v for k,v in h.items() if k!='last_success'} for h in health],limitations=config['limitations'],as_of=as_of.isoformat())))
   if not changes and not model_changed and current.get('view_sha')==view_sha and current.get('site'):
    report=dict(result='no_change',generation=current['generation'],model_ran=False,changed_matches=0,fixtures=len(fixtures),exceptions=len(exceptions),sources=health,elapsed_seconds=round(time.monotonic()-started,3),**transport)

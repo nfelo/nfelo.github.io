@@ -5,6 +5,40 @@ from collections import Counter
 with tempfile.TemporaryDirectory() as work:
     t=Path(work)
     db=t/'review.duckdb'
+    from cup_evidence import checked_scores
+    import hashlib
+    with gzip.open('club-state/observations.sqlite.gz') as f,(t/'routes.db').open('wb') as out:shutil.copyfileobj(f,out)
+    with sqlite3.connect(str(t/'routes.db')) as aux:
+        print('TABLES',aux.execute("select name from sqlite_master where type='table'").fetchall())
+        if aux.execute("select count(*) from sqlite_master where name='observations'").fetchone()[0]:
+            obs=[(sid,json.loads(p)) for sid,p in aux.execute("SELECT source,payload FROM observations ORDER BY source,event_id") if sid.startswith(('espn-','fotmob-'))]
+            print('OBS',len(obs))
+        else:
+            obs=[]
+        with duckdb.connect() as u:
+            u.execute("create view clubs as from 'club-state/input/clubs.parquet'")
+            u.execute("create view matches as from read_parquet('club-state/input/matches/**/*.parquet',hive_partitioning=false)")
+            if not obs:
+                from club_identity import Resolver
+                mapping={sid+':'+e['id']:e for sid,body in aux.execute("select source,payload from raw_routes") if sid.startswith(('espn-','fotmob-')) for e in json.loads(body) if e.get('status') in ('P','E')}
+                for row in u.execute("select source_ref,home,away,day::VARCHAR,kind,leg,aggregate_before_home from matches where source='v10-live' and status in ('P','E')").fetchall():
+                    ref,h,a,day,kind,leg,before=row
+                    if ref not in mapping:continue
+                    r=mapping[ref]
+                    if any(aux.execute("select club from provider_clubs where provider=? and id=?",(r['provider'],r[side+'_id'])).fetchone()!=(idx,) for side,idx in (('home',h),('away',a))):continue
+                    obs.append((ref.split(':')[0],dict(r,home=h,away=a,date=day,kind=kind,leg=leg,aggregate_before_home=before)))
+            new=checked_scores(obs,u)
+            old=json.load(open('club-state/cup-evidence.json'))
+            print('UPDATED',len(new),len(old),len(set(new)-set(old)),len(set(old)-set(new)))
+            for key in new:
+                if new[key]!=old.get(key):print("EVIDENCE",key,new[key]['ref'],new[key].get('phase_outcome'))
+            proof=Path('club-state/cup-evidence.json')
+            ledger_sync.write_json(proof,{**old,**new})
+            sums=Path('club-state/CHECKSUMS.json')
+            sh=json.loads(sums.read_text())
+            print("FORMAT",sh[proof.name])
+            sh[proof.name]=hashlib.sha256(proof.read_bytes()).hexdigest()
+            ledger_sync.write_json(sums,sh)
     report=ledger_sync.build(Path('club-state'),db)
     print("REPORT",report['matches'],report['through'],Counter(r['reason'] for r in report['holds']))
     c=duckdb.connect(str(db))
@@ -18,8 +52,7 @@ with tempfile.TemporaryDirectory() as work:
         return [dict(zip([col[0] for col in result.description],r)) for r in result.fetchall()]
     def log(k,items):
         for r in items:print(k,json.dumps(r,default=str,ensure_ascii=False,separators=(',',':')))
-    log('D',rows("""select distinct home, hn, away, an, count(*) n from games where day>='2026-01-01' and hc='brazil' and home_tier=4 and kind='league' group by home,hn,away,an"""))
-    log('O',rows("""select home,hn,away,an,day,home_goals,away_goals,status,leg,tie_key,source_ref,competition from games where day>='2025-01-01' and ((home='ce5f4f46ae4d3' and away='c4613fcba611f') or (day>='2026-01-29' and day<'2026-02-04' and (lower(hn) like '%paulo%' or lower(an) like '%santos%')) or (day>='2025-11-18' and day<'2025-12-05' and (lower(hn) like '%juventude%' or lower(an) like '%juventude%')))"""))
-    log('K',rows("""select home, hn, min(day) since, max(day) last_game, competition, kind, count(*) n from games where (home in ('c9be5f07be43f','c260a546660d0','c65a40445caab','c2b0f7e19ddfa','c2f3d59f88205','c960b5f011216','c94d1fea8fb2f','cdf8f0d60837a','c406e3e3ebf1c','c64a17c9ed6b1','c3375396e8f9a','c0ed469ccc68b','cfc8ac74427a8','cdeca9f1571a0','ca8bc682d85f9','c641c1799f50d')) group by home,hn,competition,kind"""))
-    log('F',rows("""select distinct m.home, m.hn,m.away,m.an,m.day,m.status,m.leg,m.source_ref,m.home_goals,m.away_goals,m.competition from games m join src s on (m.home=s.home and m.away=s.away or m.home=s.away and m.away=s.home) and abs(m.day-s.day)<=35 and m.kind=s.kind join held on s.match_id=id where reason='regulation outcome unavailable'"""))
-    log('V',rows("""select home,hn,away,an,day,home_goals,away_goals,status,leg,tie_key,source_ref,competition from src where source_ref in ('fotmob-9851:5750747','fotmob-9464:1000015007','fotmob-11646:1000021805','fotmob-9039:6690248')"""))
+    log('H',rows("select m.source_ref,reason,m.hn,m.an,m.day from src m join held on match_id=id order by reason,day"))
+    print("ALIASES",len(report["identities"]["linked_duplicates"]))
+    log('X',rows("""select s.source_ref,s.day,g.match_id,g.home,g.away,g.status,g.leg,g.rating_outcome,g.result_basis from src s join games g using(match_id) where s.source='v10-live' and s.status in ('P','E') and g.day>='2025-01-01'"""))
+    print("ENTRY",c.execute("select * from games where day='2025-09-20' and hn='Rahimo'").fetchone())

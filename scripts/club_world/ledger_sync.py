@@ -130,14 +130,30 @@ def confirm_regulation(con,evidence,*,before_alias=False):
         if type(outcome) is not int or outcome not in (0,1,2) or r.get("goals") is not None:
             continue
         eid=ref.split(':')[-1]
-        if not eid.isdigit() or not ref.startswith('espn-'):
+        if not eid.isdigit() or not ref.startswith(('espn-','fotmob-')):
             continue
-        if r['status']=='P':
+        fotmob=ref.startswith('fotmob-')
+        if fotmob:
+            if (r.get('phase_basis')!={'P':'afterpenalties','E':'afterextra'}.get(r['status'])
+                    or r['status'] not in ('P','E')):
+                continue
+            if r['leg']==2:
+                if not before_alias or not r.get('first_leg'):
+                    continue
+                valid=con.execute("""SELECT count(*) FROM pending s JOIN raw f ON f.tie_key=s.tie_key
+                    AND f.competition_key=s.competition_key AND f.season=s.season
+                    AND f.home=s.away AND f.away=s.home AND f.leg=1 AND f.day<s.day
+                    AND f.status='F' AND s.aggregate_before_home=f.away_goals-f.home_goals
+                    WHERE s.match_id=? AND f.match_id=?""",[mid,r['first_leg']]).fetchone()[0]
+                if valid!=1:
+                    continue
+        if r['status']=='P' and (not fotmob or r.get('kicks') is not None):
             kicks=r.get('kicks') or []
             if len(kicks)!=2 or any(type(k) is not int or k<0 for k in kicks) or kicks[0]==kicks[1]:
                 continue
+        link='https://www.fotmob.com/match/' if fotmob else 'https://www.espn.com/soccer/match/_/gameId/'
         phases.append([mid,ref,r['day'],r['home'],r['away'],r['hg'],r['ag'],r['status'],r['leg'],
-                       r['before'],outcome,'https://www.espn.com/soccer/match/_/gameId/'+eid])
+                       r['before'],outcome,link+eid])
     if phases:
         con.execute("""CREATE TEMP TABLE reviewed_phases(
              match_id VARCHAR PRIMARY KEY, ref VARCHAR, played DATE, home VARCHAR, away VARCHAR,
@@ -176,9 +192,15 @@ def resolve_changes(con,evidence=None):
          UNION SELECT DISTINCT away,competition_key,year(day) FROM pending)
        SELECT s.*,COALESCE(y.dest,scope.dest,recent.dest,g.dest,
                  CASE WHEN amb.code IS NULL THEN s.code
-                      -- The 2026 national cup and league use the same provider
-                      -- and first-team registrations for these five clubs.
-                      WHEN s.competition_key='public:espn-arg.copa' AND s.y=2026
+                      -- Competition-specific registrations. Names alone cannot
+                      -- distinguish Brazilian clubs in different states.
+                      WHEN s.y=2025 AND s.competition_key='v7:42dac4e344793790'
+                        AND s.code='c44327e882c13' THEN 'c95f8820a04a9'
+                      WHEN s.y=2026 AND s.competition_key='public:espn-bra.camp.paulista'
+                        AND s.code='c43c2b67e4cee' THEN 'c96d7fb8e69a1'
+                      WHEN s.y=2026 AND s.competition_key='public:espn-bra.camp.paulista'
+                        AND s.code='c237e950f8e60' THEN 'c13a9c5ee7aa1'
+                      WHEN s.competition_key IN ('public:espn-arg.copa','public:fotmob-112') AND s.y=2026
                         AND s.code IN ('c1033d8ce323d','c3650bd6837f3','c485c4160af92',
                                        'c71b08adce4f0','cbd0567f3a55a')
                         AND EXISTS (SELECT 1 FROM ov_year_rules league
@@ -197,7 +219,15 @@ def resolve_changes(con,evidence=None):
     # A new ID for a manual historical addition should not count the same fixture twice.
     con.execute("""CREATE TEMP TABLE candidate_clashes AS
        SELECT i.match_id, min(e.match_id) AS archived_id, count(*) n,
-              bool_and(i.home_goals=e.home_goals AND i.away_goals=e.away_goals) AS same_score
+              bool_and(i.home_goals=e.home_goals AND i.away_goals=e.away_goals) AS same_score,
+              bool_and(i.home_goals=e.home_goals AND i.away_goals=e.away_goals
+                AND i.neutral=e.neutral AND i.cross_border=e.cross_border
+                AND i.status='F' AND e.status='F' AND i.leg=0 AND e.leg=0
+                AND i.tie_key IS NULL AND e.tie_key IS NULL AND i.source='v10-live'
+                AND (i.competition_key=e.competition_key OR
+                     (i.competition_key='public:espn-bra.camp.paulista'
+                      AND e.competition='Campeonato Paulista' AND i.kind='state'
+                      AND i.day=DATE '2026-01-31' AND i.source_ref='espn-bra.camp.paulista:762112'))) AS identical
        FROM incoming i JOIN (SELECT * EXCLUDE(disputed) FROM seen UNION ALL SELECT * FROM additions) e
        ON i.match_id<>e.match_id AND i.day=e.day AND i.home=e.home AND i.away=e.away AND i.kind=e.kind
        GROUP BY i.match_id""")
@@ -205,10 +235,15 @@ def resolve_changes(con,evidence=None):
        SELECT i.match_id FROM incoming i JOIN
          (SELECT day,home,away,kind FROM incoming WHERE home IS NOT NULL AND away IS NOT NULL
           GROUP BY ALL HAVING count(*)>1) d USING(day,home,away,kind)""")
+    con.execute("""CREATE TEMP TABLE duplicate_links AS
+       SELECT match_id,archived_id FROM candidate_clashes
+       ANTI JOIN new_collisions USING(match_id)
+       WHERE n=1 AND identical AND match_id NOT IN (SELECT match_id FROM additions)""")
     con.execute("""CREATE TEMP TABLE holds AS
        SELECT match_id,'reviewed field changed by upstream' AS reason FROM patched WHERE disputed
        UNION ALL SELECT match_id,'unresolved club identity' FROM incoming WHERE home IS NULL OR away IS NULL OR home=away
        UNION ALL SELECT match_id,CASE WHEN n=1 AND same_score THEN 'different ID for a retained fixture' ELSE 'conflicting fixture on the same day' END FROM candidate_clashes
+         ANTI JOIN duplicate_links USING(match_id)
        UNION ALL SELECT match_id,'overlapping new source fixtures' FROM new_collisions""")
     # The sidecar uses provider-facing club codes. Match it against the exact
     # pair before applying reviewed aliases (e.g. Juventude in the Copa do
@@ -243,7 +278,8 @@ def resolve_changes(con,evidence=None):
         UNION ALL SELECT e.match_id,{','.join('e.'+f for f in FIELDS)} FROM additions e
             ANTI JOIN holds h ON h.match_id=e.match_id AND h.reason='source conflicts with curated fixture'
         UNION ALL SELECT i.match_id,{','.join('i.'+f for f in FIELDS)} FROM incoming i
-            ANTI JOIN holds h USING(match_id) ANTI JOIN additions e USING(match_id)""")
+            ANTI JOIN holds h USING(match_id) ANTI JOIN additions e USING(match_id)
+            ANTI JOIN duplicate_links d USING(match_id)""")
 
 
 def build(bundle, destination, overlay=OVERLAY):
@@ -264,6 +300,12 @@ def build(bundle, destination, overlay=OVERLAY):
                  UNION ALL SELECT NULL,{roster} FROM up_clubs u ANTI JOIN ov_roster o USING(code))
                  SELECT (row_number() OVER(ORDER BY original NULLS LAST,code)-1)::INTEGER AS club,{roster} FROM all_rows""")
             identities=club_lineage.consolidate(c)
+            if c.execute("""SELECT count(*) FROM duplicate_links d
+                    LEFT JOIN accepted a ON a.match_id=d.archived_id
+                    WHERE a.match_id IS NULL OR d.match_id IN (SELECT match_id FROM accepted)""").fetchone()[0]:
+                raise ValueError('Missing canonical fixture or surviving duplicate')
+            identities['linked_duplicates']=dict(c.execute(
+                'SELECT match_id,archived_id FROM duplicate_links ORDER BY match_id').fetchall())
             c.execute("""CREATE TABLE matches AS SELECT m.* REPLACE(h.club AS home,a.club AS away)
                        FROM accepted m JOIN clubs h ON h.code=m.home JOIN clubs a ON a.code=m.away
                        ORDER BY m.day,m.match_id""")
