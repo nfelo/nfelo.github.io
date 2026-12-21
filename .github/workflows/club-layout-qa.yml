@@ -1,0 +1,49 @@
+name: Verify club layout and numeric dates
+on:
+  push:
+    branches:
+      - "design/club-ui-20261221*"
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Site build, browser scripts and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check public/assets/app.js
+          node --check public/clubs/clubs.js
+          node --check scripts/v10/assets/clubs/clubs.js
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt lxml==6.1.3
+      - name: Build site
+        run: python scripts/build_site.py
+      - name: Site tests
+        run: python -m unittest discover -s tests
+      - name: Club updater tests
+        run: PYTHONPATH=scripts/v10:scripts/v10/engine python -m unittest discover -s scripts/v10 -p "test_*.py"
+      - name: Check automated regional rendering
+        run: |
+          PYTHONPATH=scripts/club_world python - <<'PY'
+          import tempfile, shutil
+          from pathlib import Path
+          from presentation import patch_js
+          with tempfile.TemporaryDirectory() as td:
+              target = Path(td)/'clubs.js'
+              shutil.copyfile('scripts/v10/assets/clubs/clubs.js', target)
+              for _ in range(2):
+                  patch_js(target)
+                  assert target.read_bytes() == Path('public/clubs/clubs.js').read_bytes()
+          PY
