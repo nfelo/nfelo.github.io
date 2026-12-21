@@ -302,8 +302,8 @@
   const searchKey = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
   function switcher(label, choices, current) {
-    return `<div class="club-switch" role="group" aria-label="${escapeHTML(label)}">${choices.map(([key, text]) =>
-      `<button type="button" data-view="${key}" aria-pressed="${key === current}">${text}</button>`).join("")}</div>`;
+    return `<div class="club-switch toggle-group" role="group" aria-label="${escapeHTML(label)}">${choices.map(([key, text]) =>
+      `<button class="button" type="button" data-view="${key}" aria-pressed="${key === current}">${text}</button>`).join("")}</div>`;
   }
 
   function bindSwitcher(root, change) {
@@ -316,7 +316,11 @@
   }
 
   function details(label, html) {
-    return `<details class="club-details"><summary>${label}</summary><div>${html}</div></details>`;
+    return `<details class="club-details analysis-disclosure"><summary>${label}</summary><div class="analysis-disclosure-body">${html}</div></details>`;
+  }
+
+  function rowDetails(label, html) {
+    return `<details class="club-details club-row-details"><summary>${label}</summary><div>${html}</div></details>`;
   }
 
   function eventTeam(side, country = false) {
@@ -343,12 +347,12 @@
       <div class="event-info">${row.date ? `<a href="#/date/${encodeURIComponent(row.date)}">${validDate(row.date)}</a>` : "Date unknown"}
         <a href="#/competition/${key}">${escapeHTML(row.competition.name)}</a></div>
       <div class="event-pair"><span>${eventTeam(row.home, countries)}</span>
-        <strong>${fixture ? "v" : eventScore(row)}</strong><span>${eventTeam(row.away, countries)}</span></div>
+        ${fixture ? "<strong>v</strong>" : `<strong class="score">${eventScore(row)}</strong>`}<span>${eventTeam(row.away, countries)}</span></div>
       <div class="event-more">
         ${extra ? `<small>${extra}</small>` : ""}
         ${warning ? `<strong>${escapeHTML(warning)}</strong>` : ""}
         ${fixture ? probabilities ? odds([probabilities.home, probabilities.draw, probabilities.away]) : "Forecast unavailable" : ""}
-        ${details("Details", `${escapeHTML([row.round || row.competition.season, row.source?.key].filter(Boolean).join(" · "))}`)}
+        ${rowDetails("Details", `${escapeHTML([row.round || row.competition.season, row.source?.key].filter(Boolean).join(" · "))}`)}
       </div>
     </article>`;
   }
@@ -502,7 +506,7 @@
       <ol class="ranking-cards club-order" aria-label="Club rankings">
         ${items.map((club, index) => `<li class="ranking-card">
           <div class="ranking-card-heading">
-            <span class="ranking-card-rank" aria-label="${club.rank ? `Rank ${club.rank}` : "Unranked"}">${club.rank ?? "—"}</span>
+            <span class="ranking-card-rank home-rank" aria-label="${club.rank ? `Rank ${club.rank}` : "Unranked"}">${club.rank ?? "—"}</span>
             <div class="ranking-card-rating"><strong>${rating(club.rating)}</strong><small>${club.se == null ? "" : `±${rating(club.se)}`}</small></div>
           </div>
           <div class="ranking-card-team">${clubIdentity(club)}</div>
@@ -547,10 +551,18 @@
   }
 
   function odds(values) {
-    if (values.some(v => v == null)) return "—";
-    const labels = ["Home","Draw","Away"];
-    return `<span class="club-odds" aria-label="Pre-match probabilities">${values.map((v, i) =>
-      `<span>${labels[i]} <b>${percent(Math.max(0, Number(v)))}</b></span>`).join("")}</span>`;
+    if (values.some(v => v == null || !Number.isFinite(Number(v)))) return "—";
+    const labels = ["Home", "Draw", "Away"];
+    const classes = ["pw", "pd", "pl"];
+    const probabilities = values.map(v => Math.max(0, Number(v)));
+    const full = probabilities.map((v, i) => `${labels[i]} ${percent(v)}`);
+    // Keep numbers outside the bar so even the longest odds retain their true width.
+    return `<div class="club-odds" role="img" aria-label="Pre-match probabilities, ${full.join(", ")}">
+      <div class="club-odds-values">${probabilities.map((v, i) =>
+        `<span title="${full[i]}">${labels[i][0]}<span class="label-end">${labels[i].slice(1)}</span> <b>${percent(v)}</b></span>`).join("")}</div>
+      <div class="probability" aria-hidden="true">${probabilities.map((v, i) =>
+        `<span class="${classes[i]}" style="flex-grow:${v * 100}" title="${full[i]}"></span>`).join("")}</div>
+    </div>`;
   }
 
   function aggregateExplanation(match) {
@@ -617,11 +629,11 @@
       return `<li class="event-row">
         <div class="event-info"><a href="#/date/${encodeURIComponent(match.date)}">${validDate(match.date)}</a>
           <span>${escapeHTML(match.competition)}</span></div>
-        <div class="event-pair"><span>${team(match.home)}</span><strong>${displayedScore(match)}</strong><span>${team(match.away)}</span></div>
+        <div class="event-pair"><span>${team(match.home)}</span><strong class="score">${displayedScore(match)}</strong><span>${team(match.away)}</span></div>
         <div class="event-more">
           ${result === "Full time" ? "" : `<small>${escapeHTML(result)}</small>`}
           ${metrics}
-          ${details("Details", `${ratings}${probabilities === "—" ? "" : probabilities}${note ? `<p>${escapeHTML(note)}</p>` : ""}${context}`)}
+          ${rowDetails("Details", `${ratings}${probabilities === "—" ? "" : probabilities}${note ? `<p>${escapeHTML(note)}</p>` : ""}${context}`)}
         </div></li>`;
     }).join("")}</ol>`;
   }
@@ -658,7 +670,7 @@
       const d = ordered.map((point, pointIndex) => `${pointIndex ? "L" : "M"}${x(point[0]).toFixed(1)},${y(point[1]).toFixed(1)}`).join(" ");
       return `<path class="club-chart-series club-chart-series-${index + 1}" d="${d}"></path>`;
     }).join("");
-    return `<div class="club-chart-wrap"><svg class="club-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHTML(label)}"><g class="club-chart-grid">${grid}</g><g class="club-chart-years">${years}</g>${paths}</svg>${series.length > 1 ? `<div class="club-chart-legend">${series.map((item, index) => `<span class="club-chart-key-${index + 1}">${escapeHTML(item.name)}</span>`).join("")}</div>` : ""}</div>`;
+    return `<div class="club-chart-wrap chart-shell"><svg class="club-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHTML(label)}"><g class="club-chart-grid">${grid}</g><g class="club-chart-years">${years}</g>${paths}</svg>${series.length > 1 ? `<div class="club-chart-legend">${series.map((item, index) => `<span class="club-chart-key-${index + 1}">${escapeHTML(item.name)}</span>`).join("")}</div>` : ""}</div>`;
   }
 
   async function homePage() {
@@ -865,7 +877,7 @@
         && (!query || searchKey([row.name, row.key, ...row.sources].join(" ")).includes(query)));
       paged(target, rows, page => page.length ? `<ul class="club-ledger competitions">${page.map(row => `<li>
         <div><b>${escapeHTML(row.name)}</b><span class="club-caption">${escapeHTML(slugLabel(row.kind))} · ${validDate(row.first)} – ${validDate(row.last)}</span>
-        ${details("Data", `${number(row.club_sides)} club appearances · ${escapeHTML(row.sources.join(", "))} · ${escapeHTML(row.key)}`)}</div>
+        ${rowDetails("Data", `${number(row.club_sides)} club appearances · ${escapeHTML(row.sources.join(", "))} · ${escapeHTML(row.key)}`)}</div>
         <div class="club-value"><b>${number(row.matches)}</b><small>Matches</small></div></li>`).join("")}</ul>` : '<div class="empty"><p>No matching competitions.</p></div>');
     };
     search.addEventListener("input", draw);
@@ -1033,7 +1045,7 @@
     content.innerHTML = `
       <div class="page">
         ${pageHeading("Club football", "Data health", "The latest result is the most recent score matched to both clubs in each feed. A match reported by several feeds counts once. No archive means a retired feed has no saved data.")}
-        <div class="v8-health-grid">${Object.entries(counts).map(([name, count]) => `<div><span>${escapeHTML(slugLabel(name))}</span><strong>${number(count)}</strong></div>`).join("")}</div>
+        <div class="v8-health-grid metric-grid">${Object.entries(counts).map(([name, count]) => `<div><span>${escapeHTML(slugLabel(name))}</span><strong>${number(count)}</strong></div>`).join("")}</div>
         <div class="toolbar"><div class="field field-grow"><label for="v8-health-search">Source or competition</label><input id="v8-health-search" type="search" placeholder="Search source health…"></div><div class="field"><label for="v8-health-status">Health</label><select id="v8-health-status"><option value="">All statuses</option>${Object.keys(counts).sort().map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(slugLabel(name))}</option>`).join("")}</select></div></div>
         <div id="v8-health-table"></div>
       </div>`;
@@ -1057,7 +1069,7 @@
     content.innerHTML = `
       <div class="page">
         ${pageHeading("Club football", "Held records", `These ${number(index.count)} entries are awaiting a date, result or identity check. They have no effect on ratings.`)}
-        <div class="v8-health-grid">${reasons.slice(0, 6).map(([reason, count]) => `<div><span>${escapeHTML(slugLabel(reason))}</span><strong>${number(count)}</strong></div>`).join("")}</div>
+        <div class="v8-health-grid metric-grid">${reasons.slice(0, 6).map(([reason, count]) => `<div><span>${escapeHTML(slugLabel(reason))}</span><strong>${number(count)}</strong></div>`).join("")}</div>
         <div class="toolbar"><div class="field"><label for="v8-unresolved-period">Archive period</label><select id="v8-unresolved-period">${[...index.archives].reverse().map((row) => `<option value="${escapeHTML(row.file)}">${escapeHTML(row.period)} · ${number(row.count)}</option>`).join("")}</select></div><div class="field field-grow"><label for="v8-unresolved-search">Club, competition or reason</label><input id="v8-unresolved-search" type="search" placeholder="Search quarantine…"></div></div>
         <div id="v8-unresolved-list"></div>
       </div>`;
@@ -1118,7 +1130,7 @@
     const unresolvedRows = unresolved.recent.filter(matchesKey);
     content.innerHTML = `<div class="page">
       ${pageHeading("Competition coverage", row.name, `${escapeHTML(row.season_anchor)} · ${escapeHTML(slugLabel(row.coverage_status))} · <a href="#/coverage">All seasons →</a>`)}
-      <div class="v8-health-grid"><div><span>Results</span><strong>${number(row.results)}</strong></div><div><span>Rated</span><strong>${number(row.rated_results)}</strong></div><div><span>Fixtures</span><strong>${number(row.fixtures)}</strong></div><div><span>Unresolved</span><strong>${number(row.unresolved)}</strong></div></div>
+      <div class="v8-health-grid metric-grid"><div><span>Results</span><strong>${number(row.results)}</strong></div><div><span>Rated</span><strong>${number(row.rated_results)}</strong></div><div><span>Fixtures</span><strong>${number(row.fixtures)}</strong></div><div><span>Unresolved</span><strong>${number(row.unresolved)}</strong></div></div>
       <section class="section" id="event-sections"></section>
     </div>`;
     eventSections([
@@ -1185,7 +1197,7 @@
       const extra = peaks ? `<div>${validDate(row.date)} · ${row.goals_for}–${row.goals_against} v ${clubLink(row.opponent, clubFor(row.opponent)?.name || row.opponent_name)}</div>
         <span>${escapeHTML(row.competition)}</span>` : "";
       return `<li>
-        <span class="club-place">${peaks ? row.position : row.year}</span>
+        <span class="club-place home-rank">${peaks ? row.position : row.year}</span>
         <div>${clubIdentity(club)}<div class="club-caption">${extra}</div></div>
         <div class="club-value"><b>${rating(row.rating)}</b><small>±${rating(row.se)}</small></div>
       </li>`;

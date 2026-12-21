@@ -169,8 +169,10 @@
 }
 
 .club-chart-grid line {
-  stroke: var(--border);
+  stroke: color-mix(in srgb, var(--grid-line) 75%, transparent);
+  stroke-dasharray: 2 5;
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .club-chart text {
@@ -190,7 +192,7 @@
 }
 
 .club-chart-series-2 {
-  stroke: var(--chart-c);
+  stroke: var(--chart-b);
 }
 
 .club-chart-legend {
@@ -213,8 +215,11 @@
 }
 
 .club-chart-legend .club-chart-key-2::before {
-  background: var(--chart-c);
+  background: var(--chart-b);
 }
+
+/* Keep the highlighted percentage legible on the pink forecast tile. */
+.forecast .forecast-bars .forecast-outcome.is-top strong { color: var(--on-accent); }
 
 .club-forecast-context {
   display: block;
@@ -297,38 +302,54 @@
 }
 
 
-/* Compact, keyboard-accessible selectors and disclosure controls. */
-.club-switch {
+/* Extend the national palette to club-specific routes. */
+body:is([data-route="results"], [data-route="date"], [data-route="unresolved"]) {
+  --q11-accent: var(--q11-powder);
+  --q11-accent-two: var(--q11-rose);
+}
+body:is([data-route="coverage"], [data-route="competition"]) {
+  --q11-accent: var(--q11-champagne);
+  --q11-accent-two: var(--q11-rose);
+}
+body[data-route="health"] {
+  --q11-accent: var(--q11-sage);
+  --q11-accent-two: var(--q11-champagne);
+}
+body[data-route="associations"] {
+  --q11-accent: var(--q11-lilac);
+  --q11-accent-two: var(--q11-powder);
+}
+
+/* Shared toggle-group and button rules supply the selected and unselected colours. */
+.club-switch.toggle-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 7px;
   max-width: 100%;
   width: fit-content;
-  align-items: center;
+  align-items: stretch;
   margin-bottom: 18px;
-  padding: 4px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 22px;
+  padding: 5px;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--surface) 62%, var(--macaron-rose)),
+    color-mix(in srgb, var(--surface) 54%, var(--macaron-lilac)));
+  border: 1px solid var(--q11-seam);
+  border-radius: 26px;
+  box-shadow: inset 0 1px 2px var(--q11-seam), inset 0 0 0 3px var(--pv-highlight);
 }
-.club-switch button {
+.club-switch.toggle-group .button {
   flex: 1 1 auto;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+  width: auto;
+  min-width: 0;
   min-height: 44px;
-  padding: 8px 18px;
-  font: 610 15px/1.2 var(--font-display);
-  color: var(--link);
-  border-radius: 22px;
-}
-.club-switch button:hover { background: var(--accent-soft); }
-.club-switch button[aria-pressed="true"] { color: var(--on-dark); background: var(--control-dark); }
-.club-switch button:focus-visible, .club-details summary:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  padding: 8px 16px;
+  white-space: normal;
+  text-wrap: balance;
 }
 .club-switch[aria-label="Ranking pool"] { margin: 0; align-self: end; }
+.club-switch.toggle-group:is([aria-label="Ranking pool"], [aria-label="Home matches"], [aria-label="Club matches"]) {
+  flex-wrap: nowrap;
+}
 .club-switch[aria-label="Record type"] { width: 100%; }
 .club-details {
   min-width: 0;
@@ -338,14 +359,20 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.club-details > summary {
-  padding: 10px 0;
-  cursor: pointer;
-  color: var(--link);
-  font-weight: 650;
-  width: fit-content;
+body .club-details.analysis-disclosure {
+  margin-block: 0 16px;
+  border-color: var(--q11-seam);
+  border-radius: 19px;
+  box-shadow: var(--shadow-small);
 }
-.club-details > div { padding: 0 0 10px; }
+body .club-details.analysis-disclosure > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 9px 58px 9px 17px;
+  font: 610 1rem/1.35 var(--font-display);
+  cursor: pointer;
+}
 .club-details p { margin: 4px 0 10px; }
 .club-details .record-definition { padding-block: 12px; }
 .club-details .record-definition .eyebrow { display: none; }
@@ -378,9 +405,9 @@
   margin-block: 0;
 }
 .club-tools.team-context-actions a.button { width: auto; min-width: 0; }
-.team-stats.club-stats { margin-bottom: 4px; }
-.club-history.section,.club-timeline.section { margin-top: clamp(24px, 3vw, 40px); }
-.club-history .club-chart-wrap { padding: 10px 4px; }
+.team-stats.club-stats { margin-bottom: 14px; }
+.club-history.section, .club-timeline.section { margin-top: clamp(24px, 3vw, 40px); }
+.club-chart-wrap.chart-shell { padding: clamp(10px, 2vw, 22px) clamp(6px, 1.8vw, 18px); }
 .club-timeline [hidden] { display: none; }
 .club-ledger, .event-list, .record-cards.club-ledger {
   display: block;
@@ -390,9 +417,9 @@
   min-width: 0;
   max-width: 100%;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 17px 26px;
-  box-shadow: var(--shadow-small);
+  border: 1px solid var(--q11-seam);
+  border-radius: 24px;
+  box-shadow: var(--q11-soft-shadow);
 }
 .club-ledger > li, .event-list > .event-row {
   display: grid;
@@ -402,7 +429,24 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.club-ledger > li + li, .event-row + .event-row { border-top: 1px solid var(--border); }
+/* Flat lists keep the table's pastel row shading and fine separators. */
+:is(.club-ledger, .event-list) > :first-child { border-radius: 23px 23px 0 0; }
+:is(.club-ledger, .event-list) > :last-child { border-radius: 0 0 23px 23px; }
+:is(.club-ledger, .event-list) > :only-child { border-radius: 23px; }
+:is(.club-ledger, .event-list) > :nth-child(even) {
+  background: linear-gradient(108deg,
+    color-mix(in srgb, var(--surface) 88%, var(--q11-accent)),
+    color-mix(in srgb, var(--surface) 93%, var(--q11-accent-two)));
+}
+:is(.club-ledger, .event-list) > :not(:first-child) { border-top: 1px solid var(--q11-seam); }
+:is(.club-ledger, .event-list) > :focus-within {
+  background: color-mix(in srgb, var(--surface) 86%, var(--q11-accent));
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.club-ledger, .event-list) > :hover {
+    background: color-mix(in srgb, var(--surface) 83%, var(--q11-accent));
+  }
+}
 .club-ledger > li { grid-template-columns: minmax(42px, 5%) minmax(0,1fr) auto; }
 .club-ledger.competitions li { grid-template-columns: 1fr auto; }
 .club-ledger .club-name,.event-pair .team-link,.competitions li > div:first-child > b {
@@ -411,7 +455,16 @@
   text-decoration: none;
 }
 .event-pair .team-link:hover, .club-ledger .club-name a:hover { color: var(--link); text-decoration: underline; }
-.club-place { font-size: .9rem; font-weight: 700; color: var(--link); text-align: center; }
+.club-place.home-rank, .club-order .ranking-card-rank.home-rank {
+  min-width: 26px;
+  width: fit-content;
+  height: 26px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 .club-value { text-align: right; font-variant-numeric: tabular-nums; }
 .club-value b { font-size: clamp(18px, 1.6vw, 23px); color: var(--ink); }
 .club-value small, .club-caption, .club-ledger .club-context, .event-pair .club-context {
@@ -423,8 +476,36 @@
 }
 .club-caption:empty { display: none; }
 .club-caption a { color: var(--link); }
-.club-ledger .club-details, .event-more .club-details { font-size: 13px; margin: 0; }
-.club-ledger .club-details > summary, .event-more .club-details > summary { padding: 6px 0; }
+.club-row-details { margin: 0; font-size: 13px; }
+.club-row-details > summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  list-style: none;
+  padding: 5px 0;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--link);
+}
+.club-row-details > summary::-webkit-details-marker { display: none; }
+.club-row-details > summary::before {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  font: 700 14px/1 var(--font-body);
+  color: var(--ink);
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--q11-rose) 30%, var(--surface)),
+    color-mix(in srgb, var(--q11-powder) 28%, var(--surface)));
+  border: 1px solid color-mix(in srgb, var(--q11-lilac) 48%, var(--border));
+  box-shadow: inset 0 1px 0 var(--pv-highlight);
+  border-radius: 50%;
+}
+.club-row-details[open] > summary::before { content: "−"; }
+.club-row-details[open] > div { padding: 5px 0; }
 .event-row { grid-template-columns: minmax(150px, 1fr) minmax(0, 2.4fr) minmax(215px,1.15fr); }
 .event-info { display: grid; gap: 4px; font-size: .88rem; color: var(--ink-soft); }
 .event-info a { color: var(--link); text-decoration: none; }
@@ -437,15 +518,39 @@
   gap: clamp(9px, 1.3vw, 20px);
 }
 .event-pair > span:first-child { text-align: right; }
-.event-pair > strong { color: var(--ink); font-size: 1.1rem; text-align: center; white-space: nowrap; }
+.event-pair > strong { text-align: center; white-space: nowrap; }
+.event-pair > strong:not(.score) { font: italic 600 1rem var(--font-display); color: var(--link); }
+.event-pair .score { font-size: 1rem; line-height: 1.18; font-variant-numeric: tabular-nums; }
 .event-more { text-align: right; font-size: .88rem; color: var(--ink-soft); }
 .event-more .record-metric { margin: 0; font-size: 14px; }
 .event-more .club-details summary { margin-left: auto; }
 .event-more .club-details[open] > div { text-align: left; }
 .event-more small { color: var(--ink); font-size: 14px; }
-.club-odds { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; line-height: 1.5; font-size: 13px; }
-.club-odds span { white-space: nowrap; }
-.club-odds b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.club-odds {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.club-odds .probability { min-width: 0; border-radius: 7px; }
+.club-odds .probability > span {
+  flex-basis: 0;
+  min-width: 0;
+  height: 13px;
+}
+.club-odds-values {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-block: 0 3px;
+  font: 600 12px/1.35 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+.club-odds-values span { white-space: nowrap; }
+.club-odds-values b { color: var(--ink); }
+@container (width < 225px) {
+  .club-odds-values .label-end { display: none; }
+}
 .club-points { display: grid; margin: 8px 0; font-variant-numeric: tabular-nums; }
 @media (max-width: 1024px) {
   .v8-health-grid,.team-stats.club-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -456,19 +561,19 @@
   .event-more { text-align: left; }
   .event-more .club-details { margin-left: auto; }
   .event-more .club-details[open] { width: 100%; }
-  .club-odds { justify-content: flex-start; gap: 4px 12px; }
+  .event-more > .club-odds { flex: 1 1 184px; }
+  .club-row-details .club-odds { max-width: 440px; }
   .club-tools.team-context-actions a.button { flex: 1 0 auto; padding-inline: 8px; }
 }
 @media (max-width: 760px) {
   .record-definition dl,.method-definition-list { grid-template-columns: minmax(0,1fr); }
-  .club-switch { width: 100%; }
-  .club-switch button { font-size: 14px; padding-inline: 10px; }
+  .club-switch.toggle-group { width: 100%; }
+  .club-switch.toggle-group .button { font-size: 14px; padding-inline: 9px; }
   .club-switch[aria-label="Ranking pool"] { grid-column: 1/-1; }
-  .club-switch[aria-label="Record type"] button { flex-basis: 44%; }
+  .club-switch[aria-label="Record type"] .button { flex-basis: 44%; }
   .club-ledger > li, .event-list > .event-row { padding: 12px 13px; gap: 8px 12px; }
   .record-cards.club-ledger > li { grid-template-columns: auto minmax(0,1fr) auto; align-items: baseline; }
   .event-pair .club-context { font-size: 12px; }
-  .club-odds { font-size: 12px; gap: 4px 10px; }
   .event-more .record-metric { font-size: 13px; }
   .club-chart-legend { padding-inline: 4px; }
   .club-tools.team-context-actions { gap: 5px; }
@@ -476,7 +581,6 @@
   .club-place { font-size: 13px; }
 }
 @media (max-width: 390px) {
-  .club-switch button { padding-inline: 6px; }
   .club-order .form { gap: 2px; }
   .club-order .form i { width: 19px; height: 19px; }
   .club-ledger > li { gap: 8px; }
@@ -523,4 +627,19 @@
   .club-chart text { font-size: 25px; }
   .club-order .ranking-card-snapshot > div > span:first-child { font-size: 11px; }
   .club-order .ranking-card-snapshot { gap: 5px; }
+}
+
+@media (max-width: 355px) {
+  .event-more { column-gap: 9px; }
+  .club-switch.toggle-group .button { padding-inline: 6px; }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .club-switch.toggle-group, :is(.club-ledger, .event-list) > :nth-child(even) {
+    background: var(--surface);
+    box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  .club-switch .button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .club-odds .probability > span + span { border-inline-start: 1px solid CanvasText; }
 }
