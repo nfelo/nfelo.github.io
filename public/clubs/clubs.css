@@ -624,6 +624,9 @@ body .club-details.analysis-disclosure > summary {
   .club-chart text { font-size: 22px; }
 }
 @media (max-width: 380px) {
+  .event-pair { column-gap: 5px; }
+  .event-pair .score { min-width: 40px; padding-inline: 5px; }
+  .event-pair .team-link { font-size: 15px; }
   .club-chart text { font-size: 25px; }
   .club-order .ranking-card-snapshot > div > span:first-child { font-size: 11px; }
   .club-order .ranking-card-snapshot { gap: 5px; }
