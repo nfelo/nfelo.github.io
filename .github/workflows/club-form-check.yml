@@ -1,0 +1,28 @@
+name: Check club form and annual rankings
+on:
+  push:
+    branches: [design/club-form-20261221]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsuitesparse-dev
+          python -m pip install -q -r scripts/club_world/requirements.txt
+          python scripts/club_world/trends.py
+      - name: Return public ranking fields
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          s=pathlib.Path('public/clubs/data/ranking-trends.json').read_text().strip()
+          json.loads(s)
+          for i in range(0,len(s),1600):print("RANKJSON"+s[i:i+1600]+"ENDRANK")
+          PY
