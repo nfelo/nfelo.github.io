@@ -42,6 +42,7 @@
     : club.membership === "state_only" ? "State only" : "—";
 
   const number = (value, digits = 0) => {
+    if (value == null) return "—";
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return "—";
     return numeric.toLocaleString("en", {
@@ -52,6 +53,7 @@
   };
 
   const rating = (value) => {
+    if (value == null) return "—";
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return "—";
     return numeric.toLocaleString("en", {
@@ -134,7 +136,8 @@
     const tablet = typeof window.matchMedia === "function"
       && window.matchMedia("(min-width: 901px) and (max-width: 1180px)").matches;
     desktop.toggleAttribute("hidden", tablet);
-    cards.toggleAttribute("data-q8-tablet", tablet);
+    if (tablet) cards.setAttribute("data-q8-tablet", "true");
+    else cards.removeAttribute("data-q8-tablet");
   }
 
   let responsiveFrame = 0;
@@ -148,29 +151,20 @@
     });
   }
 
+  // Keep ISO values for links and sorting. Respect partial historical dates.
   const validDate = (value) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return escapeHTML(value || "—");
-    const [year, month, day] = String(value).split("-").map(Number);
-    return new Intl.DateTimeFormat("en-GB", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(Date.UTC(year, month - 1, day)));
+    const parts = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(String(value ?? ""));
+    if (!parts) return escapeHTML(value || "—");
+    const [, year, month, day] = parts;
+    if (!month || month === "00") return year;
+    if (!day || day === "00") return `${month}/${year}`;
+    return `${day}/${month}/${year}`;
   };
-
   const validTimestamp = (value) => {
     const parsed = new Date(value);
-    if (Number.isNaN(parsed.valueOf())) return escapeHTML(value || "—");
-    return new Intl.DateTimeFormat("en-GB", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "UTC",
-      timeZoneName: "short",
-    }).format(parsed);
+    if (!value || Number.isNaN(parsed.valueOf())) return "—";
+    const iso = parsed.toISOString();
+    return `${validDate(iso.slice(0, 10))} · ${iso.slice(11, 16)} UTC`;
   };
 
   async function getJSON(path, reload = false) {
@@ -305,64 +299,85 @@
     return fixtureRows;
   }
 
-  function v8ClubIdentity(side) {
-    const club = side?.club ? clubFor(side.club) : null;
-    if (club) return clubIdentity(club);
-    const name = side?.name || "Unassigned club";
-    const association = slugLabel(side?.association || "unassigned");
-    return `<span class="club-identity"><span class="club-name">${escapeHTML(name)}</span><span class="club-context">${escapeHTML(association)}</span></span>`;
+  const searchKey = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  function switcher(label, choices, current) {
+    return `<div class="club-switch" role="group" aria-label="${escapeHTML(label)}">${choices.map(([key, text]) =>
+      `<button type="button" data-view="${key}" aria-pressed="${key === current}">${text}</button>`).join("")}</div>`;
   }
 
-  function v8ProbabilityStrip(forecast) {
-    const values = forecast?.probabilities;
-    if (!values) return `<span class="v8-forecast-unavailable">No rating forecast</span>`;
-    return `<div class="club-probabilities v8-probabilities" aria-label="Frozen pre-match probabilities">
-      <span>Home<b>${percent(values.home)}</b></span>
-      <span>Draw<b>${percent(values.draw)}</b></span>
-      <span>Away<b>${percent(values.away)}</b></span>
-    </div>`;
+  function bindSwitcher(root, change) {
+    const buttons = root.querySelectorAll("button[data-view]");
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      buttons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+      change(button.dataset.view);
+      syncResponsivePresentation();
+    }));
+  }
+
+  function details(label, html) {
+    return `<details class="club-details"><summary>${label}</summary><div>${html}</div></details>`;
+  }
+
+  function eventTeam(side, country = false) {
+    const team = side?.club && clubFor(side.club);
+    const name = team ? clubLink(team.code, team.name) : escapeHTML(side?.name || "Unassigned club");
+    return name + (country && team ? `<span class="club-context">${escapeHTML(team.country_name)}</span>` : "");
+  }
+
+  function eventScore(row) {
+    const goals = row.score?.displayed || row.rating_score;
+    return row.score?.model_status === "P?" ? "Draw" : goals ? escapeHTML(goals.join("–")) : "—";
   }
 
   function v8EventCard(row, { fixture = false, unresolved = false } = {}) {
-    const displayed = row.score?.displayed || row.rating_score;
-    const score = fixture ? "v" : row.score?.model_status === "P?" ? "Draw" : displayed ? `${displayed[0]}–${displayed[1]}` : "—";
-    const shootout = row.score?.shootout
-      ? `<span class="v8-event-note">Shootout ${escapeHTML(row.score.shootout.join("–"))}</span>` : "";
-    const status = unresolved
-      ? `<span class="status-pill status-warning">${escapeHTML(slugLabel(row.reason || row.lifecycle))}</span>`
-      : fixture
-        ? `<span class="status-pill">Scheduled</span>`
-        : row.rating_eligible
-          ? `<span class="status-pill status-good">Rated result</span>`
-          : `<span class="status-pill status-warning">Excluded from ratings</span>`;
-    const coverageKey = encodeURIComponent(`${row.competition.scope}::${row.competition.season_anchor}`);
-    const dateLabel = row.date
-      ? `<a href="#/date/${encodeURIComponent(row.date)}">${validDate(row.date)}</a>`
-      : `<span>Date unresolved</span>`;
-    return `<article class="v8-event-card" data-event-id="${escapeHTML(row.id)}">
-      <header class="v8-event-meta">
-        ${dateLabel}
-        ${status}
-      </header>
-      <div class="v8-event-matchup">
-        ${v8ClubIdentity(row.home)}
-        <strong class="v8-event-score">${escapeHTML(score)}</strong>
-        ${v8ClubIdentity(row.away)}
+    const shootout = row.score?.shootout;
+    const warning = unresolved ? slugLabel(row.reason || row.lifecycle)
+      : !fixture && !row.rating_eligible ? "Excluded from ratings" : "";
+    const key = encodeURIComponent(`${row.competition.scope}::${row.competition.season_anchor}`);
+    const countries = row.home?.association !== row.away?.association;
+    const probabilities = row.forecast?.probabilities;
+    const extra = shootout ? `Penalties ${escapeHTML(shootout.join("–"))}` :
+      row.score?.model_status === "E" ? "After extra time" : "";
+    return `<article class="event-row" data-event-id="${escapeHTML(row.id)}">
+      <div class="event-info">${row.date ? `<a href="#/date/${encodeURIComponent(row.date)}">${validDate(row.date)}</a>` : "Date unknown"}
+        <a href="#/competition/${key}">${escapeHTML(row.competition.name)}</a></div>
+      <div class="event-pair"><span>${eventTeam(row.home, countries)}</span>
+        <strong>${fixture ? "v" : eventScore(row)}</strong><span>${eventTeam(row.away, countries)}</span></div>
+      <div class="event-more">
+        ${extra ? `<small>${extra}</small>` : ""}
+        ${warning ? `<strong>${escapeHTML(warning)}</strong>` : ""}
+        ${fixture ? probabilities ? odds([probabilities.home, probabilities.draw, probabilities.away]) : "Forecast unavailable" : ""}
+        ${details("Details", `${escapeHTML([row.round || row.competition.season, row.source?.key].filter(Boolean).join(" · "))}`)}
       </div>
-      ${shootout}
-      ${fixture ? v8ProbabilityStrip(row.forecast) : ""}
-      <footer class="v8-event-footer">
-        <a href="#/competition/${coverageKey}">${escapeHTML(row.competition.name)}</a>
-        <span>${escapeHTML(row.round || row.competition.season || "")}</span>
-        <span>${escapeHTML(row.source?.key || "")}</span>
-      </footer>
     </article>`;
   }
 
   function v8EventList(rows, options = {}) {
-    if (!rows.length && options.emptyMessage) return `<div class="empty"><p>${escapeHTML(options.emptyMessage)}</p></div>`;
-    if (!rows.length) return `<div class="empty"><h2>No matching events</h2><p>Try another date, competition or search term.</p></div>`;
-    return `<div class="v8-event-list">${rows.map((row) => v8EventCard(row, options)).join("")}</div>`;
+    if (!rows.length) return `<div class="empty"><p>${escapeHTML(options.emptyMessage || "No matches found. Try another date or competition.")}</p></div>`;
+    return `<div class="event-list">${rows.map((row) => v8EventCard(row, options)).join("")}</div>`;
+  }
+
+  // Reset the page when a filter changes. Keep focus on the same action on expansion.
+  function paged(target, rows, render, step = 25) {
+    let count = step;
+    const draw = (focus) => {
+      const shown = Math.min(count, rows.length);
+      const key = target.id + "-pages";
+      target.innerHTML = render(rows.slice(0, shown)) + (rows.length > step ? paginationHTML(shown, rows.length, key) : "");
+      for (const action of ["more", "all"]) {
+        document.getElementById(key + "-" + action)?.addEventListener("click", () => {
+          count = action === "all" ? rows.length : count + step;
+          draw(true);
+        });
+      }
+      if (focus) {
+        const next = target.querySelector(".pagination button") || target.querySelector(".pagination");
+        if (next) { next.tabIndex = next.matches("button") ? 0 : -1; next.focus({ preventScroll: true }); }
+      }
+      syncResponsivePresentation();
+    };
+    draw(false);
   }
 
   function matchObject(row) {
@@ -416,7 +431,7 @@
       continent: "",
     };
     const name = link ? clubLink(club.code, club.name) : escapeHTML(club.name);
-    const context = [club.country_name, club.continent].filter(Boolean).join(" · ");
+    const context = club.country_name || "";
     return `<span class="club-identity${compact ? " club-identity-compact" : ""}"><span class="club-name">${name}</span><span class="club-context">${escapeHTML(context)}</span></span>`;
   }
 
@@ -436,49 +451,72 @@
       </div>`;
   }
 
-  function clubRankingTable(items, { useStoredRank = true, prefix = "ranking" } = {}) {
-    if (!items.length) return `<div class="empty"><h2>No matching clubs</h2><p>Try a broader search or another filter.</p></div>`;
-    const rowRank = (club, index) => useStoredRank ? (club.rank ?? index + 1) : index + 1;
+  function movementHTML(team) {
+    if (team.rating_change_12m == null) return `<span class="muted">—</span>`;
+    const rankChange = team.rank_change_12m;
+    const ratingChange = team.rating_change_12m;
+    const direction = rankChange > 0 || (rankChange === 0 && ratingChange > 0)
+      ? "movement-up"
+      : rankChange < 0 || (rankChange === 0 && ratingChange < 0)
+        ? "movement-down"
+        : "movement-flat";
+    const arrow = rankChange > 0 ? "▲" : rankChange < 0 ? "▼" : "•";
+    const rankLabel = rankChange == null
+      ? "No comparable rank"
+      : rankChange === 0
+        ? "No rank change"
+        : `${Math.abs(rankChange)} place${Math.abs(rankChange) === 1 ? "" : "s"} ${rankChange > 0 ? "up" : "down"}`;
+    return `<span class="movement ${direction}" title="Since ${validDate(team.movement_date_12m)}: ${rankLabel} · rating ${ratingChange >= 0 ? "+" : ""}${rating(ratingChange)}"><b>${arrow} ${rankChange == null ? "—" : Math.abs(rankChange)}</b><small>${ratingChange >= 0 ? "+" : ""}${rating(ratingChange)} pts</small></span>`;
+  }
+
+  function formHTML(values) {
+    if (!/^[WDL]{1,5}$/.test(values || "")) return "—";
+    const words = { W: "Win", D: "Draw", L: "Loss" };
+    return `<span class="form" aria-label="Recent form ${[...values].map(v => words[v]).join(", ")}">${[...values].map(v => `<i class="${v}">${v}</i>`).join("")}</span>`;
+  }
+
+  function clubRankingTable(items, current = false) {
+    if (!items.length) return `<div class="empty"><p>No matching clubs. Try another name or country.</p></div>`;
+    const rowRank = club => club.rank ?? "—";
     return `
       <div class="ranking-desktop">
         <div class="table-shell">
           <table class="ranking-table club-ranking-table">
             <thead><tr>
               <th class="numeric">Rank</th><th>Club</th><th class="numeric">Rating</th>
-              <th class="numeric">Underlying strength estimate</th>
-              <th class="numeric hide-mobile">Uncertainty</th>
+              ${current ? '<th class="numeric">12-month change</th><th>Recent form</th>' : ""}
               <th class="numeric hide-mobile">Matches</th>
-              <th>Latest tier / result</th>
+              <th>Tier / last match</th>
             </tr></thead>
             <tbody>${items.map((club, index) => `<tr>
               <td class="rank-cell numeric">${rowRank(club, index)}</td>
               <td>${clubIdentity(club)}</td>
-              <td class="numeric"><span class="rating-main">${rating(club.rating)}</span><span class="rating-sub">uncertainty ${rating(club.se)}</span></td>
-              <td class="numeric">${rating(club.mean)}</td>
-              <td class="numeric hide-mobile">±${rating(club.se)}</td>
+              <td class="numeric"><span class="rating-main">${rating(club.rating)}</span><span class="rating-sub">${club.se == null ? "" : `±${rating(club.se)}`}</span></td>
+              ${current ? `<td class="numeric">${movementHTML(club)}</td><td>${formHTML(club.form)}</td>` : ""}
               <td class="numeric hide-mobile">${number(club.matches)}</td>
               <td><span class="club-tier">${tierLabel(club)}</span><span class="rating-sub">${validDate(club.last)}</span></td>
             </tr>`).join("")}</tbody>
           </table>
         </div>
       </div>
-      <ol class="ranking-cards" aria-label="Club rankings">
+      <ol class="ranking-cards club-order" aria-label="Club rankings">
         ${items.map((club, index) => `<li class="ranking-card">
           <div class="ranking-card-heading">
-            <span class="ranking-card-rank">No. ${rowRank(club, index)}</span>
-            <div class="ranking-card-rating"><strong>${rating(club.rating)}</strong><small>uncertainty ${rating(club.se)}</small></div>
+            <span class="ranking-card-rank" aria-label="${club.rank ? `Rank ${club.rank}` : "Unranked"}">${club.rank ?? "—"}</span>
+            <div class="ranking-card-rating"><strong>${rating(club.rating)}</strong><small>${club.se == null ? "" : `±${rating(club.se)}`}</small></div>
           </div>
           <div class="ranking-card-team">${clubIdentity(club)}</div>
-          <div class="ranking-card-snapshot">
-            <div><span>Underlying strength</span><b>${rating(club.mean)}</b></div>
-            <div><span>Latest tier</span><b>${tierLabel(club)}</b></div>
-          </div>
+          ${current ? `<div class="ranking-card-snapshot">
+            <div><span>12-month change</span>${movementHTML(club)}</div>
+            <div><span>Recent form</span>${formHTML(club.form)}</div>
+          </div>` : ""}
           <details class="ranking-card-details">
-            <summary>More ranking details</summary>
+            <summary>Details</summary>
             <dl>
               <div><dt>Matches</dt><dd>${number(club.matches)}</dd></div>
               <div><dt>Latest result</dt><dd>${validDate(club.last)}</dd></div>
-              <div><dt>Status</dt><dd>${club.active ? "Current" : "Historical"}${club.provisional ? " · provisional" : ""}</dd></div>
+              <div><dt>Tier</dt><dd>${tierLabel(club)}</dd></div>
+              ${club.snapshot ? `<div><dt>Underlying strength</dt><dd>${rating(club.mean)}</dd></div>` : `<div><dt>Status</dt><dd>${club.reserve ? "Reserve team" : club.rank ? "Current" : club.active ? "Unranked" : "Historical"}${club.provisional ? " · provisional" : ""}</dd></div>`}
             </dl>
           </details>
         </li>`).join("")}
@@ -508,14 +546,11 @@
       </ol>`;
   }
 
-  function probabilityMarkup(match) {
-    if (match.home_probability == null || match.draw_probability == null || match.away_probability == null) return "—";
-    const values = [
-      Math.max(0, Number(match.home_probability)),
-      Math.max(0, Number(match.draw_probability)),
-      Math.max(0, Number(match.away_probability)),
-    ];
-    return `<div class="club-probabilities" aria-label="Pre-match probabilities"><span>H <b>${percent(values[0])}</b></span><span>D <b>${percent(values[1])}</b></span><span>A <b>${percent(values[2])}</b></span></div>`;
+  function odds(values) {
+    if (values.some(v => v == null)) return "—";
+    const labels = ["Home","Draw","Away"];
+    return `<span class="club-odds" aria-label="Pre-match probabilities">${values.map((v, i) =>
+      `<span>${labels[i]} <b>${percent(Math.max(0, Number(v)))}</b></span>`).join("")}</span>`;
   }
 
   function aggregateExplanation(match) {
@@ -560,78 +595,48 @@
     return "";
   }
 
-  function matchCardsHTML(rows, recordType = "") {
-    return `<ol class="club-match-cards" aria-label="Matches">${rows.map((match) => {
-      const aggregate = aggregateExplanation(match);
+  function matchTableHTML(rows, { recordType = "" } = {}) {
+    if (!rows.length) return `<div class="empty"><p>No matches found. Try a different filter.</p></div>`;
+    return `<ol class="club-match-cards event-list" aria-label="Matches">${rows.map(match => {
       const source = /^https?:\/\//.test(String(match.source_ref || ""))
         ? `<a href="${escapeHTML(match.source_ref)}" rel="external">Verified source</a>`
         : escapeHTML(match.source_ref || match.source);
-      return `<li class="club-match-card">
-        <header><time datetime="${escapeHTML(match.date)}">${validDate(match.date)}</time><span>${escapeHTML(match.competition)}</span></header>
-        <div class="club-match-card-pair"><div>${clubIdentity(match.home)}</div><strong>${displayedScore(match)}</strong><div>${clubIdentity(match.away)}</div></div>
-        <p class="club-match-status">${escapeHTML(matchStatus(match))} · ${escapeHTML(slugLabel(match.kind))}</p>
-        ${recordMetric(match, recordType)}
-        <dl class="club-match-card-data">
-          <div><dt>Home rating</dt><dd>${rating(match.pre_home_rating)} → ${rating(match.post_home_rating)}</dd></div>
-          <div><dt>Away rating</dt><dd>${rating(match.pre_away_rating)} → ${rating(match.post_away_rating)}</dd></div>
-        </dl>
-        ${probabilityMarkup(match)}
-        ${aggregate ? `<div class="aggregate-note"><b>Aggregate context</b><p>${escapeHTML(aggregate)}</p></div>` : ""}
-        <details><summary>Venue and provenance</summary><p>${match.neutral ? "Neutral venue" : "Home venue"} · ${match.cross_border ? "cross-border" : "domestic"}${match.round ? ` · ${escapeHTML(match.round)}` : ""}</p><p>${escapeHTML(match.source)} · ${source}</p></details>
-      </li>`;
+      const note = aggregateExplanation(match);
+      const team = code => {
+        const c = clubFor(code);
+        return c ? clubLink(code, c.name) : escapeHTML(code);
+      };
+      const context = `<p>${match.neutral ? "Neutral venue" : "Home venue"} · ${match.cross_border ? "International" : "Domestic"}${match.round ? " · " + escapeHTML(match.round) : ""}</p>
+        <p>${escapeHTML(match.source)} · ${source}</p>`;
+      const metrics = recordMetric(match, recordType);
+      const result = matchStatus(match);
+      const showRatings = match.pre_home_rating != null && match.pre_away_rating != null;
+      const ratings = showRatings ? `<div class="club-points"><span>Home ${rating(match.pre_home_rating)} → ${rating(match.post_home_rating)}</span>
+        <span>Away ${rating(match.pre_away_rating)} → ${rating(match.post_away_rating)}</span></div>` : "";
+      const probabilities = odds([match.home_probability, match.draw_probability, match.away_probability]);
+      return `<li class="event-row">
+        <div class="event-info"><a href="#/date/${encodeURIComponent(match.date)}">${validDate(match.date)}</a>
+          <span>${escapeHTML(match.competition)}</span></div>
+        <div class="event-pair"><span>${team(match.home)}</span><strong>${displayedScore(match)}</strong><span>${team(match.away)}</span></div>
+        <div class="event-more">
+          ${result === "Full time" ? "" : `<small>${escapeHTML(result)}</small>`}
+          ${metrics}
+          ${details("Details", `${ratings}${probabilities === "—" ? "" : probabilities}${note ? `<p>${escapeHTML(note)}</p>` : ""}${context}`)}
+        </div></li>`;
     }).join("")}</ol>`;
   }
 
-  function matchTableHTML(rows, { recordType = "" } = {}) {
-    if (!rows.length) return `<div class="empty"><h2>No matching matches</h2><p>Try another year or broader filters.</p></div>`;
-    return `
-      <div class="club-match-table-view">
-      <div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div>
-      <div class="table-shell club-match-table"><table aria-label="Club match ledger">
-        <thead><tr><th>Date</th><th>Match</th><th>Competition</th><th class="numeric">Ratings before → after</th><th>Pre-match W/D/L</th><th class="hide-mobile">Context / source</th></tr></thead>
-        <tbody>${rows.map((match) => {
-          const aggregate = Number(match.leg) === 2 && match.aggregate_before_home !== null;
-          const context = [
-            match.neutral ? "Neutral" : "Home venue",
-            match.cross_border ? "cross-border" : "domestic",
-            aggregate ? aggregateExplanation(match) : "",
-          ].filter(Boolean).join(" · ");
-          return `<tr>
-            <td data-label="Date">${validDate(match.date)}</td>
-            <td data-label="Match"><div class="club-match-pair"><span>${clubIdentity(match.home, { compact: true })}</span><strong class="score">${displayedScore(match)}</strong><span>${clubIdentity(match.away, { compact: true })}</span></div></td>
-            <td data-label="Competition">${escapeHTML(match.competition)}<span class="rating-sub">${escapeHTML(slugLabel(match.kind))} · ${escapeHTML(matchStatus(match))}</span>${recordMetric(match, recordType)}</td>
-            <td class="numeric" data-label="Ratings"><span class="rating-pair"><b>Home</b> ${rating(match.pre_home_rating)} → ${rating(match.post_home_rating)}</span><span class="rating-pair"><b>Away</b> ${rating(match.pre_away_rating)} → ${rating(match.post_away_rating)}</span></td>
-            <td data-label="Probabilities">${probabilityMarkup(match)}</td>
-            <td class="hide-mobile" data-label="Context">${escapeHTML(context)}<span class="rating-sub" title="${escapeHTML(match.source_ref)}">${escapeHTML(match.source)} · ${escapeHTML(match.round || match.source_ref)}</span></td>
-          </tr>`;
-        }).join("")}</tbody>
-      </table></div></div>${matchCardsHTML(rows, recordType)}`;
-  }
-
-  function renderPagedMatches(target, rows, initial = 100, options = {}) {
-    let shown = Math.min(initial, rows.length);
-    const draw = () => {
-      target.innerHTML = matchTableHTML(rows.slice(0, shown), options) + paginationHTML(shown, rows.length, `matches-${target.id || "table"}`);
-      document.getElementById(`matches-${target.id || "table"}-more`)?.addEventListener("click", () => {
-        shown = Math.min(rows.length, shown + initial);
-        draw();
-      });
-      document.getElementById(`matches-${target.id || "table"}-all`)?.addEventListener("click", () => {
-        shown = rows.length;
-        draw();
-      });
-      syncResponsivePresentation();
-    };
-    draw();
+  function renderPagedMatches(target, rows, initial = 25, options = {}) {
+    paged(target, rows, page => matchTableHTML(page, options), initial);
   }
 
   function lineChart(series, label) {
     const points = series.flatMap((item) => item.points)
       .filter((point) => Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1])));
     if (points.length < 2) return `<div class="empty"><h3>Not enough rating history</h3></div>`;
-    const width = 920;
-    const height = 320;
-    const margin = { left: 58, right: 20, top: 20, bottom: 38 };
+    const width = 680;
+    const height = 260;
+    const margin = { left: 72, right: 33, top: 19, bottom: 40 };
     let minX = Math.min(...points.map((point) => Number(point[0])));
     let maxX = Math.max(...points.map((point) => Number(point[0])));
     let minY = Math.min(...points.map((point) => Number(point[1])));
@@ -644,7 +649,7 @@
     const y = (value) => margin.top + ((maxY - value) / (maxY - minY)) * (height - margin.top - margin.bottom);
     const grid = Array.from({ length: 5 }, (_, index) => {
       const value = minY + ((maxY - minY) * index) / 4;
-      return `<line x1="${margin.left}" x2="${width - margin.right}" y1="${y(value)}" y2="${y(value)}"></line><text x="${margin.left - 9}" y="${y(value) + 4}" text-anchor="end">${Math.round(value)}</text>`;
+      return `<line x1="${margin.left}" x2="${width - margin.right}" y1="${y(value)}" y2="${y(value)}"></line><text x="${margin.left - 9}" y="${y(value) + 5}" text-anchor="end">${Math.round(value)}</text>`;
     }).join("");
     const years = [...new Set([minX, Math.round((minX + maxX) / 2), maxX])]
       .map((value) => `<text x="${x(value)}" y="${height - 10}" text-anchor="middle">${value}</text>`).join("");
@@ -668,9 +673,9 @@
       <div class="page home-page">
         <section class="home-intro">
           <div class="home-intro-copy">
-            <p class="eyebrow">Club football · past and present</p>
+            <p class="eyebrow">Worldwide club ratings</p>
             <h1>Club football, past and present.</h1>
-            <p class="lede">Explore club ratings, match results and football history from around the world. Follow the latest rankings, compare clubs and see the probabilities for upcoming matches.</p>
+            <p class="lede">Explore ratings across leagues and continents. Compare clubs, follow results and see who’s favoured in the next match.</p>
             <div class="hero-actions">
               <a class="button button-primary home-action home-action-rankings" href="#/rankings">See the rankings</a>
               <a class="button home-action home-action-fixtures" href="#/fixtures">Upcoming matches</a>
@@ -690,21 +695,17 @@
             <ol>${topTen.map((club, index) => `<li><span class="home-rank">${index + 1}</span><span class="home-club-identity">${clubIdentity(club)}</span><strong>${rating(club.rating)}</strong><small>±${rating(club.se)}</small></li>`).join("")}</ol>
           </div>
           <aside class="home-upcoming">
-            <div class="compact-heading"><div><p class="eyebrow">Match centre</p><h2>Results and fixtures</h2></div><a href="#/fixtures">Upcoming matches →</a></div>
-            <p class="club-home-date">${number(bootstrap.meta.completed_results ?? bootstrap.meta.matches)} completed</p>
-            <p class="muted">Browse recent scores and forecasts for ${number(bootstrap.meta.fixtures ?? 0)} upcoming fixtures.</p>
-            <a class="button button-dark" href="#/results">Recent results →</a>
+            <div class="compact-heading"><div><p class="eyebrow">Match centre</p><h2>Matches</h2></div>
+              <a id="home-all" href="#/fixtures">All fixtures →</a></div>
+            ${switcher("Home matches", [["fixtures","Upcoming"],["results","Results"]], "fixtures")}
+            <div id="home-games" aria-live="polite"></div>
           </aside>
-        </section>
-        <section class="section home-v8-events" aria-label="Latest results and fixtures">
-          <div><div class="compact-heading"><div><p class="eyebrow">Completed</p><h2>Latest results</h2></div><a href="#/results">All recent results →</a></div>${v8EventList(recent.slice(0, 5))}</div>
-          <div><div class="compact-heading"><div><p class="eyebrow">Frozen after ${validDate(bootstrap.meta.results_through)}</p><h2>Next fixtures</h2></div><a href="#/fixtures">All upcoming matches →</a></div>${v8EventList(upcoming.slice(0, 5), { fixture: true })}</div>
         </section>
         <section class="home-support">
           <div>
-            <p class="eyebrow">What makes it different</p><h2>Club, nation and confederation all matter.</h2>
+            <p class="eyebrow">What makes it different</p><h2>How clubs are compared</h2>
             <p>Results update the two clubs’ ratings. International matches connect leagues and continents, allowing the model to compare opponents from different competitions.</p>
-            <div class="home-help-links"><a href="#/methodology?section=strength">How the hierarchy works →</a><a href="#/faq">Questions? Read the FAQ →</a></div>
+            <div class="home-help-links"><a href="#/methodology?section=strength">How the ratings work →</a><a href="#/faq">Questions? Read the FAQ →</a></div>
           </div>
           <div class="home-records">
             <div class="compact-heading"><div><p class="eyebrow">Record book</p><h2>Highest-rated matches</h2></div><a href="#/records">All records →</a></div>
@@ -715,70 +716,93 @@
           <div class="compact-heading"><div><p class="eyebrow">More ways to explore</p><h2 id="home-explore-title">Explore</h2></div></div>
           <div class="home-explore-links">
             <a href="#/history"><b>Historical rankings</b><span>Choose any year-opening snapshot.</span></a>
-            <a href="#/tournaments"><b>Tournaments</b><span>Inspect every retained competition family and its coverage.</span></a>
+            <a href="#/tournaments"><b>Tournaments</b><span>Browse competitions by name and type.</span></a>
             <a href="#/records"><b>Records</b><span>Peaks, number ones, matches, upsets and aggregate cases.</span></a>
-            <a href="#/compare"><b>Compare clubs</b><span>Latest states and rating histories on one scale.</span></a>
+            <a href="#/compare"><b>Compare clubs</b><span>Ratings, matches and history.</span></a>
           </div>
         </nav>
       </div>`;
+    const show = (view) => {
+      const fixture = view === "fixtures";
+      const all = document.getElementById("home-all");
+      all.href = "#/" + view;
+      all.textContent = fixture ? "All fixtures →" : "All results →";
+      const items = (fixture ? upcoming : recent).slice(0, 5);
+      document.getElementById("home-games").innerHTML = items.length ? `<ul>${items.map(row =>
+        `<li><time datetime="${escapeHTML(row.date)}">${validDate(row.date)}</time>
+          <span>${eventTeam(row.home)} <i>${fixture ? "v" : eventScore(row)}</i> ${eventTeam(row.away)}</span>
+          <small>${escapeHTML(row.competition.name)}${row.score?.shootout ? " · Penalties " + escapeHTML(row.score.shootout.join("–")) : ""}</small></li>`).join("")}</ul>` : '<p class="muted">No matches available.</p>';
+    };
+    bindSwitcher(content, show);
+    show("fixtures");
   }
 
   async function rankingsPage() {
     setTitle("Rankings");
     loading("Loading club ratings…");
-    const [rankings, associations, allClubs] = await Promise.all([
-      getJSON("rankings.json"),
-      getJSON("associations.json"),
-      getClubs(),
+    const [rankings, allClubs, trends] = await Promise.all([
+      getJSON("rankings.json"), getClubs(),
+      bootstrap.meta.world_model ? getJSON("ranking-trends.json").catch(() => null) : null,
     ]);
+    const available = !!trends && trends.through === bootstrap.meta.results_through;
+    const current = rankings.clubs.map((club) => {
+      const row = available && trends.clubs[club.code];
+      if (!row) return club;
+      const [previousRank, previousRating, form] = row;
+      return { ...club, form, movement_date_12m: trends.previous,
+        rank_change_12m: previousRank == null ? null : previousRank - club.rank,
+        rating_change_12m: previousRating == null ? null : club.rating - previousRating };
+    });
+    let pool = "current";
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Current ratings", "Club rating order", `Ratings estimate playing strength from competitive results. Uncertainty is shown separately. Comparisons are less reliable where competitions have few connecting matches. <a href="#/history">Choose a historical year →</a>`)}
+        ${pageHeading("Club football", "Rankings", `Through ${validDate(bootstrap.meta.results_through)} · <a href="#/history">Historical rankings →</a>`)}
         <div class="toolbar">
-          <div class="field field-grow"><label for="ranking-search">Find a club or nation</label><input id="ranking-search" type="search" placeholder="Club, nation or confederation…"></div>
-          <div class="field"><label for="ranking-sort">Sort</label><select id="ranking-sort"><option value="rating">Rating</option><option value="matches">Matches played</option><option value="name">Name</option><option value="country">Nation</option></select></div>
-          <div class="toggle-group" role="group" aria-label="Ranking pool">
-            <button class="button" data-pool="current" aria-pressed="true">Current clubs</button>
-            <button class="button" data-pool="all" aria-pressed="false">All clubs, including historical</button>
-            <button class="button" data-pool="associations" aria-pressed="false">Nations</button>
-          </div>
+          <div class="field field-grow"><label for="ranking-search">Find a club</label><input id="ranking-search" type="search" placeholder="Club or country"></div>
+          <div class="field"><label for="ranking-sort">Sort</label><select id="ranking-sort"><option value="rating">Rating</option><option value="matches">Matches played</option><option value="name">Name</option><option value="country">Country</option>
+            ${available ? '<option value="rating_change_12m">Rating change</option><option value="rank_change_12m">Rank change</option>' : ""}
+          </select></div>
+          ${switcher("Ranking pool", [["current","Current"],["all","All clubs"]],pool)}
         </div>
-        <div class="record-note"><strong>Reading the ratings</strong><div><b>One strength estimate for rankings and forecasts.</b> Venue affects match forecasts. Wider uncertainty signals weaker evidence; it does not deduct rating points. See <a href="#/methodology">methodology</a> and <a href="#/coverage">coverage</a>.</div></div>
+        ${details("How to read the rankings", `<p>Higher ratings indicate stronger teams. The ± value shows uncertainty. The rank stays the same when you search or sort.</p>
+          ${available ? `<p>Movement compares current ranks and points with the same model through ${validDate(trends.previous)}. A dash means there was no comparable ranking. Form shows the last five regulation results, newest on the right.</p>` : ""}
+          <p>Choose All clubs to include historical teams. <a href="#/methodology">Methodology</a> · <a href="#/coverage">Coverage</a> · <a href="#/associations">Archived nation ratings</a></p>`)}
         <div id="rankings-table"></div>
       </div>`;
     const search = document.getElementById("ranking-search");
     const sort = document.getElementById("ranking-sort");
     const target = document.getElementById("rankings-table");
-    let pool = "current";
-    let shown = 250;
     const draw = () => {
-      const query = search.value.trim().toLocaleLowerCase();
-      if (pool === "associations") {
-        const rows = associations.associations.filter((row) => !query || `${row.name} ${row.continent}`.toLocaleLowerCase().includes(query));
-        target.innerHTML = `<p class="muted small club-list-count">${number(rows.length)} matching nations</p>` + associationRankingTable(rows);
-        return;
-      }
-      const source = pool === "all" ? allClubs : rankings.clubs;
-      const rows = source.filter((club) => !query || `${club.name} ${club.country_name} ${club.continent}`.toLocaleLowerCase().includes(query));
+      const term = searchKey(search.value);
+      const isCurrent = pool === "current";
+      for (const option of sort.options) option.disabled = !isCurrent && option.value.endsWith("_12m");
+      if (!isCurrent && sort.value.endsWith("_12m")) sort.value = "rating";
+      const rows = (isCurrent ? current : allClubs).filter(club =>
+        !term || searchKey([club.name, club.country_name, club.continent].join(" ")).includes(term));
       rows.sort((a, b) => {
         if (sort.value === "name") return a.name.localeCompare(b.name);
         if (sort.value === "country") return a.country_name.localeCompare(b.country_name) || a.name.localeCompare(b.name);
-        if (sort.value === "matches") return Number(b.matches) - Number(a.matches) || Number(b.rating) - Number(a.rating);
-        return Number(b.rating) - Number(a.rating);
+        return ((b[sort.value] ?? -Infinity) - (a[sort.value] ?? -Infinity)) || (a.rank ?? Infinity) - (b.rank ?? Infinity);
       });
-      const visible = rows.slice(0, shown);
-      target.innerHTML = clubRankingTable(visible, { useStoredRank: pool === "current" && sort.value === "rating" }) + paginationHTML(visible.length, rows.length, "rankings");
-      document.getElementById("rankings-more")?.addEventListener("click", () => { shown += 250; draw(); });
-      document.getElementById("rankings-all")?.addEventListener("click", () => { shown = rows.length; draw(); });
+      paged(target, rows, page => clubRankingTable(page, isCurrent && available));
     };
-    search.addEventListener("input", () => { shown = 250; draw(); });
-    sort.addEventListener("change", () => { shown = 250; draw(); });
-    document.querySelectorAll("[data-pool]").forEach((button) => button.addEventListener("click", () => {
-      pool = button.dataset.pool;
-      shown = 250;
-      document.querySelectorAll("[data-pool]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-      draw();
-    }));
+    search.addEventListener("input", draw);
+    sort.addEventListener("change", draw);
+    bindSwitcher(content, key => { pool = key; draw(); });
+    draw();
+  }
+
+  async function associationsPage() {
+    setTitle("Archived nation ratings");
+    const rows = (await getJSON("associations.json")).associations;
+    content.innerHTML = `<div class="page">
+      ${pageHeading("Club archive", "Nation ratings", 'Historical estimates for associations. <a href="#/rankings">Club rankings →</a>')}
+      <div class="toolbar"><div class="field field-grow"><label for="association-search">Find a nation</label><input type="search" id="association-search"></div></div>
+      <div id="association-list"></div></div>`;
+    const field = document.getElementById("association-search");
+    const draw = () => paged(document.getElementById("association-list"), rows.filter(row =>
+      searchKey(row.name + " " + row.continent).includes(searchKey(field.value))), associationRankingTable);
+    field.addEventListener("input", draw);
     draw();
   }
 
@@ -789,38 +813,32 @@
     const latest = index.years.at(-1)?.year;
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Year-opening snapshots", "Historical rankings", "Choose the opening of any year. Each table uses only results completed before that snapshot and the same strength estimate used throughout the site.")}
+        ${pageHeading("Club archive", "Historical rankings", "Ratings at the start of each year.")}
         <div class="toolbar history-toolbar">
           <div class="field"><label for="history-year">Opening of year</label><select id="history-year">${[...index.years].reverse().map((row) => `<option value="${row.year}"${row.year === latest ? " selected" : ""}>${row.year} · ${number(row.clubs)} clubs</option>`).join("")}</select></div>
           <div class="field field-grow"><label for="history-search">Find a club or nation</label><input id="history-search" type="search" placeholder="Club, nation or confederation…"></div>
         </div>
-        <div class="record-note"><strong>Snapshot</strong><div><b>Each year is a frozen start-of-year state.</b> Club is the main label; nation and confederation remain directly beneath it in both table and card views.</div></div>
         <div id="history-table"></div>
       </div>`;
     const year = document.getElementById("history-year");
     const search = document.getElementById("history-search");
     const target = document.getElementById("history-table");
     let rows = [];
-    let shown = 250;
     const draw = () => {
       const query = search.value.trim().toLocaleLowerCase();
       const clubs = rows.map((row) => {
         const metadata = clubMap.get(row[1]) || { code: row[1], name: row[1], country_name: "", continent: "" };
-        return { ...metadata, rank: row[0], rating: row[2], mean: row[3], se: row[4], matches: row[5], tier: row[6], last: row[7] };
+        return { ...metadata, snapshot: true, rank: row[0], rating: row[2], mean: row[3], se: row[4], matches: row[5], tier: row[6], last: row[7] };
       }).filter((club) => !query || `${club.name} ${club.country_name} ${club.continent}`.toLocaleLowerCase().includes(query));
-      const visible = clubs.slice(0, shown);
-      target.innerHTML = clubRankingTable(visible) + paginationHTML(visible.length, clubs.length, "history");
-      document.getElementById("history-more")?.addEventListener("click", () => { shown += 250; draw(); });
-      document.getElementById("history-all")?.addEventListener("click", () => { shown = clubs.length; draw(); });
+      paged(target, clubs, page => clubRankingTable(page));
     };
     const load = async () => {
       target.innerHTML = `<div class="loading-shell compact-loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading ${escapeHTML(year.value)}…</p></div>`;
       rows = (await getJSON(`history/${year.value}.json`)).rankings;
-      shown = 250;
       draw();
     };
     year.addEventListener("change", load);
-    search.addEventListener("input", () => { shown = 250; draw(); });
+    search.addEventListener("input", draw);
     await load();
   }
 
@@ -831,28 +849,27 @@
     const kinds = [...new Set(payload.competitions.map((row) => row.kind))].sort();
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Domestic · continental · global", "Tournaments", "Explore every retained competition key. Domestic leagues, state championships, cups, playoffs, continental competitions and global events all feed the same club model.")}
+        ${pageHeading("Club football", "Tournaments", 'Find a competition or browse by type. <a href="#/coverage">Coverage →</a>')}
         <div class="toolbar">
           <div class="field field-grow"><label for="competition-search">Find a competition</label><input id="competition-search" type="search" placeholder="Name, source or jurisdiction…"></div>
           <div class="field"><label for="competition-kind">Competition type</label><select id="competition-kind"><option value="">All types</option>${kinds.map((kind) => `<option value="${escapeHTML(kind)}">${escapeHTML(slugLabel(kind))}</option>`).join("")}</select></div>
         </div>
-        <div class="record-note"><strong>Coverage</strong><div><b>Competition rows describe the retained match ledger, not titles or trophies.</b> Distinct domestic systems remain separate even where raw source labels are incomplete or reused.</div></div>
         <div id="competition-table"></div>
       </div>`;
     const search = document.getElementById("competition-search");
     const kind = document.getElementById("competition-kind");
     const target = document.getElementById("competition-table");
-    let shown = 150;
     const draw = () => {
-      const query = search.value.trim().toLocaleLowerCase();
-      const rows = payload.competitions.filter((row) => (!kind.value || row.kind === kind.value) && (!query || `${row.name} ${row.key} ${row.sources.join(" ")}`.toLocaleLowerCase().includes(query)));
-      const visible = rows.slice(0, shown);
-      target.innerHTML = `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table><thead><tr><th>Competition</th><th>Type</th><th class="numeric">Matches</th><th class="numeric">Clubs</th><th>Coverage</th><th>Sources</th></tr></thead><tbody>${visible.map((row) => `<tr><td><b>${escapeHTML(row.name)}</b><span class="rating-sub">${escapeHTML(row.key)}</span></td><td>${escapeHTML(slugLabel(row.kind))}</td><td class="numeric">${number(row.matches)}</td><td class="numeric">${number(row.club_sides)}</td><td>${validDate(row.first)} – ${validDate(row.last)}</td><td>${escapeHTML(row.sources.join(", "))}</td></tr>`).join("")}</tbody></table></div>` + paginationHTML(visible.length, rows.length, "competitions");
-      document.getElementById("competitions-more")?.addEventListener("click", () => { shown += 150; draw(); });
-      document.getElementById("competitions-all")?.addEventListener("click", () => { shown = rows.length; draw(); });
+      const query = searchKey(search.value);
+      const rows = payload.competitions.filter(row => (!kind.value || row.kind === kind.value)
+        && (!query || searchKey([row.name, row.key, ...row.sources].join(" ")).includes(query)));
+      paged(target, rows, page => page.length ? `<ul class="club-ledger competitions">${page.map(row => `<li>
+        <div><b>${escapeHTML(row.name)}</b><span class="club-caption">${escapeHTML(slugLabel(row.kind))} · ${validDate(row.first)} – ${validDate(row.last)}</span>
+        ${details("Data", `${number(row.club_sides)} club appearances · ${escapeHTML(row.sources.join(", "))} · ${escapeHTML(row.key)}`)}</div>
+        <div class="club-value"><b>${number(row.matches)}</b><small>Matches</small></div></li>`).join("")}</ul>` : '<div class="empty"><p>No matching competitions.</p></div>');
     };
-    search.addEventListener("input", () => { shown = 150; draw(); });
-    kind.addEventListener("change", () => { shown = 150; draw(); });
+    search.addEventListener("input", draw);
+    kind.addEventListener("change", draw);
     draw();
   }
 
@@ -871,7 +888,7 @@
           <div class="field field-grow"><label for="match-search">Club or competition</label><input id="match-search" type="search" placeholder="Club, nation or competition…"></div>
           <div class="field"><label for="match-kind">Competition type</label><select id="match-kind"><option value="">All types</option><option value="league">League</option><option value="state">State</option><option value="domestic_cup">Domestic cup</option><option value="playoff">Playoff</option><option value="continental">Continental</option><option value="intercontinental">Intercontinental</option><option value="global">Global</option><option value="super_cup">Super cup</option></select></div>
         </div>
-        <div class="record-note"><strong>Pre-match</strong><div><b>Ratings and probabilities are frozen before the listed match.</b> Same-date matches share one start-of-day state. A controlled second-leg loss may receive reduced information weight when the club still advances comfortably on aggregate.</div></div>
+        ${details("How to read a match", '<p>Open Details for the ratings before and after the game, pre-match probabilities, venue and source. Penalty kicks are listed separately. <a href="#/results">Recent results →</a></p>')}
         <div id="match-table"></div>
       </div>`;
     const year = document.getElementById("match-year");
@@ -891,7 +908,7 @@
       if (loadedYear !== year.value) return;
       const query = search.value.trim().toLocaleLowerCase();
       const filtered = rows.filter((match) => (!kind.value || match.kind === kind.value) && (!query || `${clubFor(match.home)?.name} ${clubFor(match.away)?.name} ${clubFor(match.home)?.country_name} ${clubFor(match.away)?.country_name} ${match.competition}`.toLocaleLowerCase().includes(query)));
-      renderPagedMatches(target, filtered, 100);
+      renderPagedMatches(target, filtered);
     };
     search.addEventListener("input", draw);
     kind.addEventListener("change", draw);
@@ -907,20 +924,25 @@
     return `${row.home?.name || clubFor(row.home?.club)?.name || ""} ${row.away?.name || clubFor(row.away?.club)?.name || ""} ${row.home?.association || ""} ${row.away?.association || ""} ${row.competition?.name || ""} ${row.competition?.scope || ""} ${row.round || ""}`.toLocaleLowerCase();
   }
 
+  function competitionOptions(rows) {
+    const names = new Map(rows.map(row => [row.competition.scope, row.competition.name]));
+    return [...names].sort((a,b) => a[1].localeCompare(b[1])).map(([key,name]) =>
+      `<option value="${escapeHTML(key)}">${escapeHTML(name)}</option>`).join("");
+  }
+
   async function resultsPage(selectedDate = "") {
-    setTitle(selectedDate ? `Results · ${selectedDate}` : "Recent results");
+    setTitle(selectedDate ? `Results · ${validDate(selectedDate)}` : "Recent results");
     loading("Loading recent completed results…");
     const [payload] = await Promise.all([getJSON("results/recent.json"), getClubs()]);
-    const competitions = [...new Set(payload.results.map((row) => row.competition.scope))].sort();
+    const competitions = competitionOptions(payload.results);
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Completed · validated · separate from fixtures", selectedDate ? `Results on ${validDate(selectedDate)}` : "Recent results", `Completed results from ${validDate(payload.window_start)} through ${validDate(payload.as_of)}. Rating exclusions remain visible and never update form, records or ratings.`)}
+        ${pageHeading("Match centre", "Recent results", `${validDate(payload.window_start)} – ${validDate(payload.as_of)} · <a href="#/fixtures">Upcoming matches →</a>`)}
         <div class="toolbar">
           <div class="field field-grow"><label for="v8-result-search">Club or competition</label><input id="v8-result-search" type="search" placeholder="Search recent results…"></div>
-          <div class="field"><label for="v8-result-date">Date</label><input id="v8-result-date" type="date" value="${escapeHTML(selectedDate)}" min="${escapeHTML(payload.window_start)}" max="${escapeHTML(payload.as_of)}"></div>
-          <div class="field"><label for="v8-result-competition">Competition</label><select id="v8-result-competition"><option value="">All competitions</option>${competitions.map((key) => `<option value="${escapeHTML(key)}">${escapeHTML(slugLabel(key))}</option>`).join("")}</select></div>
+          <div class="field"><label for="v8-result-date">Date</label><select id="v8-result-date"><option value="">All dates</option>${[...new Set(payload.results.map(row => row.date))].sort().reverse().map(day => `<option value="${escapeHTML(day)}"${day === selectedDate ? " selected" : ""}>${validDate(day)}</option>`).join("")}</select></div>
+          <div class="field"><label for="v8-result-competition">Competition</label><select id="v8-result-competition"><option value="">All competitions</option>${competitions}</select></div>
         </div>
-        <div class="record-note"><strong>Lifecycle boundary</strong><div><b>These rows are completed results.</b> Upcoming fixtures live on their own page and cannot affect any rating, match count, form line or record.</div></div>
         <div id="v8-results-list"></div>
       </div>`;
     const search = document.getElementById("v8-result-search");
@@ -934,8 +956,7 @@
         && (!competition.value || row.competition.scope === competition.value)
         && (!query || v8EventSearchText(row).includes(query))
       ));
-      target.innerHTML = v8EventList(rows.slice(0, 250));
-      if (rows.length > 250) target.insertAdjacentHTML("beforeend", `<p class="muted small">Showing the newest 250 of ${number(rows.length)} matching results.</p>`);
+      paged(target, rows, page => v8EventList(page));
     };
     [search, dateInput, competition].forEach((field) => field.addEventListener("input", draw));
     draw();
@@ -945,16 +966,15 @@
     setTitle("Upcoming matches");
     loading("Loading accepted future fixtures…");
     const [rows, index] = await Promise.all([getFixtures(), getJSON("fixtures/index.json"), getClubs()]);
-    const competitions = [...new Set(rows.map((row) => row.competition.scope))].sort();
+    const competitions = competitionOptions(rows);
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Scheduled · future · zero rating effect", "Upcoming matches", `${number(index.count)} accepted fixtures through ${validDate(index.months.at(-1)?.last)}. Every probability is frozen after the latest completed model day, ${validDate(index.frozen_after)}.`)}
+        ${pageHeading("Match centre", "Upcoming matches", `Forecasts as of ${validDate(index.frozen_after)} · <a href="#/results">Recent results →</a>`)}
         <div class="toolbar">
           <div class="field field-grow"><label for="v8-fixture-search">Club or competition</label><input id="v8-fixture-search" type="search" placeholder="Search fixtures…"></div>
-          <div class="field"><label for="v8-fixture-month">Month</label><select id="v8-fixture-month"><option value="">All months</option>${index.months.map((row) => `<option value="${escapeHTML(row.month)}">${escapeHTML(row.month)} · ${number(row.count)}</option>`).join("")}</select></div>
-          <div class="field"><label for="v8-fixture-competition">Competition</label><select id="v8-fixture-competition"><option value="">All competitions</option>${competitions.map((key) => `<option value="${escapeHTML(key)}">${escapeHTML(slugLabel(key))}</option>`).join("")}</select></div>
+          <div class="field"><label for="v8-fixture-month">Month</label><select id="v8-fixture-month"><option value="">All months</option>${index.months.map((row) => `<option value="${escapeHTML(row.month)}">${validDate(row.month)} · ${number(row.count)}</option>`).join("")}</select></div>
+          <div class="field"><label for="v8-fixture-competition">Competition</label><select id="v8-fixture-competition"><option value="">All competitions</option>${competitions}</select></div>
         </div>
-        <div class="record-note"><strong>Frozen forecast</strong><div><b>Fixtures use the latest accepted rating state without updating it.</b> Unknown club identities remain held until they can be resolved.</div></div>
         <div id="v8-fixtures-list"></div>
       </div>`;
     const search = document.getElementById("v8-fixture-search");
@@ -968,8 +988,7 @@
         && (!competition.value || row.competition.scope === competition.value)
         && (!query || v8EventSearchText(row).includes(query))
       ));
-      target.innerHTML = v8EventList(filtered.slice(0, 250), { fixture: true });
-      if (filtered.length > 250) target.insertAdjacentHTML("beforeend", `<p class="muted small">Showing the next 250 of ${number(filtered.length)} matching fixtures.</p>`);
+      paged(target, filtered, page => v8EventList(page, { fixture: true }));
     };
     [search, month, competition].forEach((field) => field.addEventListener("input", draw));
     draw();
@@ -981,7 +1000,7 @@
     const payload = await getJSON("coverage.json");
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Competition · season · observed completeness", "Coverage", `${number(payload.coverage.length)} competition-season rows disclose observed results, fixtures, unresolved observations, conflicts and identity quarantine.`)}
+        ${pageHeading("Club football", "Coverage", `Explore results and fixtures across ${number(payload.coverage.length)} competition seasons.`)}
         <div class="toolbar">
           <div class="field field-grow"><label for="v8-coverage-search">Competition or association</label><input id="v8-coverage-search" type="search" placeholder="Search coverage…"></div>
           <div class="field"><label for="v8-coverage-status">Coverage status</label><select id="v8-coverage-status"><option value="">All statuses</option>${payload.statuses.map((status) => `<option value="${escapeHTML(status)}">${escapeHTML(slugLabel(status))}</option>`).join("")}</select></div>
@@ -996,9 +1015,8 @@
       const rows = payload.coverage.filter((row) => (
         (!status.value || row.coverage_status === status.value)
         && (!query || `${row.name} ${row.competition_scope} ${row.season_anchor}`.toLocaleLowerCase().includes(query))
-      )).slice(0, 500);
-      target.innerHTML = `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Competition-season coverage"><thead><tr><th>Competition season</th><th>Status</th><th class="numeric">Results</th><th class="numeric">Fixtures</th><th class="numeric">Unresolved</th><th>Observed span</th><th>Sources</th></tr></thead><tbody>${rows.map((row) => `<tr><td><a href="#/competition/${encodeURIComponent(`${row.competition_scope}::${row.season_anchor}`)}"><b>${escapeHTML(row.name)}</b></a><span class="rating-sub">${escapeHTML(row.season_anchor)} · ${escapeHTML(row.competition_scope)}</span></td><td><span class="status-pill">${escapeHTML(slugLabel(row.coverage_status))}</span></td><td class="numeric">${number(row.results)}</td><td class="numeric">${number(row.fixtures)}</td><td class="numeric">${number(row.unresolved)}</td><td>${validDate(row.earliest_result)} – ${validDate(row.latest_fixture || row.latest_result)}</td><td>${escapeHTML((row.sources || []).join(", "))}</td></tr>`).join("")}</tbody></table></div>`;
-      syncResponsivePresentation();
+      ));
+      paged(target, rows, page => `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Competition-season coverage"><thead><tr><th>Competition season</th><th>Status</th><th class="numeric">Results</th><th class="numeric">Fixtures</th><th class="numeric">Unresolved</th><th>Observed span</th><th>Sources</th></tr></thead><tbody>${page.map((row) => `<tr><td><a href="#/competition/${encodeURIComponent(`${row.competition_scope}::${row.season_anchor}`)}"><b>${escapeHTML(row.name)}</b></a><span class="rating-sub">${escapeHTML(row.season_anchor)} · ${escapeHTML(row.competition_scope)}</span></td><td><span class="status-pill">${escapeHTML(slugLabel(row.coverage_status))}</span></td><td class="numeric">${number(row.results)}</td><td class="numeric">${number(row.fixtures)}</td><td class="numeric">${number(row.unresolved)}</td><td>${validDate(row.earliest_result)} – ${validDate(row.latest_fixture || row.latest_result)}</td><td>${escapeHTML((row.sources || []).join(", "))}</td></tr>`).join("")}</tbody></table></div>`);
     };
     [search, status].forEach((field) => field.addEventListener("input", draw));
     draw();
@@ -1014,7 +1032,7 @@
     const counts = payload.source_health.reduce((result, row) => ({ ...result, [row.health]: (result[row.health] || 0) + 1 }), {});
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Freshness · horizon · provenance", "Data health", "The latest result is the most recent score matched to both clubs in each feed. A match reported by several feeds counts once. No archive means a retired feed has no saved data.")}
+        ${pageHeading("Club football", "Data health", "The latest result is the most recent score matched to both clubs in each feed. A match reported by several feeds counts once. No archive means a retired feed has no saved data.")}
         <div class="v8-health-grid">${Object.entries(counts).map(([name, count]) => `<div><span>${escapeHTML(slugLabel(name))}</span><strong>${number(count)}</strong></div>`).join("")}</div>
         <div class="toolbar"><div class="field field-grow"><label for="v8-health-search">Source or competition</label><input id="v8-health-search" type="search" placeholder="Search source health…"></div><div class="field"><label for="v8-health-status">Health</label><select id="v8-health-status"><option value="">All statuses</option>${Object.keys(counts).sort().map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(slugLabel(name))}</option>`).join("")}</select></div></div>
         <div id="v8-health-table"></div>
@@ -1025,8 +1043,7 @@
     const draw = () => {
       const query = search.value.trim().toLocaleLowerCase();
       const rows = payload.source_health.filter((row) => (!status.value || row.health === status.value) && (!query || `${row.source_name} ${row.source_key} ${row.competition_scope}`.toLocaleLowerCase().includes(query)));
-      target.innerHTML = `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Source health and freshness"><thead><tr><th>Source</th><th>Competition scope</th><th>Status</th><th>Latest result</th><th>Fixture horizon</th><th>Retrieved</th></tr></thead><tbody>${rows.map((row) => `<tr><td><b>${escapeHTML(row.source_name)}</b><span class="rating-sub">${escapeHTML(row.authority || "")}</span></td><td>${escapeHTML(row.competition_scope)}</td><td><span class="status-pill status-${["fresh", "healthy"].includes(row.health) ? "good" : "warning"}">${escapeHTML(slugLabel(row.health))}</span>${row.normalised_results != null ? `<span class="rating-sub">${number(row.normalised_results)} results · ${number(row.held || 0)} held</span>` : ""}${row.backfill ? `<span class="rating-sub">${number(row.backfill.rounds_retrieved)} of ${number(row.backfill.rounds_listed)} rounds checked</span>` : ""}${row.error ? `<span class="rating-sub">${escapeHTML(row.error)}</span>` : ""}</td><td>${validDate(row.latest_result)}<span class="rating-sub">${row.result_lag_days == null ? "No current result" : `${number(row.result_lag_days)} day lag`}</span></td><td>${row.fixture_horizon_days == null ? "—" : `${number(row.fixture_horizon_days)} days`}</td><td>${validTimestamp(row.latest_retrieved_at)}</td></tr>`).join("")}</tbody></table></div>`;
-      syncResponsivePresentation();
+      paged(target, rows, page => `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Source health and freshness"><thead><tr><th>Source</th><th>Competition scope</th><th>Status</th><th>Latest result</th><th>Fixture horizon</th><th>Retrieved</th></tr></thead><tbody>${page.map((row) => `<tr><td><b>${escapeHTML(row.source_name)}</b><span class="rating-sub">${escapeHTML(row.authority || "")}</span></td><td>${escapeHTML(row.competition_scope)}</td><td><span class="status-pill status-${["fresh", "healthy"].includes(row.health) ? "good" : "warning"}">${escapeHTML(slugLabel(row.health))}</span>${row.normalised_results != null ? `<span class="rating-sub">${number(row.normalised_results)} results · ${number(row.held || 0)} held</span>` : ""}${row.backfill ? `<span class="rating-sub">${number(row.backfill.rounds_retrieved)} of ${number(row.backfill.rounds_listed)} rounds checked</span>` : ""}${row.error ? `<span class="rating-sub">${escapeHTML(row.error)}</span>` : ""}</td><td>${validDate(row.latest_result)}<span class="rating-sub">${row.result_lag_days == null ? "No current result" : `${number(row.result_lag_days)} day lag`}</span></td><td>${row.fixture_horizon_days == null ? "—" : `${number(row.fixture_horizon_days)} days`}</td><td>${validTimestamp(row.latest_retrieved_at)}</td></tr>`).join("")}</tbody></table></div>`);
     };
     [search, status].forEach((field) => field.addEventListener("input", draw));
     draw();
@@ -1039,7 +1056,7 @@
     const reasons = Object.entries(index.reasons).slice(0, 20);
     content.innerHTML = `
       <div class="page">
-        ${pageHeading("Quarantined · disclosed · zero rating effect", "Unresolved observations", `${number(index.count)} postponed, undated, conflicting, disputed or identity-unsafe observations are retained for audit without entering the model.`)}
+        ${pageHeading("Club football", "Held records", `These ${number(index.count)} entries are awaiting a date, result or identity check. They have no effect on ratings.`)}
         <div class="v8-health-grid">${reasons.slice(0, 6).map(([reason, count]) => `<div><span>${escapeHTML(slugLabel(reason))}</span><strong>${number(count)}</strong></div>`).join("")}</div>
         <div class="toolbar"><div class="field"><label for="v8-unresolved-period">Archive period</label><select id="v8-unresolved-period">${[...index.archives].reverse().map((row) => `<option value="${escapeHTML(row.file)}">${escapeHTML(row.period)} · ${number(row.count)}</option>`).join("")}</select></div><div class="field field-grow"><label for="v8-unresolved-search">Club, competition or reason</label><input id="v8-unresolved-search" type="search" placeholder="Search quarantine…"></div></div>
         <div id="v8-unresolved-list"></div>
@@ -1051,7 +1068,7 @@
     const draw = () => {
       const query = search.value.trim().toLocaleLowerCase();
       const filtered = rows.filter((row) => !query || `${v8EventSearchText(row)} ${row.reason}`.toLocaleLowerCase().includes(query));
-      target.innerHTML = v8EventList(filtered.slice(0, 250), { unresolved: true });
+      paged(target, filtered, page => v8EventList(page, { unresolved: true }));
     };
     const load = async () => {
       target.innerHTML = `<div class="loading-shell compact-loading" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading quarantine archive…</p></div>`;
@@ -1068,6 +1085,24 @@
     await load();
   }
 
+  function eventSections(groups) {
+    const target = document.getElementById("event-sections");
+    const available = groups.filter(([, , rows]) => rows.length);
+    if (!available.length) {
+      target.innerHTML = '<p class="empty">No entries in the current window. <a href="#/matches">Browse the match archive →</a></p>';
+      return;
+    }
+    const choices = available.map(([key, title, rows]) => [key, title + " (" + number(rows.length) + ")"]);
+    target.innerHTML = (choices.length === 1 ? `<h2>${choices[0][1]}</h2>` : switcher("Matches", choices, choices[0][0]))
+      + '<div id="event-items"></div>';
+    const show = key => {
+      const [, , rows, render] = available.find(group => group[0] === key);
+      paged(document.getElementById("event-items"), rows, render);
+    };
+    bindSwitcher(target, show);
+    show(choices[0][0]);
+  }
+
   async function competitionPage(value) {
     setTitle("Competition coverage");
     loading("Loading competition-season evidence…");
@@ -1082,17 +1117,20 @@
     const fixtureRowsForCompetition = fixtures.filter(matchesKey);
     const unresolvedRows = unresolved.recent.filter(matchesKey);
     content.innerHTML = `<div class="page">
-      ${pageHeading("Competition-season evidence", row.name, `${escapeHTML(row.season_anchor)} · ${escapeHTML(slugLabel(row.coverage_status))}. Observed counts are disclosed without inferring completeness from a global row total.`)}
+      ${pageHeading("Competition coverage", row.name, `${escapeHTML(row.season_anchor)} · ${escapeHTML(slugLabel(row.coverage_status))} · <a href="#/coverage">All seasons →</a>`)}
       <div class="v8-health-grid"><div><span>Results</span><strong>${number(row.results)}</strong></div><div><span>Rated</span><strong>${number(row.rated_results)}</strong></div><div><span>Fixtures</span><strong>${number(row.fixtures)}</strong></div><div><span>Unresolved</span><strong>${number(row.unresolved)}</strong></div></div>
-      <section class="section"><div class="section-heading"><div><p class="eyebrow">Current window</p><h2>Recent results</h2></div></div>${v8EventList(resultRows.slice(0, 50))}</section>
-      <section class="section"><div class="section-heading"><div><p class="eyebrow">Future only</p><h2>Upcoming fixtures</h2></div></div>${v8EventList(fixtureRowsForCompetition.slice(0, 50), { fixture: true })}</section>
-      ${unresolvedRows.length ? `<section class="section"><div class="section-heading"><div><p class="eyebrow">Quarantine</p><h2>Unresolved observations</h2></div></div>${v8EventList(unresolvedRows, { unresolved: true })}</section>` : ""}
+      <section class="section" id="event-sections"></section>
     </div>`;
+    eventSections([
+      ["results", "Recent results", resultRows, page => v8EventList(page)],
+      ["fixtures", "Fixtures", fixtureRowsForCompetition, page => v8EventList(page, { fixture: true })],
+      ["held", "Held records", unresolvedRows, page => v8EventList(page, { unresolved: true })],
+    ]);
   }
 
   async function datePage(value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Date routes use YYYY-MM-DD.");
-    setTitle(`Events · ${value}`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Please choose a valid date.");
+    setTitle(`Events · ${validDate(value)}`);
     loading("Loading date view…");
     const [dateIndex, recent, fixtures, unresolvedIndex] = await Promise.all([
       getJSON("indexes/dates.json"), getJSON("results/recent.json"), getFixtures(), getJSON("unresolved/index.json"), getClubs(),
@@ -1113,10 +1151,17 @@
       : [];
     content.innerHTML = `<div class="page">
       ${pageHeading("Completed · scheduled · unresolved", validDate(value), `${number(results.length + historical.length)} completed results, ${number(counts.fixtures)} future fixtures and ${number(counts.unresolved)} unresolved observations.`)}
-      <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed</p><h2>Results</h2></div></div>${results.length || !historical.length ? v8EventList(results) : ""}${historical.length ? matchTableHTML(historical) : ""}</section>
-      <section class="section"><div class="section-heading"><div><p class="eyebrow">Future</p><h2>Fixtures</h2></div></div>${v8EventList(fixtureRowsForDate, { fixture: true })}</section>
-      <section class="section"><div class="section-heading"><div><p class="eyebrow">Quarantine</p><h2>Unresolved</h2></div></div>${v8EventList(unresolvedRows, { unresolved: true })}</section>
+      <section class="section" id="event-sections"></section>
     </div>`;
+    eventSections([
+      ["results", "Results", [...results, ...historical], page => {
+        const recentRows = page.filter(row => row.competition?.scope != null);
+        const archived = page.filter(row => row.competition?.scope == null);
+        return (recentRows.length ? v8EventList(recentRows) : "") + (archived.length ? matchTableHTML(archived) : "");
+      }],
+      ["fixtures", "Fixtures", fixtureRowsForDate, page => v8EventList(page, { fixture: true })],
+      ["held", "Held records", unresolvedRows, page => v8EventList(page, { unresolved: true })],
+    ]);
   }
 
   function recordDefinitionHTML(definition) {
@@ -1128,72 +1173,65 @@
         <div><dt>How it is ordered</dt><dd>${escapeHTML(definition.order)}</dd></div>
         <div><dt>Who is eligible</dt><dd>${escapeHTML(definition.eligibility)}</dd></div>
         <div><dt>How to read it</dt><dd>${escapeHTML(definition.interpretation)}</dd></div>
-        <div><dt>Evidence</dt><dd><a href="data/${escapeHTML(definition.evidence_manifest || "records-evidence.json")}">Machine-readable record manifest</a></dd></div>
+        <div><dt>Sources</dt><dd><a href="#/about">Data and sources →</a></dd></div>
       </dl>
     </article>`;
   }
 
-  function peakRecordsHTML(rows) {
-    return `<div class="record-desktop"><div class="table-shell"><table aria-label="Post-match club peaks"><thead><tr><th class="numeric">Rank</th><th>Club</th><th class="numeric">Post-match peak</th><th>Match that produced it</th><th class="numeric">Underlying mean</th><th class="numeric">Uncertainty</th></tr></thead><tbody>${rows.map((row, index) => {
-      const metadata = clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country, continent: "" };
-      const opponent = clubFor(row.opponent) || { code: row.opponent, name: row.opponent_name };
-      return `<tr><td class="rank-cell numeric">${index + 1}</td><td>${clubIdentity(metadata)}</td><td class="numeric"><span class="rating-main">${rating(row.rating)}</span><span class="rating-sub">after ${number(row.matches_at_peak)} results</span></td><td>${validDate(row.date)}<span class="rating-sub">${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)} · ${escapeHTML(row.competition)}</span></td><td class="numeric">${rating(row.mean)}</td><td class="numeric">±${rating(row.se)}</td></tr>`;
-    }).join("")}</tbody></table></div></div>
-    <ol class="record-cards" aria-label="Post-match club peaks">${rows.map((row, index) => {
-      const metadata = clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country, continent: "" };
-      const opponent = clubFor(row.opponent) || { code: row.opponent, name: row.opponent_name };
-      return `<li class="record-card"><header><span>No. ${index + 1}</span><strong>${rating(row.rating)}</strong></header>${clubIdentity(metadata)}<dl><div><dt>Reached</dt><dd>${validDate(row.date)}</dd></div><div><dt>Producing result</dt><dd>${escapeHTML(row.goals_for)}–${escapeHTML(row.goals_against)} v ${clubLink(opponent.code, opponent.name)}</dd></div><div><dt>Competition</dt><dd>${escapeHTML(row.competition)}</dd></div><div><dt>Mean · uncertainty</dt><dd>${rating(row.mean)} · ±${rating(row.se)}</dd></div></dl></li>`;
+  function recordList(rows, peaks) {
+    if (!rows.length) return '<div class="empty"><p>No matching clubs.</p></div>';
+    return `<ol class="record-cards club-ledger">${rows.map(row => {
+      const club = clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country };
+      const extra = peaks ? `<div>${validDate(row.date)} · ${row.goals_for}–${row.goals_against} v ${clubLink(row.opponent, clubFor(row.opponent)?.name || row.opponent_name)}</div>
+        <span>${escapeHTML(row.competition)}</span>` : "";
+      return `<li>
+        <span class="club-place">${peaks ? row.position : row.year}</span>
+        <div>${clubIdentity(club)}<div class="club-caption">${extra}</div></div>
+        <div class="club-value"><b>${rating(row.rating)}</b><small>±${rating(row.se)}</small></div>
+      </li>`;
     }).join("")}</ol>`;
-  }
-
-  function leaderRecordsHTML(rows) {
-    const ordered = [...rows].reverse();
-    return `<div class="record-desktop"><div class="table-shell"><table aria-label="Year-opening leaders"><thead><tr><th>Opening year</th><th>Leading club</th><th class="numeric">Rating</th><th class="numeric">Uncertainty</th><th class="numeric">Published order</th></tr></thead><tbody>${ordered.map((row) => `<tr><td>${row.year}</td><td>${clubIdentity(clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country })}</td><td class="numeric"><span class="rating-main">${rating(row.rating)}</span></td><td class="numeric">±${rating(row.se)}</td><td class="numeric">${number(row.published_rank)}</td></tr>`).join("")}</tbody></table></div></div>
-    <ol class="record-cards" aria-label="Year-opening leaders">${ordered.map((row) => `<li class="record-card"><header><span>${row.year}</span><strong>${rating(row.rating)}</strong></header>${clubIdentity(clubFor(row.club) || { code: row.club, name: row.name, country_name: row.country })}<dl><div><dt>Uncertainty</dt><dd>±${rating(row.se)}</dd></div><div><dt>Rank</dt><dd>${number(row.published_rank)}</dd></div></dl></li>`).join("")}</ol>`;
   }
 
   async function recordsPage() {
     setTitle("Records");
     loading("Loading club records…");
     const [records] = await Promise.all([getJSON("records.json"), getClubs()]);
-    content.innerHTML = `
-      <div class="page">
-        ${pageHeading("Historical records", "Records", "Peaks are estimates after a match; match strength and upset probabilities use estimates before it. The rating reference and data coverage change over history, so this list does not establish the greatest team across eras.")}
-        <div class="record-tabs" role="tablist" aria-label="Record type">
-          <button class="button button-dark" role="tab" data-record="peaks" aria-pressed="true" aria-selected="true">Club peaks</button>
-          <button class="button" role="tab" data-record="strongest" aria-pressed="false" aria-selected="false">Highest-rated matches</button>
-          <button class="button" role="tab" data-record="upsets" aria-pressed="false" aria-selected="false">Largest upsets</button>
-          <button class="button" role="tab" data-record="aggregate" aria-pressed="false" aria-selected="false">Controlled second legs</button>
-          <button class="button" role="tab" data-record="leaders" aria-pressed="false" aria-selected="false">Year-opening leaders</button>
-        </div>
-        <div id="record-table"></div>
-      </div>`;
-    const target = document.getElementById("record-table");
-    const draw = (name) => {
-      const key = name === "strongest" ? "strongest_matches"
-        : name === "aggregate" ? "aggregate_examples"
-          : name === "leaders" ? "year_opening_number_ones" : name;
-      const definition = records.definitions[key];
-      target.innerHTML = `${recordDefinitionHTML(definition)}<div id="record-results"></div>`;
-      const results = document.getElementById("record-results");
-      if (name === "peaks") {
-        results.innerHTML = peakRecordsHTML(records.peaks);
-      } else if (name === "leaders") {
-        results.innerHTML = leaderRecordsHTML(records.year_opening_number_ones);
-      } else {
-        renderPagedMatches(results, records[key].map(matchObject), 100, { recordType: name });
-      }
-      syncResponsivePresentation();
+    const types = [
+      ["peaks","Club peaks"], ["strongest_matches","Highest-rated matches"],
+      ["upsets","Largest upsets"], ["aggregate_examples","Second legs"],
+      ["year_opening_number_ones","Year-opening leaders"]
+    ];
+    content.innerHTML = `<div class="page">
+      ${pageHeading("Club football", "Records", "Explore peak ratings, historic matches and year-opening leaders.")}
+      ${switcher("Record type", types, "peaks")}
+      <div class="toolbar"><div class="field field-grow"><label for="record-search">Find a club</label>
+        <input id="record-search" type="search" placeholder="Club or country"></div></div>
+      <div id="record-guide"></div><div id="club-record-table"></div>
+    </div>`;
+    const search = document.getElementById("record-search");
+    const target = document.getElementById("club-record-table");
+    const label = code => {
+      const c = clubFor(code);
+      return c ? c.name + " " + c.country_name : "";
     };
-    document.querySelectorAll("[data-record]").forEach((button) => button.addEventListener("click", () => {
-      document.querySelectorAll("[data-record]").forEach((item) => {
-        const selected = item === button;
-        item.setAttribute("aria-pressed", String(selected));
-        item.setAttribute("aria-selected", String(selected));
-        item.classList.toggle("button-dark", selected);
-      });
-      draw(button.dataset.record);
-    }));
+    const draw = key => {
+      const peaks = key === "peaks";
+      const leaders = key === "year_opening_number_ones";
+      const rows = peaks ? records.peaks.map((r,i) => ({...r, position:i+1}))
+        : leaders ? [...records[key]].reverse() : records[key].map(matchObject);
+      const guide = peaks ? '<p>A peak compares the club with the top ten at the time. <a href="world/NFElo_Historical_Club_Peaks.html">Full peak archive →</a></p>' : "";
+      document.getElementById("record-guide").innerHTML = details("How this record is calculated", guide + recordDefinitionHTML(records.definitions[key]));
+      const filter = () => {
+        const term = searchKey(search.value);
+        const list = rows.filter(r => !term || searchKey([label(r.club), r.name, r.country, label(r.home),
+          label(r.away), label(r.opponent), r.competition, r.year].join(" ")).includes(term));
+        if (peaks || leaders) paged(target, list, page => recordList(page, peaks));
+        else renderPagedMatches(target, list, 25, { recordType: key === "strongest_matches" ? "strongest" : key === "aggregate_examples" ? "aggregate" : "upsets" });
+      };
+      search.oninput = filter;
+      filter();
+    };
+    bindSwitcher(content, draw);
     draw("peaks");
   }
 
@@ -1230,12 +1268,12 @@
       if (one.club.code !== a.value || two.club.code !== b.value) return;
       target.innerHTML = `
         <section class="section">
-          <div class="section-heading"><div><p class="eyebrow">Latest published state</p><h2>Comparison summary</h2></div></div>
-          <div class="table-shell"><table><thead><tr><th>Club</th><th class="numeric">Rating</th><th class="numeric">Underlying strength</th><th class="numeric">Uncertainty</th><th class="numeric">Matches</th><th>Coverage</th></tr></thead><tbody>
-            ${[one.club, two.club].map((club) => `<tr><td>${clubIdentity(club)}</td><td class="numeric"><span class="rating-main">${rating(club.rating)}</span></td><td class="numeric">${rating(club.mean)}</td><td class="numeric">±${rating(club.se)}</td><td class="numeric">${number(club.matches)}</td><td>${validDate(club.first)} – ${validDate(club.last)}</td></tr>`).join("")}
+          <div class="section-heading"><div><p class="eyebrow">Current ratings</p><h2>Comparison</h2></div></div>
+          <div class="table-shell"><table><thead><tr><th>Club</th><th class="numeric">Rating</th><th class="numeric">Uncertainty</th><th class="numeric">Matches</th><th>Coverage</th></tr></thead><tbody>
+            ${[one.club, two.club].map((club) => `<tr><td>${clubIdentity(club)}</td><td class="numeric"><span class="rating-main">${rating(club.rating)}</span></td><td class="numeric">±${rating(club.se)}</td><td class="numeric">${number(club.matches)}</td><td>${validDate(club.first)} – ${validDate(club.last)}</td></tr>`).join("")}
           </tbody></table></div>
         </section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Opening of each year</p><h2>Rating histories</h2></div></div>${lineChart([
+        <section class="section"><div class="section-heading"><div><p class="eyebrow">Archived estimates at the opening of each year</p><h2>Rating histories</h2></div></div>${lineChart([
           { name: one.club.name, points: one.annual.map((row) => [row[0], row[1]]) },
           { name: two.club.name, points: two.annual.map((row) => [row[0], row[1]]) },
         ], `${one.club.name} and ${two.club.name} annual ratings`)}</section>`;
@@ -1244,6 +1282,7 @@
     await draw();
   }
 
+  /* Insert regional forecast helpers */
   function logistic10(difference) {
     return 1 / (1 + 10 ** (-Math.max(-4800, Math.min(4800, difference)) / 400));
   }
@@ -1261,12 +1300,13 @@
     setTitle("Predict a match");
     loading("Loading current predictor state…");
     const [rankings, meta] = await Promise.all([getJSON("rankings.json"), getJSON("meta.json")]);
+    const posterior = meta.world_model ? decodeWorld(await getJSON("world-forecasts.json")) : null;
     const clubs = rankings.clubs;
     const first = clubs.some((club) => club.code === query.get("club")) ? query.get("club") : clubs[0]?.code;
     const second = clubs.find((club) => club.code !== first)?.code;
     content.innerHTML = `
       <div class="page predict-page">
-        ${pageHeading("Current match calculator", "Predict a match", "Choose two active clubs and a venue. The forecast uses underlying club strength plus the relevant domestic or cross-border home adjustment; the displayed ranking uses the same strength estimate.")}
+        ${pageHeading("Match calculator", "Predict a match", "Choose two clubs and a venue for a 90-minute forecast.")}
         <div class="predictor" aria-label="Match pairing">
           <div class="team-picker"><p class="eyebrow">Club one</p><select id="predict-a" aria-label="Club one">${selectionOptions(clubs, first, true)}</select></div>
           <div class="versus" aria-hidden="true">v</div>
@@ -1274,7 +1314,7 @@
         </div>
         <div class="toolbar section predict-options"><div class="field"><label for="predict-venue">Venue</label><select id="predict-venue"><option value="neutral">Neutral</option><option value="home">Club one at home</option><option value="away">Club two at home</option></select></div></div>
         <div id="forecast"></div>
-        <div class="record-note"><strong>Model view</strong><div><b>This is not a fixture feed or betting recommendation.</b> It does not invent an aggregate state for a future second leg and does not use line-ups, injuries, travel, rest or market prices.</div></div>
+        ${details("About these forecasts", '<p>These probabilities use current strength and venue. They exclude extra time, penalties, team selection, injuries and any first-leg advantage. <a href="#/methodology">Methodology →</a></p>')}
       </div>`;
     const a = document.getElementById("predict-a");
     const b = document.getElementById("predict-b");
@@ -1289,23 +1329,25 @@
         return;
       }
       const crossBorder = one.country !== two.country;
-      const baseAdvantage = Number(meta.parameters[crossBorder ? "home_advantage_cross_border" : "home_advantage_domestic"]);
+      const baseAdvantage = Number((meta.world_parameters || meta.parameters)[crossBorder ? "home_advantage_cross_border" : "home_advantage_domestic"]);
       const advantage = venue.value === "neutral" ? 0 : baseAdvantage * (venue.value === "home" ? 1 : -1);
-      const difference = Number(one.mean) - Number(two.mean) + advantage;
-      const probabilities = threeWay(difference, Number(meta.parameters.draw_peak));
+      const probabilities = posterior
+        ? worldForecast(posterior, one.code, two.code, advantage, posterior.cut)
+        : threeWay(Number(one.mean) - Number(two.mean) + advantage, Number(meta.parameters.draw_peak));
       const maximum = Math.max(...probabilities);
       const labels = [`${one.name} win`, "Draw", `${two.name} win`];
-      target.innerHTML = `<section class="forecast" aria-live="polite"><div class="forecast-title"><div><p class="eyebrow">Current club forecast</p><h2>${escapeHTML(one.name)} v ${escapeHTML(two.name)}</h2></div><span>${venue.value === "neutral" ? "neutral venue" : venue.value === "home" ? `${escapeHTML(one.name)} home` : `${escapeHTML(two.name)} home`}</span></div><div class="forecast-bars">${probabilities.map((value, index) => `<div class="forecast-outcome${value === maximum ? " is-top" : ""}"><span>${escapeHTML(labels[index])}</span><strong>${percent(value)}</strong></div>`).join("")}</div><div class="forecast-meta"><span>${escapeHTML(one.name)} <b>No. ${one.rank} · ${rating(one.rating)}</b><small class="club-forecast-context">${escapeHTML(one.country_name)} · ${escapeHTML(one.continent)}</small></span><span>${escapeHTML(two.name)} <b>No. ${two.rank} · ${rating(two.rating)}</b><small class="club-forecast-context">${escapeHTML(two.country_name)} · ${escapeHTML(two.continent)}</small></span><span>Underlying difference <b>${signed(Number(one.mean) - Number(two.mean), 1)}</b></span><span>${crossBorder ? "Cross-border" : "Domestic"} venue adjustment <b>${signed(advantage, 1)}</b></span></div></section>`;
+      target.innerHTML = `<section class="forecast" aria-live="polite"><div class="forecast-title"><div><p class="eyebrow">Current club forecast</p><h2>${escapeHTML(one.name)} v ${escapeHTML(two.name)}</h2></div><span>${venue.value === "neutral" ? "neutral venue" : venue.value === "home" ? `${escapeHTML(one.name)} home` : `${escapeHTML(two.name)} home`}</span></div><div class="forecast-bars">${probabilities.map((value, index) => `<div class="forecast-outcome${value === maximum ? " is-top" : ""}"><span>${escapeHTML(labels[index])}</span><strong>${percent(value)}</strong></div>`).join("")}</div><div class="forecast-meta"><span>${escapeHTML(one.name)} <b>No. ${one.rank} · ${rating(one.rating)}</b><small class="club-forecast-context">${escapeHTML(one.country_name)}</small></span><span>${escapeHTML(two.name)} <b>No. ${two.rank} · ${rating(two.rating)}</b><small class="club-forecast-context">${escapeHTML(two.country_name)}</small></span><span>Rating gap <b>${signed(Number(one.mean) - Number(two.mean), 1)}</b></span><span>${crossBorder ? "Cross-border" : "Domestic"} venue adjustment <b>${signed(advantage, 1)}</b></span></div></section>`;
     };
     [a, b, venue].forEach((control) => control.addEventListener("change", draw));
     draw();
   }
 
   async function clubPage(code) {
+    code = bootstrap.meta.club_redirects?.[code] || code;
     loading("Loading club history…");
     await getClubs();
     const payload = await getJSON(`club/${encodeURIComponent(code)}.json`);
-    const club = payload.club;
+    const club = { ...payload.club, ...(clubMap.get(code) || {}) };
     setTitle(club.name);
     const nativeYears = new Map(payload.match_years);
     const counts = new Map(nativeYears);
@@ -1322,42 +1364,77 @@
     content.innerHTML = `
       <div class="page">
         <section class="team-hero">
-          <div><p class="eyebrow">${escapeHTML(club.country_name)} · ${escapeHTML(club.continent)} · ${club.active ? `current rank no. ${club.rank}` : "historical club record"}</p><h1>${escapeHTML(club.name)}</h1></div>
-          <div class="team-rating"><strong>${rating(club.rating)}</strong><span>uncertainty ${rating(club.se)}</span>${club.rank && club.rank_range ? `<span>80% rank range ${number(club.rank_range[0])}–${number(club.rank_range[1])}</span>` : ""}</div>
+          <div><p class="eyebrow">${escapeHTML(club.country_name)} · ${escapeHTML(club.continent)} · ${club.rank ? `current rank no. ${club.rank}` : "historical club record"}</p><h1>${escapeHTML(club.name)}</h1></div>
+          <div class="team-rating"><strong>${rating(club.rating)}</strong>${club.se == null ? "" : `<span>±${rating(club.se)}</span>`}</div>
         </section>
-        <div class="team-stats">
-          <div><span>Historical peak</span><strong>${peak ? rating(peak.rating) : "—"}</strong>${peak ? `<small>${validDate(peak.date)}</small>` : ""}</div>
-          <div><span>Nation</span><strong>${escapeHTML(club.country_name)}</strong></div>
-          <div><span>Confederation</span><strong>${escapeHTML(club.continent)}</strong></div>
+        <div class="team-stats club-stats">
+          <div><span>Matches</span><strong>${number(historyCount)}</strong></div>
+          <div><span>All-time peak</span><strong>${peak ? rating(peak.rating) : "—"}</strong>${peak ? `<small>${validDate(peak.date)}</small>` : ""}</div>
           <div><span>Latest tier</span><strong>${tierLabel(club)}</strong></div>
           <div><span>Coverage</span><strong>${validDate(club.first)} – ${validDate(club.last)}</strong></div>
         </div>
-        <nav class="context-actions team-context-actions" aria-label="Club tools"><a class="button button-quiet" href="#/compare?club=${selected}">Compare this club</a>${club.rank ? `<a class="button button-quiet" href="#/predict?club=${selected}">Predict a matchup</a>` : ""}<a class="button button-quiet" href="#/rankings">Current rankings</a></nav>
-        <div class="v8-health-grid" aria-label="Club event coverage"><div><span>Matches in history</span><strong>${number(historyCount)}</strong></div><div><span>Matches used in ratings</span><strong>${club.rating == null ? "—" : number(club.matches)}</strong></div><div><span>Recent results</span><strong>${number(payload.recent_results?.length ?? 0)}</strong></div><div><span>Upcoming fixtures</span><strong>${number(payload.upcoming_fixtures?.length ?? payload.coverage?.fixtures ?? 0)}</strong></div></div>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Completed only</p><h2>Recent results</h2></div><a href="#/results">All recent results →</a></div>${v8EventList(payload.recent_results || [], { emptyMessage: "No results for this club in the recent feed." })}</section>
-        <section class="section"><div class="section-heading"><div><h2>Upcoming fixtures</h2></div><a href="#/fixtures">All fixtures →</a></div>${v8EventList(payload.upcoming_fixtures || [], { fixture: true, emptyMessage: "No upcoming fixtures are listed for this club." })}</section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">Opening of each year</p><h2>Rating history</h2></div></div>${lineChart([{ name: club.name, points: payload.annual.map((row) => [row[0], row[1]]) }], `${club.name} annual ratings`)}</section>
-        <section class="section"><div class="section-heading"><div><p class="eyebrow">${payload.reviewed_matches || payload.history_revisions ? "Reviewed match history" : "Retained competitive record"}</p><h2>Matches</h2></div></div><div class="toolbar">${payload.history_revisions && nativeYears.size ? `<div class="field"><label for="club-match-edition">Match history</label><select id="club-match-edition"><option value="reviewed">Reviewed results</option><option value="archive">Original archive</option></select></div>` : ""}<div class="field"><label for="club-match-year">Calendar year</label><select id="club-match-year">${yearOptions(matchYears)}</select></div></div><div id="club-matches"></div></section>
+        ${details("Rating details", `<p>${club.rating == null ? "No current rating." : `${number(club.matches)} matches used in ratings. The ± figure shows one standard error.`}
+          ${club.rank && club.rank_range ? `The 80% rank range is ${number(club.rank_range[0])}–${number(club.rank_range[1])}.` : ""}
+          <a href="#/methodology">How ratings work →</a></p>`)}
+        <nav class="context-actions team-context-actions club-tools" aria-label="Club tools">
+          <a class="button button-quiet" href="#/compare?club=${selected}">Compare</a>
+          ${club.rank ? `<a class="button button-quiet" href="#/predict?club=${selected}">Predict</a>` : ""}
+          <a class="button button-quiet" href="#/rankings">Rankings</a>
+        </nav>
+        <section class="section club-history"><div class="section-heading"><div><p class="eyebrow">Start of each year</p><h2>Rating history</h2></div></div>
+          ${lineChart([{ name: club.name, points: payload.annual.map((row) => [row[0], row[1]]) }], `${club.name} annual ratings`)}
+        </section>
+        <section class="section club-timeline">
+          <div class="section-heading"><h2>Matches</h2></div>
+          ${switcher("Club matches", [["results","Results"],["fixtures","Fixtures"],["archive","History"]], payload.recent_results?.length ? "results" : "archive")}
+          <div id="profile-events"></div>
+          <div id="profile-archive" hidden><div class="toolbar">${payload.history_revisions && nativeYears.size ? `<div class="field"><label for="club-match-edition">Match history</label><select id="club-match-edition"><option value="reviewed">Reviewed results</option><option value="archive">Original archive</option></select></div>` : ""}<div class="field"><label for="club-match-year">Calendar year</label><select id="club-match-year">${yearOptions(matchYears)}</select></div></div><div id="club-matches"></div></div>
+        </section>
       </div>`;
-    const year = document.getElementById("club-match-year");
-    const target = document.getElementById("club-matches");
-    const edition = document.getElementById("club-match-edition");
-    edition?.addEventListener("change", () => {
-      const previous = year.value;
-      year.innerHTML = yearOptions(edition.value === "archive" ? nativeYears : matchYears);
-      if ([...year.options].some((option) => option.value === previous)) year.value = previous;
-      year.dispatchEvent(new Event("change"));
-    });
-    bindMatchYear(year, target, (matches) => {
-      renderPagedMatches(target, matches.map(matchObject).reverse(), 100);
-    }, (selected, reload) => {
-      if (edition?.value === "archive") return getMatchYear(selected, code, reload);
-      if (payload.reviewed_matches) return { matches: payload.reviewed_matches[selected] };
-      return getReviewedYear(selected, reload, payload.history_revisions?.[selected]?.file, nativeYears.has(Number(selected)), code);
-    });
+    const events = document.getElementById("profile-events");
+    const archive = document.getElementById("profile-archive");
+    let started = false;
+    const show = (view) => {
+      archive.hidden = view !== "archive";
+      events.hidden = !archive.hidden;
+      if (!archive.hidden) {
+        if (!started) { started = true; loadArchive(); }
+        return;
+      }
+      const fixture = view === "fixtures";
+      const rows = fixture ? payload.upcoming_fixtures : payload.recent_results;
+      const title = fixture ? "upcoming matches" : "recent results";
+      paged(events, rows || [], page => v8EventList(page, {fixture, emptyMessage: `No ${title} for this club.`})
+        + `<p class="small"><a href="#/${view}">All ${title} →</a></p>`);
+    };
+    bindSwitcher(content, show);
+    show(payload.recent_results?.length ? "results" : "archive");
+    function loadArchive() {
+      const year = document.getElementById("club-match-year");
+      const target = document.getElementById("club-matches");
+      const edition = document.getElementById("club-match-edition");
+      edition?.addEventListener("change", () => {
+        const previous = year.value;
+        year.innerHTML = yearOptions(edition.value === "archive" ? nativeYears : matchYears);
+        if ([...year.options].some((option) => option.value === previous)) year.value = previous;
+        year.dispatchEvent(new Event("change"));
+      });
+      bindMatchYear(year, target, (matches) => {
+        renderPagedMatches(target, matches.map(matchObject).reverse(), 25);
+      }, (selected, reload) => {
+        if (edition?.value === "archive") return getMatchYear(selected, code, reload);
+        if (payload.reviewed_matches) return { matches: payload.reviewed_matches[selected] };
+        return getReviewedYear(selected, reload, payload.history_revisions?.[selected]?.file, nativeYears.has(Number(selected)), code);
+      });
+    }
   }
 
   async function methodologyPage(query = new URLSearchParams()) {
+    if (bootstrap.meta.world_model && query.get("section") !== "archive") {
+      setTitle("Club ratings methodology");
+      content.innerHTML = (await getJSON("world-method.json")).html;
+      return;
+    }
     setTitle("Methodology");
     loading("Loading club methodology…");
     const meta = await getJSON("meta.json");
@@ -1468,9 +1545,10 @@
         ${pageHeading("Understanding the club section", "Frequently asked questions", "Straightforward answers about club ratings, regional coefficients, aggregate ties, penalties, records, coverage and updates.", true)}
         <div class="faq-tools" role="search"><div class="field field-grow"><label for="faq-search">Search questions</label><input id="faq-search" type="search" placeholder="Ratings, continents, penalties…" autocomplete="off"></div><div class="faq-actions" aria-label="Question controls"><button class="button" type="button" id="faq-expand">Expand all</button><button class="button button-quiet" type="button" id="faq-collapse">Collapse all</button></div></div>
         <p id="faq-count" class="muted small" aria-live="polite"></p><div id="faq-list" class="faq-list"></div>
-        <div class="callout faq-more"><b>Looking for the exact calculations?</b> Start with <a href="#/methodology?section=strength">the club, nation and confederation hierarchy</a>, or open the full Methodology page.</div>
+        <div class="callout faq-more"><b>Looking for the exact calculations?</b> Start with <a href="#/methodology?section=strength">how club strengths and regions are estimated</a>, or open the full Methodology page.</div>
       </article>`;
-    const items = faqItems();
+    const edits = {};
+    const items = faqItems().map(([q,a]) => [q,edits[q] || a]);
     const search = document.getElementById("faq-search");
     const list = document.getElementById("faq-list");
     const count = document.getElementById("faq-count");
@@ -1514,8 +1592,9 @@
         </section>
         <article class="section prose">
           <nav class="context-actions" aria-label="Publication evidence"><a class="button button-quiet" href="#/coverage">Competition coverage</a><a class="button button-quiet" href="#/health">Source health</a><a class="button button-quiet" href="#/unresolved">Unresolved audit</a></nav>
+          <p><a href="#/associations">Archived nation ratings</a> · <a href="data/records-evidence.json">Record evidence</a> · <a href="#/results">Recent results</a></p>
           <h2>Data sources</h2><p>The discovery starting point was ${discoveryLink}. The installation accepts immutable, schema-checked snapshots and keeps every public event linked to its selected source observation. A declared adapter without a cached snapshot contributes no event rows.</p>
-          <div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="V8 source registry"><thead><tr><th>Source</th><th>Authority</th><th>Roles</th><th class="numeric">Snapshots</th><th>Status</th></tr></thead><tbody>${runtimeSources.map((source) => `<tr><td><b>${escapeHTML(source.name)}</b><span class="rating-sub">${escapeHTML(source.key)}</span></td><td>${escapeHTML(slugLabel(source.authority))}</td><td>${escapeHTML(source.roles.map(slugLabel).join(", ") || "Declared only")}</td><td class="numeric">${number(source.snapshots)}</td><td><span class="status-pill">${escapeHTML(slugLabel(source.status))}</span></td></tr>`).join("")}</tbody></table></div>
+          ${details(`Source registry (${number(runtimeSources.length)})`, `<div class="field"><label for="source-filter">Find a source</label><input id="source-filter" type="search"></div><div id="registry"></div>`)}
           <h2>Retained coverage</h2><div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Retained club match coverage by source"><thead><tr><th>Source</th><th class="numeric">Matches</th><th>First</th><th>Last</th><th class="numeric">Competitions</th></tr></thead><tbody>${sources.coverage.map((row) => `<tr><td>${escapeHTML(row.source)}</td><td class="numeric">${number(row.matches)}</td><td>${validDate(row.first)}</td><td>${validDate(row.last)}</td><td class="numeric">${number(row.competitions)}</td></tr>`).join("")}</tbody></table></div>
           <h2>Competition scope</h2><p>The rating archive contains ${number(competitions.competitions.length)} retained competition keys. The coverage report lists ${number(publication.coverage_rows)} competition-season observations and never infers completeness from a global result count.</p>
           <h2>Known limitations</h2><ul>${sources.limitations.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
@@ -1524,6 +1603,16 @@
           <div class="callout"><b>One result, one trace.</b> Every archive row retains its source family and source reference. The complete formulas, timing rules, coefficients and record eligibility gates are published on <a href="#/methodology">Methodology</a>.</div>
         </article>
       </div>`;
+    const registry = document.getElementById("registry");
+    const filter = document.getElementById("source-filter");
+    const draw = () => {
+      const term = searchKey(filter.value);
+      const rows = runtimeSources.filter(r => searchKey([r.name, r.key, r.authority, r.status].join(" ")).includes(term));
+      paged(registry, rows, page => `<div class="table-hint" aria-hidden="true">Swipe horizontally to see every column →</div><div class="table-shell"><table aria-label="Source registry"><thead><tr><th>Source</th><th>Authority</th><th>Roles</th><th class="numeric">Snapshots</th><th>Status</th></tr></thead><tbody>${page.map((source) => `<tr><td><b>${escapeHTML(source.name)}</b><span class="rating-sub">${escapeHTML(source.key)}</span></td><td>${escapeHTML(slugLabel(source.authority))}</td><td>${escapeHTML(source.roles.map(slugLabel).join(", ") || "Declared only")}</td><td class="numeric">${number(source.snapshots)}</td><td><span class="status-pill">${escapeHTML(slugLabel(source.status))}</span></td></tr>`).join("")}</tbody></table></div>`);
+    };
+    filter.addEventListener("input", draw);
+    registry.closest("details").addEventListener("toggle", syncResponsivePresentation);
+    draw();
   }
 
   function parseRoute() {
@@ -1580,6 +1669,7 @@
       const handlers = {
         home: homePage,
         rankings: rankingsPage,
+        associations: associationsPage,
         history: historyPage,
         tournaments: tournamentsPage,
         matches: matchesPage,

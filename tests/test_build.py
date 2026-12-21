@@ -1908,8 +1908,8 @@ class StaticBuildTests(unittest.TestCase):
         ]
         self.assertGreaterEqual(len(copa_1959), 2)
         self.assertTrue(all("1959" in label for label in copa_1959))
-        self.assertTrue(any("March" in label for label in copa_1959))
-        self.assertTrue(any("December" in label for label in copa_1959))
+        self.assertIn("03/1959", copa_1959)
+        self.assertIn("12/1959", copa_1959)
 
     def test_history_and_tournament_interfaces(self) -> None:
         javascript = (

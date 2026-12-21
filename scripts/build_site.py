@@ -1646,7 +1646,7 @@ def tournament_edition_label(
             return f"{first.year}–{str(last.year)[-2:]}"
         return f"{first.year}–{last.year}"
     if same_year_editions > 1:
-        return f"{first.strftime('%B')} {first.year}"
+        return f"{first.month:02d}/{first.year}"
     return str(first.year)
 
 
