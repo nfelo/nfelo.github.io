@@ -88,58 +88,20 @@ def fixture_forecasts(site, state, clubs, offsets, cov):
 
 
 def patch_js(path):
-    source=path.read_text(encoding='utf-8')
-    marker='/* NFElo regional club release */'
-    if marker in source:return
-    def once(old,new):
-        nonlocal source
-        if source.count(old)!=1:raise ValueError('Club application integration point changed: '+old[:60])
-        source=source.replace(old,new)
-    once('  function logistic10(difference)',marker+'\n'+(HERE/'forecast.js').read_text()+'\n  function logistic10(difference)')
-    once('Number(meta.parameters[crossBorder ?', 'Number((meta.world_parameters || meta.parameters)[crossBorder ?')
-    once('    const clubs = rankings.clubs;\n    const first =', '''    const posterior = decodeWorld(await getJSON("world-forecasts.json"));
-    const clubs = rankings.clubs;
-    const first =''')
-    once('const probabilities = threeWay(difference, Number(meta.parameters.draw_peak));',
-         'const probabilities = worldForecast(posterior,one.code,two.code,advantage,posterior.cut);')
-    once('      const difference = Number(one.mean) - Number(two.mean) + advantage;\n', '')
-    once('async function clubPage(code) {', 'async function clubPage(code) {\n    code = bootstrap.meta.club_redirects?.[code] || code;')
-    once('const club = payload.club;', 'const club = { ...payload.club, ...(clubMap.get(code) || {}) };')
-    once('club.active ? `current rank no. ${club.rank}`', 'club.rank ? `current rank no. ${club.rank}`')
-    once('club.active ? "Current" : "Historical"', 'club.reserve ? "Reserve team" : club.rank ? "Current" : club.active ? "Unranked" : "Historical"')
-    once('Club, nation and confederation all matter.', 'How clubs are compared')
-    once('  const rating = (value) => {', '  const rating = (value) => {\n    if (value == null) return "—";')
-    once('  const number = (value, digits = 0) => {', '  const number = (value, digits = 0) => {\n    if (value == null) return "—";')
-    once('>Nations</button>', '>Archived nation ratings</button>')
-    once('<p class="eyebrow">Opening of each year</p><h2>Rating histories</h2>',
-         '<p class="eyebrow">Archived estimates at the opening of each year</p><h2>Rating histories</h2>')
-    once('How the hierarchy works →','How the ratings work →')
-    old='Peaks are estimates after a match; match strength and upset probabilities use estimates before it. The rating reference and data coverage change over history, so this list does not establish the greatest team across eras.'
-    once(old, '')
-    once('      target.innerHTML = `${recordDefinitionHTML(definition)}<div id="record-results"></div>`;', '''      const isPeaks = name === "peaks";
-      content.querySelector(".page-heading .lede").textContent = isPeaks
-        ? "A peak is a club’s highest rating relative to the top ten at the time."
-        : "Match records and year-opening rankings use archived estimates.";
-      const introduction = isPeaks
-        ? '<p><a href="world/NFElo_Historical_Club_Peaks.html">Search all club peaks →</a></p>'
-        : recordDefinitionHTML(definition);
-      target.innerHTML = `${introduction}<div id="record-results"></div>`;''')
-    once('peakRecordsHTML(records.peaks)', 'peakRecordsHTML(records.peaks.slice(0,250))')
-    once('<div><dt>Producing result</dt>', '<div><dt>Match on peak date</dt>')
-    source=source.replace('aria-label="Post-match club peaks"','aria-label="Historical club peaks"').replace('Post-match peak','Historical peak').replace('Match that produced it','Match on peak date')
-    once('async function methodologyPage(query = new URLSearchParams()) {','''async function methodologyPage(query = new URLSearchParams()) {
-    if (bootstrap.meta.world_model && query.get("section") !== "archive") {
-      setTitle("Club ratings methodology");
-      content.innerHTML = (await getJSON("world-method.json")).html;
-      return;
-    }''')
-    once('const items = faqItems();','const edits = '+json.dumps(read(HERE/'faq.json'),ensure_ascii=False)+';\n    const items = faqItems().map(([q,a]) => [q,edits[q] || a]);')
-    once('the club, nation and confederation hierarchy','how club strengths and regions are estimated')
-    once('<p class="eyebrow">Opening of each year</p><h2>Rating history</h2>',
-         '<p class="eyebrow">Archived estimates at the opening of each year</p><h2>Rating history</h2>')
-    once('<h2>Highest-rated matches</h2></div><a href="#/records">All records', '<h2>Highest-rated archived matches</h2></div><a href="#/records">All records')
-    source=source.replace('Club, nation and confederation hierarchy','Club ratings model')
-    path.write_text(source,encoding='utf-8')
+    """Populate only the data and forecast helpers in the shared club interface."""
+    source = path.read_text(encoding="utf-8")
+    marker = "/* NFElo regional club release */"
+    if marker in source:
+        return
+    inserts = {
+        "  /* Insert regional forecast helpers */": marker + "\n" + (HERE / "forecast.js").read_text(encoding="utf-8"),
+        "    const edits = {};": "    const edits = " + json.dumps(read(HERE / "faq.json"), ensure_ascii=False) + ";",
+    }
+    for key, value in inserts.items():
+        if source.count(key) != 1:
+            raise ValueError("Missing or repeated club interface placeholder " + key)
+        source = source.replace(key, value)
+    path.write_text(source, encoding="utf-8")
 
 
 def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, source_parts=None):
@@ -232,7 +194,7 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
             release = read(world/'generation.json')
             publish_history_revisions(data, db, source_parts, {k: release[k] for k in ('model','upstream','overlay')})
     publish_club_profiles(data)
-    method=(HERE/'method.html').read_text().replace('@@DATE@@',state.through)
+    method=(HERE/'method.html').read_text().replace('@@DATE@@','/'.join(reversed(state.through.split('-'))))
     for key,cut in [('england','20'),('south_america','50')]:
         group=uncertainty['counts'][key].get(cut)
         if group:

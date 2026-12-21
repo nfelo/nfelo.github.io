@@ -240,7 +240,8 @@ const syncTabletRankingPresentation = () => {
   const tablet = typeof window.matchMedia === "function"
     && window.matchMedia("(min-width: 901px) and (max-width: 1180px)").matches;
   desktop.toggleAttribute("hidden", tablet);
-  cards.toggleAttribute("data-q8-tablet", tablet);
+  if (tablet) cards.setAttribute("data-q8-tablet", "true");
+  else cards.removeAttribute("data-q8-tablet");
 };
 
 let q8ResponsiveFrame = 0;
@@ -535,26 +536,26 @@ const queueQ8ResponsivePresentation = () => {
     }
     return `#/predict?${query.toString()}`;
   };
+  // Keep ISO values for links and sorting. Respect partial historical dates.
   const validDate = (value) => {
-    const [year, month, day] = String(value).split("-");
-    if (month === "00") return year;
-    if (day === "00") return `${month}/${year}`;
-    const parsed = new Date(`${value}T00:00:00Z`);
-    return Number.isNaN(parsed.valueOf()) ? value : `${day}/${month}/${year}`;
+    const parts = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(String(value ?? ""));
+    if (!parts) return escapeHTML(value || "—");
+    const [, year, month, day] = parts;
+    if (!month || month === "00") return year;
+    if (!day || day === "00") return `${month}/${year}`;
+    return `${day}/${month}/${year}`;
   };
-  const fixtureDate = (fixture) => fixture.date_precision === "month"
-    ? `Date TBC · ${new Date(`${fixture.date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).toUpperCase()}`
-    : validDate(fixture.date);
-  const fixtureSite = (fixture) => Number(fixture.home_sign) === 1 ? "H" : Number(fixture.home_sign) === -1 ? "A" : "N";
   const validTimestamp = (value) => {
     const parsed = new Date(value);
-    return Number.isNaN(parsed.valueOf())
-      ? "—"
-      : parsed.toLocaleString("en-GB", {
-          year: "numeric", month: "short", day: "numeric",
-          hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short",
-        });
+    if (!value || Number.isNaN(parsed.valueOf())) return "—";
+    const iso = parsed.toISOString();
+    return `${validDate(iso.slice(0, 10))} · ${iso.slice(11, 16)} UTC`;
   };
+
+  const fixtureDate = (fixture) => fixture.date_precision === "month"
+    ? `Date TBC · ${validDate(fixture.date.slice(0, 7))}`
+    : validDate(fixture.date);
+  const fixtureSite = (fixture) => Number(fixture.home_sign) === 1 ? "H" : Number(fixture.home_sign) === -1 ? "A" : "N";
   const teamURL = (code, date = "") => `#/team/${encodeURIComponent(code)}${date ? `?date=${encodeURIComponent(date)}` : ""}`;
   const teamLink = (code, name, date = "") => `<a class="team-link" href="${teamURL(code, date)}">${escapeHTML(publicTeamName(name))}</a>`;
   const cleanRouteURL = (section, value = "", query = new URLSearchParams()) => {
@@ -4775,7 +4776,7 @@ function renderFAQ() {
             <div class="formula">B = [${number(2 * f.goal_prior_matches * f.goal_prior_per_team, 0)} + previous goals] / [${number(2 * f.goal_prior_matches)} + 2(previous matches)]<br>g = ${number(f.parameters.gap_scale, 1)} ln[E/(1−E)]<br>λ₁ = B exp(g/2+A₁−D₂)<br>λ₂ = B exp(−g/2+A₂−D₁)</div>
             <p>Attack and defence residuals decay as <code>exp(−${number(f.parameters.annual_decay, 1)}t)</code> and learn with rate ${number(f.parameters.learning_rate, 2)} after every forecast on the date has been stored.</p>
             <div class="formula">Ppool = ${number(f.calibration.nfelo_weight, 4)}Pnetwork + ${number(f.calibration.score_weight, 4)}Pscore<br>Pfinal = Pnetwork + t(Ppool−Pnetwork)</div>
-            <p>At each January boundary, the draw adjustment, probability powers and pool weight are fitted from only the preceding ${number(f.calibration_window_years)} complete years. For ${yearNumber(f.calibration.year)}, that means ${number(f.calibration.training_matches)} matches from ${yearNumber(f.calibration.training_first_year)}–${yearNumber(f.calibration.training_last_year)}. Coefficients are fixed to ${number(f.calibration_precision_decimals)} decimal places before use.</p>
+            <p>At the start of each year, the draw adjustment, probability powers and pool weight are fitted from only the preceding ${number(f.calibration_window_years)} complete years. For ${yearNumber(f.calibration.year)}, that means ${number(f.calibration.training_matches)} matches from ${yearNumber(f.calibration.training_first_year)}–${yearNumber(f.calibration.training_last_year)}. Coefficients are fixed to ${number(f.calibration_precision_decimals)} decimal places before use.</p>
           </details>
           <details class="method-details">
             <summary>Exact-score table</summary>
@@ -4894,7 +4895,7 @@ function renderFAQ() {
           <h2>Data sources</h2>
           <p>Historical results and team labels are based on <a href="https://eloratings.net/" rel="external">World Football Elo Ratings</a>. The <a href="https://github.com/nfelo/nfelo.github.io" rel="external">source code and build history are available on GitHub</a>. Recent results use the CC0-licensed <a href="https://github.com/martj42/international_results" rel="external">international_results dataset</a> and the public-domain <a href="https://github.com/openfootball/worldcup.json" rel="external">OpenFootball World Cup feed</a>. Future fixtures use World Football Elo Ratings' cross-confederation schedule, supplemented by <a href="https://www.thesportsdb.com/" rel="external">TheSportsDB</a> for richer competition details. Duplicate events are merged and conflicting scores stop publication.</p>
           <h2>Automatic updates</h2>
-          <p>When new results arrive, the entire history is recalculated by complete matchday. Every match on a known date is forecast from the same frozen strength, scoring and country-venue states, then all of that date's evidence is learned. Rating parameters and the forecast-layer structure remain fixed during routine updates. Once each January, probability calibration is refitted from the preceding eight complete calendar years; this does not alter strength ratings or the country-venue formula.</p>
+          <p>When new results arrive, the entire history is recalculated by complete matchday. Every match on a known date is forecast from the same frozen strength, scoring and country-venue states, then all of that date's evidence is learned. Rating parameters and the forecast-layer structure remain fixed during routine updates. At the start of each year, probability calibration is refitted from the preceding eight complete calendar years; this does not alter strength ratings or the country-venue formula.</p>
           <h2>One rating across the whole site</h2>
           <p>Current and historical rankings, tournament snapshots, nation peaks and every record table all use the same evidence-adjusted NFELO formula. History is reconstructed from compact global network snapshots, so a connected team’s rating can reflect other teams’ results even when it did not play that day. The latest History table and Current Rankings are checked for identical membership, order and displayed values on every build.</p>
           <h2>Teams covered</h2>
