@@ -235,6 +235,10 @@ def run(repo, out, work, previous, workers):
         if current.through!=sync['through']:raise ValueError('Rating cutoff differs from result feed')
         off,cov=adjusted(history,current.through,True)
         info=publish(stage,world,current,roster(db),history,off,cov,sync,db,source_parts)
+        from trends import publish_trends
+        compiled(work)
+        with tempfile.TemporaryDirectory(dir=root, prefix='movement-') as temp:
+            publish_trends(stage, db, Path(temp))
         from standalone import render
         render(stage)
         write_json(world/'status.json',dict(**info,through=current.through,retained=sync['matches'],

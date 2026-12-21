@@ -96,7 +96,8 @@ class RomanticEditorialFeminineTabletV8Tests(unittest.TestCase):
         for value in (
             "const syncTabletRankingPresentation = () =>",
             'desktop.toggleAttribute("hidden", tablet)',
-            'cards.toggleAttribute("data-q8-tablet", tablet)',
+            'if (tablet) cards.setAttribute("data-q8-tablet", "true")',
+            'else cards.removeAttribute("data-q8-tablet")',
             'window.matchMedia("(min-width: 901px) and (max-width: 1180px)")',
         ):
             self.assertIn(value, self.app)
