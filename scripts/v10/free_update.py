@@ -110,6 +110,11 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
  for s,saved,refresh in due:
   old=json.loads(saved[0]) if saved else None
   if archive and s['provider']=='fotmob':
+   if s['id']=='fotmob-10074':
+    from cup_brackets import hong_kong_draw
+    records=c.execute("SELECT payload FROM observations WHERE source=? ORDER BY event_id",(s['id'],))
+    current={r['id'] for r in old or []}
+    old=(old or [])+[r for r in hong_kong_draw(json.loads(p) for p, in records) if r['id'] not in current]
    health.append(dict(source=s['id'],archive_only=True,status='archived' if saved else 'unavailable',rows=len(old or []),
                       last_success=saved[1] if saved else None,
                       error=None if saved else 'No saved records for this retired feed'))

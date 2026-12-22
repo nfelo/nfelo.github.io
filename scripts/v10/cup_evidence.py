@@ -73,6 +73,10 @@ SINGLE = {
     '195': {'final'}, '133': {'1','4'}, '206': {'1'}, '137': {'1','2'},
     '330': {'1'}, '278': {'3'}, '224': {'4'}, '242': {'4'}, '209': {'2'},
     '132': {'1'}, '142': {'2'}, '134': {'8'},
+    # Copa del Rey first round. The two-leg semi-finals remain excluded.
+    # https://rfef.es/es/noticias/disenada-la-primera-eliminatoria-de-la-copa-del-rey-mapfre-202526
+    '138': {'1'},
+    '10074': {'final'},  # Saudi Super Cup
     # League play-offs, deciders and group tiebreakers.
     '8944': {'1/4'}, '9296': {'championship - quarter-finals'},
     '8938': {'3','4','5','1/4'}, '9126': {'championship decider'},

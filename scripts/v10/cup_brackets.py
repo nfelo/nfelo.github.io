@@ -14,6 +14,31 @@ LABELS = {'6184': 'Al Qadisiyah Saudi Club', '2176': 'Al Ahli Saudi Club',
           '4453': 'Al Nassr Saudi Club', '5397': 'Al Kholood Saudi Club'}
 
 
+def hong_kong_draw(saved):
+    """Replay dated observations from the edition no longer in the raw feed."""
+    # https://www.saff.com.sa/championship.php?id=329
+    draw = {
+        '4882745': ('2025-08-19', '101918', '8577', 'F', 2, 1),
+        '4888240': ('2025-08-20', '101919', '2530', 'F', 1, 5),
+        '4882747': ('2025-08-23', '101918', '2530', 'P', 2, 2),
+    }
+    for row in saved:
+        expected = draw.get(row.get('id'))
+        raw = row.get('raw_status') or {}
+        if (not expected or row.get('provider')!='fotmob' or row.get('season')!=2025
+                or row.get('leg') not in (None,0) or row.get('aggregate_before_home') is not None
+                or raw.get('finished') is not True or raw.get('cancelled') is not False
+                or raw.get('awarded') is not False or row.get('venue_country') not in (None,'Hong Kong')
+                or row.get('reasons') not in (None,[],['knockout_leg_context_missing'])):
+            continue
+        actual = tuple(row.get(k) for k in ('date','home_id','away_id','status','home_goals','away_goals'))
+        if (actual!=expected or (row.get('kickoff') or '')[:10]!=expected[0]
+                or raw.get('scoreStr')!=f'{expected[4]} - {expected[5]}'):
+            continue
+        yield dict(row, leg=0, neutral=True, venue_country='Hong Kong', central_host='Hong Kong',
+                   lifecycle='result', reasons=[], round_name='final' if expected[3]=='P' else 'Semifinals')
+
+
 def published_rows(as_of):
     rows = {}
     for mid, (date, home, away, stage, result) in SAUDI.items():

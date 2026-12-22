@@ -2,12 +2,25 @@
 from datetime import datetime, date, timedelta, timezone
 from unittest import TestCase
 from unittest.mock import Mock
-from cup_brackets import bracket
+from cup_brackets import bracket, hong_kong_draw
 from free_update import refresh_due
 from test_cup_rounds import match, SOURCES
 
 
 class CupRefreshTests(TestCase):
+    def test_hong_kong_edition_rechecks_archived_result_and_venue(self):
+        row=dict(provider='fotmob',id='4882745',season=2025,date='2025-08-19',
+                 kickoff='2025-08-19T12:00:00Z',home_id='101918',away_id='8577',
+                 home_goals=2,away_goals=1,status='F',leg=None,neutral=False,
+                 raw_status=dict(scoreStr='2 - 1',finished=True,cancelled=False,awarded=False),
+                 lifecycle='unresolved',reasons=['knockout_leg_context_missing'])
+        result,=hong_kong_draw([row])
+        self.assertEqual((result['neutral'],result['central_host'],result['leg'],result['lifecycle']),
+                         (True,'Hong Kong',0,'result'))
+        for change in (dict(leg=2),dict(id='6456725'),dict(date='2026-12-19'),dict(away_goals=2),
+                       dict(away_id='2530'),dict(reasons=['wrong_identity']),dict(venue_country='Kuwait')):
+            self.assertFalse(list(hong_kong_draw([dict(row,**change)])))
+
     def test_single_leg_stages_are_scoped(self):
         for route,stage in [('eng.league_cup','quarterfinals'), ('esp.copa_del_rey','round-of-32'),
                             ('ger.dfb_pokal','round-of-16'), ('ita.coppa_italia','round-of-16'),

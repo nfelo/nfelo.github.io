@@ -18,6 +18,14 @@ def knockout(**change):
 
 
 class PhaseAndRegistrationTests(unittest.TestCase):
+    def test_spanish_first_round_extra_time(self):
+        # https://www.laliga.com/partido/temporada-2025-2026-copa-del-rey-ud-poblense-ce-sabadell-3
+        row=knockout(id='4996012',date='2025-10-29',status='E',away_goals=2)
+        row['raw_status'].update(scoreStr='1 - 2',reason=dict(short='AET',longKey='afterextra'))
+        self.assertEqual(phase_outcome(row,'fotmob-138'),1)
+        for change in (dict(round_name='semifinals'),dict(leg=2),dict(status='P'),dict(away_goals=1)):
+            self.assertIsNone(phase_outcome(dict(row,**change),'fotmob-138'))
+
     def test_strict_phase_marker(self):
         row=knockout()
         self.assertEqual(phase_outcome(row,'fotmob-132'),1)
