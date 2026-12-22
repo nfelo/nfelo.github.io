@@ -129,6 +129,10 @@ def confirmed_fotmob(source, event):
 
 
 def confirmed_playoff(source, event):
+    if source=='espn-fra.1.promotion.relegation' and event.get('kind')=='playoff':
+        return (tuple(event.get(k) for k in ('id','date','home_id','away_id','status','leg',
+                'home_goals','away_goals','home_shootout','away_shootout','aggregate_before_home'))==
+                ('401871811','2026-05-15','178','7719','P',0,0,0,7,6,None))
     ref=source+':'+str(event.get('id'))
     return (event.get('provider')=='espn' and event.get('kind')=='league' and event.get('leg')==0
             and event.get('aggregate_before_home') is None and

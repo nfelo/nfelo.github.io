@@ -194,6 +194,15 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
   c.commit()
   enabled={s['id'] for s,_ in batches}
   obs=[(sid,json.loads(p)) for sid,p in c.execute('SELECT source,payload FROM observations ORDER BY source,event_id') if sid in enabled]
+  from reviewed_playoffs import apply,ROUTES
+  apply(obs)
+  for item in health:
+   if item['source'] in ROUTES:
+    rows=[r for sid,r in obs if sid==item['source']]
+    item['normalised_results']=sum(r['lifecycle']=='result' for r in rows)
+    item['held']=sum(r['lifecycle']=='unresolved' for r in rows)
+    if item['status'] in ('healthy','partial'):
+     item['status']='partial' if item['held'] or item.get('archive_warnings') else 'healthy'
   if archive:obs=prefer_live_schedules(obs)
   transport={'http_requests':f.requests,'unchanged_responses':f.unchanged}
   if isinstance(f,live.Fetcher):
