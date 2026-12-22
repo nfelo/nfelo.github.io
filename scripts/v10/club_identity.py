@@ -350,6 +350,9 @@ class Resolver:
   return next(iter(days))
  def tier(self,club,day,source):
   if source['kind']=='league' and source.get('tier'):return source['tier']
+  if (source.get('id') in ('espn-fra.coupe_de_france','espn-esp.copa_del_rey') and
+      date(2026,7,1)<=day<date(2027,7,1) and club in getattr(self,'cup_tiers',{})):
+   return self.cup_tiers[club]
   registered=getattr(self,'season_tiers',{})
   # None is reviewed non-membership. A missing key remains unknown.
   if source['kind']!='league' and (club,day.year) in registered and registered[club,day.year] is None:

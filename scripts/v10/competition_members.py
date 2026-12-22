@@ -86,6 +86,17 @@ def admit(resolver, batches, normalise):
                 and resolver.clubs[idx]['country'] == m['country']):
             resolver.season_tiers[idx, 2026] = m['tier']
 
+    # A historic league appearance need not describe a club's current cup division.
+    # Use the published draw only within that French or Spanish season.
+    resolver.cup_tiers = {codes[k]['club']: tier for k, tier in REVIEW['cup_tiers_2026_27'].items()
+                          if k in codes}
+    for m in REVIEW['entries']:
+        if m['country'] in ('france', 'spain'):
+            idx = resolver.bindings.get(('espn', m['espn']))
+            if idx is not None and resolver.clubs[idx]['identity'] == 'fotmob:' + m['fotmob']:
+                resolver.cup_tiers[idx] = m['tier']
+                resolver.season_tiers.pop((idx, 2026), None)
+
     # Virunga had no new league assignment. Apply the archive's last
     # recorded division rule to its verified 2025/26 Ligue 2 membership.
     virunga = codes.get('c21b897f893dc')

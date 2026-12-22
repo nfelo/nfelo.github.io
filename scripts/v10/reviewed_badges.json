@@ -1,4 +1,8 @@
 [
+  {"route": "gsa-81669", "badge": "2176", "label": "Al Ahli Saudi Club", "code": "c56b09547c89f", "name": "Al Ahli", "country": "saudi-arabia"},
+  {"route": "gsa-81669", "badge": "4453", "label": "Al Nassr Saudi Club", "code": "ca28ce9abc53e", "name": "Al Nassr", "country": "saudi-arabia"},
+  {"route": "gsa-81669", "badge": "6184", "label": "Al Qadisiyah Saudi Club", "code": "cf5e4f1861d27", "name": "Al-Qadsiah", "country": "saudi-arabia"},
+  {"route": "gsa-81669", "badge": "5397", "label": "Al Kholood Saudi Club", "code": "c8a4dec0c9edb", "name": "Al Kholood", "country": "saudi-arabia"},
   {"route": "gsa-77629", "badge": "11527", "label": "SV Atlétiko Flamingo", "code": "c7129223cd4e9", "name": "Atletiko Flamingo", "country": "bonaire"},
   {"route": "gsa-77629", "badge": "11525", "label": "SV Uruguay", "code": "cbf8e7636c2c1", "name": "Bonaire SV Uruguay", "country": "bonaire"},
   {"route": "gsa-77629", "badge": "15087", "label": "SV Real Rincón", "code": "c9c622633503c", "name": "Bonaire Real Rincon", "country": "bonaire"},

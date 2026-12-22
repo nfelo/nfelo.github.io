@@ -69,6 +69,15 @@ def prefer_live_schedules(observations):
     return selected
 
 
+def refresh_due(source,checked_at,clock):
+ """A full league day must not wait behind yesterday's afternoon snapshot."""
+ hours=source.get('refresh_hours',20)
+ if source['provider']=='espn':
+  hours=min(6,hours)
+  if checked_at.date()<clock.date():return True
+ return (clock-checked_at).total_seconds()>=3600*hours
+
+
 def collect(root,config,as_of,fetcher=None,bootstrap=True):
  c=live.state_db(root);f=fetcher or live.Fetcher(root,c,config.get('http_timeout',20));health=[];batches=[]
  c.executescript('CREATE TABLE IF NOT EXISTS source_fetch_reports(source TEXT PRIMARY KEY,payload TEXT); CREATE TABLE IF NOT EXISTS raw_routes(source TEXT PRIMARY KEY,payload TEXT,checked_at TEXT); CREATE TABLE IF NOT EXISTS source_catalogue(id TEXT PRIMARY KEY,payload TEXT,checked_at TEXT);')
@@ -89,7 +98,7 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
  for s in sources:
   saved=c.execute('SELECT payload,checked_at FROM raw_routes WHERE source=?',(s['id'],)).fetchone()
   parser=c.execute('SELECT payload FROM source_catalogue WHERE id=?',(s['id']+'-parser',)).fetchone()
-  refresh=not saved or not parser or parser[0]!=parser_sha or (clock-datetime.fromisoformat(saved[1])).total_seconds()>=3600*s.get('refresh_hours',20)
+  refresh=not saved or not parser or parser[0]!=parser_sha or refresh_due(s,datetime.fromisoformat(saved[1]),clock)
   if s['provider']=='gsa':
    retry=c.execute('SELECT 1 FROM source_catalogue WHERE id=?',(s['id']+'-retry',)).fetchone()
    refresh=refresh or bool(retry)
@@ -109,7 +118,10 @@ def collect(root,config,as_of,fetcher=None,bootstrap=True):
   try:
    if refresh:
     boot=c.execute('SELECT payload FROM source_catalogue WHERE id=?',(s['id']+'-bootstrap',)).fetchone()
-    if s['provider']=='gsa':
+    if s.get('bracket'):
+     from cup_brackets import bracket
+     rows=bracket(s,f,as_of,old or [])
+    elif s['provider']=='gsa':
      from wider_sources import collect_gsa
      rows=collect_gsa(s,f,as_of,c,old or [])
     else:rows=load_route(s,f,as_of,bootstrap=bootstrap and (not boot or boot[0]!=str(as_of.year)))

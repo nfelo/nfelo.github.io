@@ -95,7 +95,7 @@ def espn_tie(r,source,slug):
  if r['leg'] or any(r.get(side+'_aggregate') is not None for side in ('home','away')) or re.search(r'\baggregate\b',notes,re.I):
   raise ValueError('single_match_stage_has_aggregate_or_leg')
  r.update(leg=0,round_name=slug.replace('-',' ').title(),round_source='reviewed_format:'+edition+':'+slug)
- if slug=='final' and r['season'] in source.get('neutral_finals',[]):
+ if slug in source.get('neutral_rounds',[]) or (slug=='final' and r['season'] in source.get('neutral_finals',[])):
   r['neutral']=True
  if r.get('venue_country') in source.get('neutral_hosts',{}).get(edition,[]):
   r['neutral']=True
