@@ -1,8 +1,8 @@
 {
   "calibration_matches": 699,
-  "fit_matches": 1695360,
+  "fit_matches": 1695378,
   "forecast_fixtures": 2743,
-  "future_fixtures": 2766,
+  "future_fixtures": 2748,
   "modeled_clubs": 10803,
   "offsets": [
     39.194468302876174,
@@ -13,6 +13,6 @@
     60.80980314331077
   ],
   "ranked_clubs": 2403,
-  "retained": 1698955,
+  "retained": 1698973,
   "through": "2026-12-24"
 }
