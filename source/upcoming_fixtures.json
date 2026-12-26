@@ -5,7 +5,7 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-26T03:04:48+00:00",
+  "checked_at": "2026-12-26T13:30:01+00:00",
   "fixtures": [
     {
       "date": "2027-01-09",
@@ -3612,6 +3612,34 @@
       "team2_code": "SG",
       "team1_name": "Tajikistan",
       "team2_name": "Singapore",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
+    },
+    {
+      "date": "2027-12-31",
+      "date_precision": "day",
+      "team1_code": "KR",
+      "team2_code": "VN",
+      "team1_name": "South Korea",
+      "team2_name": "Vietnam",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
+    },
+    {
+      "date": "2027-12-31",
+      "date_precision": "day",
+      "team1_code": "AE",
+      "team2_code": "YE",
+      "team1_name": "United Arab Emirates",
+      "team2_name": "Yemen",
       "tournament_code": "AC",
       "tournament_name": "Asian Cup",
       "city": "",
