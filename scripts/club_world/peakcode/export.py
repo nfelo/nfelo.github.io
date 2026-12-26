@@ -20,7 +20,7 @@ RULES = dict(
     title="Historical club peaks",
     measure="Estimated club strength relative to the ten strongest active clubs in the same internationally connected match network on the peak date. Their mean is 2,000.",
     order="Highest eligible mean first. Within a club, equal means use the earliest date. Equal club peaks use the club identifier.",
-    eligibility="At least 50 retained matches and a same-date standard deviation of at most 145 points. In the preceding 730 days, including the peak date, the club and benchmark must share a match network that stays connected after any one opponent pairing is removed. It must contain two interregional competition pairings involving four different clubs. The largest such group supplies the reference.",
+    eligibility="At least 50 retained matches and a same-date standard deviation of at most 145 points. Using the 730 days ending on the peak date, select the largest group that stays connected when any one opponent pairing is removed. The club and benchmark must belong to that group. Skip the date unless the group contains two interregional tournament pairings involving four distinct clubs.",
     interpretation="The model uses the full dated archive to reconstruct past strength. Historical coverage varies by era and association. Intervals describe the score on a selected date."
 )
 

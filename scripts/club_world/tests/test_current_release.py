@@ -8,9 +8,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from club_lineage import RESERVES, consolidate
 from world_model import Current, december_contrasts
 from review_current import review
+from update import compatible_state
 
 
 class CurrentRelease(unittest.TestCase):
+    def test_peak_migration_is_exact_and_directional(self):
+        before = 'c148ca2cd3361ffc5825878264949203b6d22c317c08e7965aca148f9b87ab08'
+        after = '2912fe253ccc6f4c4362341e2d0cf605789bbb55c40dae1112d86f97c351b78c'
+        self.assertTrue(compatible_state(before, after))
+        self.assertTrue(compatible_state(after, after))
+        self.assertFalse(compatible_state(after, before))
+        self.assertFalse(compatible_state('unrelated', after))
+        self.assertFalse(compatible_state(before, 'unrelated'))
+
     def test_eligibility_and_benchmark_use_the_same_teams(self):
         current = Current.__new__(Current)
         current.codes = np.array(['qualifies','few','inactive','too_new',sorted(RESERVES)[0],'second'])

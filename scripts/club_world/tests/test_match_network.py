@@ -30,12 +30,9 @@ def exhaustive(n, records):
     for e in edges:
         after=components(e)
         stable={k:group & after[k] for k,group in stable.items()}
-    eligible=set()
-    for group in stable.values():
-        ties=[set(e) for e in intl if set(e)<=group]
-        if any(t.isdisjoint(u) for t in ties for u in ties):
-            eligible.add(tuple(sorted(group)))
-    return set(min(eligible,key=lambda x:(-len(x),x[0]))) if eligible else set()
+    largest = min(stable.values(), key=lambda group: (-len(group), min(group)))
+    ties = [set(edge) for edge in intl if set(edge) <= largest]
+    return largest if any(t.isdisjoint(u) for t in ties for u in ties) else set()
 
 
 class TestPeakNetwork(unittest.TestCase):
@@ -66,6 +63,23 @@ class TestPeakNetwork(unittest.TestCase):
     def test_domestic_games_do_not_create_international_evidence(self):
         rows=[(1,i,j,0) for i in range(8) for j in range(i+1,8)]
         self.assertEqual(self.run_network(8,rows,[1],5),[set()])
+
+    def test_skip_smaller_group_during_loss_of_international_links(self):
+        # Cycle A has five clubs. Cycle B has four and qualifies throughout.
+        # At day 4 A's two interregional results expire, but its domestic cycle remains.
+        a = [(2,i,(i+1)%5,0) for i in range(5)]
+        b = [(2,5+i,5+(i+1)%4,int(i%2==0)) for i in range(4)]
+        links = [(d,i,i+1,1) for d in (1,5) for i in (0,2)]
+        # Refresh both cycles on day 5 so only A's international evidence lapses.
+        rows = a+b+links+[(5,h,v,f) for _,h,v,f in a+b]
+        self.assertEqual(self.run_network(9,rows,[2,3,4,5],3),
+                         [set(range(5)),set(range(5)),set(),set(range(5))])
+
+    def test_ties_use_club_order_before_checking_international_links(self):
+        cycles = [(1,k+i,k+(i+1)%4,int(k==4 and i%2==0))
+                  for k in (0,4) for i in range(4)]
+        rows = cycles + [(2,0,1,1),(2,2,3,1)]
+        self.assertEqual(self.run_network(8,rows,[1,2],3),[set(),set(range(4))])
 
     def test_matches_bruteforce_after_every_pair_is_removed(self):
         rng=random.Random(17813)

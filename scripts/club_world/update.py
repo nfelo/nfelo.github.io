@@ -18,8 +18,18 @@ os.environ['OPENBLAS_NUM_THREADS']='1'
 os.environ['OMP_NUM_THREADS']='1'
 # The peak comparison changed between these releases. The underlying club fit,
 # its current-state draws and the dated regional calibration are compatible.
-PEAK_REVISION = ('2c4c35f27a00b598967e4d3c58f009957340b7d0b230805e4db3be592bc696db',
-                 '91291b89c0362cbbba1db9bbf66fa28b2bcb80d74feb3f6f379d7ee8ea1c78c5')
+PEAK_REVISIONS = {
+    ('2c4c35f27a00b598967e4d3c58f009957340b7d0b230805e4db3be592bc696db',
+     '91291b89c0362cbbba1db9bbf66fa28b2bcb80d74feb3f6f379d7ee8ea1c78c5'),
+    # Largest robust group first. Only the historical eligibility and export changed.
+    ('c148ca2cd3361ffc5825878264949203b6d22c317c08e7965aca148f9b87ab08',
+     '2912fe253ccc6f4c4362341e2d0cf605789bbb55c40dae1112d86f97c351b78c'),
+}
+
+
+def compatible_state(previous, current):
+    # Reuse current estimates and calibration only. Peak exports require the exact model.
+    return previous == current or (previous, current) in PEAK_REVISIONS
 
 
 def paths(data):
@@ -210,7 +220,7 @@ def run(repo, out, work, previous, workers):
             if not (fit/'selected.json').is_file():rank(sync['through'],fit,workers)
             package_fit(fit,world,sync['through'])
             prior=[(p,g) for p,g in candidates if g['through']<=sync['through']
-                   and (g['model']==model or (g['model'],model)==PEAK_REVISION)]
+                   and compatible_state(g['model'],model)]
             best=max(prior,key=lambda pg:pg[1]['through'])[0] if prior else None
             same_inputs=next((p for p,g in prior if g['upstream']==source_key
                               and g['overlay']==sync['overlay'] and g['through']==sync['through']),None)

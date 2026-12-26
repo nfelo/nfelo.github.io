@@ -130,9 +130,11 @@ int world_support(int n, int pairs, int games, int dates, int window,
         for (int v=0; v<n; ++v) {
             if (!entered[v]) continue;
             int block=label[v];
-            if (qualifies[block] && (biggest<0 || size[block]>size[biggest])) biggest=block;
+            /* Choose the largest robust block before checking international evidence.
+               A smaller block must not replace the benchmark when the largest fails. */
+            if (biggest<0 || size[block]>size[biggest]) biggest=block;
         }
-        if (biggest>=0)
+        if (biggest>=0 && qualifies[biggest])
             for (int i=0; i<seen; ++i) {
                 int v=order[i];
                 if (label[v]==biggest) row[v>>3] |= (uint8_t)(1u << (v & 7));
