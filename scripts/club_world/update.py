@@ -73,6 +73,8 @@ def verified_snapshot(candidate):
     d=read(candidate/'generation.json')
     for name in ('state.npz','calibration-history.json','peak-records.json','peak-summary.json','NFElo_Historical_Club_Peaks.html','historical-peaks.csv'):
         if d.get('files',{}).get(name)!=sha(candidate/name):raise ValueError('Snapshot differs: '+str(candidate/name))
+    if 'league_feed_sha256' in d and sha(candidate/'league-forecasts.json')!=d['league_feed_sha256']:
+        raise ValueError('League forecast archive differs from the published generation')
     return d
 
 
@@ -156,7 +158,10 @@ def republish_profiles(site, bundle):
             raise ValueError('Rating cutoff differs from the reviewed results')
         history = read(world / 'calibration-history.json')
         offsets, covariance = adjusted(history, state.through, True)
-        publish(site, world, state, roster(db), history, offsets, covariance, sync, db, files)
+        from league_layer import apply
+        clubs=roster(db)
+        state=apply(world,db,state,clubs,[(world,release),(ROOT/'seed',verified_snapshot(ROOT/'seed'))])
+        publish(site, world, state, clubs, history, offsets, covariance, sync, db, files)
 
 
 def swap(temp, target):
@@ -245,9 +250,12 @@ def run(repo, out, work, previous, workers):
         current=Current(world/'state.npz')
         if current.through!=sync['through']:raise ValueError('Rating cutoff differs from result feed')
         off,cov=adjusted(history,current.through,True)
-        info=publish(stage,world,current,roster(db),history,off,cov,sync,db,source_parts)
+        from league_layer import apply
+        clubs=roster(db)
+        current=apply(world,db,current,clubs,candidates)
+        info=publish(stage,world,current,clubs,history,off,cov,sync,db,source_parts)
         from prospective import publish as collect_forecasts
-        collect_forecasts(stage,[previous,out/'world',source/'world'],current,roster(db),off,cov,db)
+        collect_forecasts(stage,[previous,out/'world',source/'world'],current,clubs,off,cov,db)
         from trends import publish_trends
         compiled(work)
         with tempfile.TemporaryDirectory(dir=root, prefix='movement-') as temp:

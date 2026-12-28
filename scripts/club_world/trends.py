@@ -13,7 +13,7 @@ def anniversary(day):
         return d.replace(year=d.year - 1, day=28).isoformat()
 
 
-def prior_rankings(db, cutoff, clubs, history, work):
+def prior_rankings(db, cutoff, clubs, history, work, league=None):
     """Refit the existing mean model through cutoff. Ranking requires no variance estimate."""
     import numpy as np
     from compute import fitted
@@ -37,6 +37,8 @@ def prior_rankings(db, cutoff, clubs, history, work):
                 or seen[i] < day_number(cutoff) - ACTIVE_DAYS):
             continue
         mu = means[i] + offsets[INDEX[clubs[code]['strength_region']]]
+        if league is not None:
+            mu += league[code]
         eligible.append((code, float(mu)))
     eligible.sort(key=lambda r: (-r[1], r[0]))
     if len(eligible) < 10:
@@ -54,7 +56,10 @@ def publish_trends(site, db, work):
     through = generation['through']
     cutoff = anniversary(through)
     history = json.loads((world / 'calibration-history.json').read_bytes())
-    previous = prior_rankings(db, cutoff, roster(db), history, work)
+    from league_layer import prior_shift
+    clubs = roster(db)
+    shifts = prior_shift(world, db, clubs, cutoff)
+    previous = prior_rankings(db, cutoff, clubs, history, work, shifts)
     # Regulation-time outcomes use the same order as the prediction model (home, draw, away).
     form = database_rows(db, """
         WITH games AS (

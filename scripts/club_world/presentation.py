@@ -31,11 +31,13 @@ def write(path, data):
 
 def matchup_packet(state, table, offsets, cov):
     # Store every participant in state order so float32 rows retain covariance across clubs.
+    from league_layer import browser_inputs
     nodes,weights=quadrature()
-    return dict(through=state.through,cut=state.cut,draw_count=len(state.draws),drift=DRIFT,
+    samples,groups,joint=browser_inputs(state,table,cov)
+    return dict(through=state.through,cut=state.cut,draw_count=len(samples),drift=DRIFT,
         keys=list(map(str,state.codes)),mu=(state.mean + np.asarray([offsets[INDEX[r['strength_region']]] for r in table])).tolist(),
-        region=[INDEX[r['strength_region']] for r in table],last=state.last.tolist(),cov=cov.tolist(),nodes=nodes.tolist(),
-        weights=weights.tolist(),draws=base64.b64encode(np.ascontiguousarray(state.draws.T,dtype='<f4').tobytes()).decode())
+        region=groups,last=state.last.tolist(),cov=joint.tolist(),nodes=nodes.tolist(),
+        weights=weights.tolist(),draws=base64.b64encode(np.ascontiguousarray(samples.T,dtype='<f4').tobytes()).decode())
 
 
 def fixture_forecasts(site, state, clubs, offsets, cov):
@@ -75,7 +77,7 @@ def fixture_forecasts(site, state, clubs, offsets, cov):
             means,var=state.contrast(homes,aways,[g[0]['date'] for g in eligible],[g[3] for g in eligible])
             dm,dv=change([clubs[k]['strength_region'] for k in homes],[clubs[k]['strength_region'] for k in aways],offsets,cov)
             for (r,_,_,_),p in zip(eligible,probabilities(means+dm,var+dv)):
-                r['forecast']=dict(frozen_after=state.through,method='Regional club model, joint regulation-time forecast',
+                r['forecast']=dict(frozen_after=state.through,method='Regional and league adjustments, joint regulation-time forecast',
                                    probabilities=dict(zip(('home','draw','away'),p.tolist())))
         for r in games:
             if r['id'] in result:raise ValueError('Duplicate upcoming fixture ID')
