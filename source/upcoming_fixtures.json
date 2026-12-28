@@ -5,7 +5,7 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-26T19:31:05+00:00",
+  "checked_at": "2026-12-28T17:00:37+00:00",
   "fixtures": [
     {
       "date": "2027-01-09",
@@ -3646,6 +3646,62 @@
       "country": "Saudi Arabia",
       "neutral": true,
       "home_sign": 0
+    },
+    {
+      "date": "2028-01-01",
+      "date_precision": "day",
+      "team1_code": "JP",
+      "team2_code": "TH",
+      "team1_name": "Japan",
+      "team2_name": "Thailand",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
+    },
+    {
+      "date": "2028-01-01",
+      "date_precision": "day",
+      "team1_code": "QA",
+      "team2_code": "ID",
+      "team1_name": "Qatar",
+      "team2_name": "Indonesia",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
+    },
+    {
+      "date": "2028-01-02",
+      "date_precision": "day",
+      "team1_code": "OM",
+      "team2_code": "PS",
+      "team1_name": "Oman",
+      "team2_name": "Palestine",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": true,
+      "home_sign": 0
+    },
+    {
+      "date": "2028-01-02",
+      "date_precision": "day",
+      "team1_code": "SA",
+      "team2_code": "KW",
+      "team1_name": "Saudi Arabia",
+      "team2_name": "Kuwait",
+      "tournament_code": "AC",
+      "tournament_name": "Asian Cup",
+      "city": "",
+      "country": "Saudi Arabia",
+      "neutral": false,
+      "home_sign": 1
     }
   ]
 }
