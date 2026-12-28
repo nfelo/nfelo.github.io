@@ -7,6 +7,7 @@ import os
 import tempfile
 import duckdb
 import club_lineage
+import history_import
 
 ROOT = Path(__file__).resolve().parent
 OVERLAY = ROOT / "overlay"
@@ -341,6 +342,7 @@ def build(bundle, destination, overlay=OVERLAY):
                       AND EXISTS (SELECT 1 FROM accepted WHERE match_id=p.first_id)
                       AND EXISTS (SELECT 1 FROM accepted WHERE match_id=p.second_id)""")
             identities=club_lineage.consolidate(c)
+            identities['restored']=history_import.apply(c)
             returns=historical_returns(c)
             identities['verified_historical_returns']=[r[0] for r in returns]
             identities['brazil_state_matches_2026']=club_lineage.brazil_membership(c)
@@ -369,6 +371,7 @@ def build(bundle, destination, overlay=OVERLAY):
                 ANTI JOIN reviewed_regulation using(match_id)
                 WHERE NOT EXISTS (SELECT 1 FROM additions e WHERE e.match_id=r.match_id)""")
             club_lineage.regulation(c)
+            history_import.regulation(c)
             if returns:
                 c.executemany("INSERT INTO reviewed_regulation VALUES(?,?,?)",returns)
             c.execute("CREATE TABLE reviewed_league_region AS FROM ov_reviewed_league_region")

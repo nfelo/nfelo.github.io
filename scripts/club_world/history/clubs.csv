@@ -1,0 +1,399 @@
+club_ref,code,country,name,new
+1,c0047b425bff0,spain,Levante Ud,False
+2,c02496204d41e,italy,AC Cesena,False
+3,c02c09a45cf10,colombia,Santa Fe,False
+4,c03af96acb2be,venezuela,Mineros De Guayana,False
+5,c05c3069ca480,brazil,America RN,False
+6,c074a2d5abd45,ecuador,Barcelona SC,False
+7,c0780f702a7c5,saudi-arabia,Al Shabab,False
+8,c088249a238aa,france,SM Caen,False
+9,c0abcc4a92cc6,colombia,Atletico Nacional,False
+10,c0bd0e8a377af,colombia,Millonarios,False
+11,c0ceb7d1208f2,italy,US Catanzaro,False
+12,c0e668f017925,spain,Pontevedra CF,False
+13,c0ff72266c135,brazil,Ceara SC,False
+14,c1033d8ce323d,argentina,Huracan,False
+15,c11d59bbf4933,bolivia,The Strongest,False
+16,c1297e4a93aa2,italy,Spezia Calcio,False
+17,c129d291fcaf6,italy,US Alessandria 1912,False
+18,c13a9c5ee7aa1,brazil,Santos FC,False
+19,c15b61de8fd7b,brazil,Vila Nova,False
+20,c19fdf816e48a,spain,Real Union,False
+21,c1b49e1b88c78,italy,Virtus Entella,False
+22,c1b59b7c14e8e,italy,Juventus FC,False
+23,c1e8389183688,france,CS Sedan,False
+24,c1e975ef52d6c,france,Auxerre,False
+25,c1e997db86cbd,france,USL Dunkerque,False
+26,c1ec3a324eeec,paraguay,Cerro Porteno,False
+27,c1f6187ca3fbb,italy,AC Mantova,False
+28,c1fba059081a6,chile,Universidad de Chile,False
+29,c205e88c34022,italy,Cagliari,False
+30,c20904579f373,mexico,Necaxa,False
+31,c20ab459245c7,spain,Real Zaragoza,False
+32,c20ea1437c986,italy,Pescara Calcio,False
+33,c20f607196a07,spain,CD Castellon,False
+34,c2190fecbde9d,italy,Genoa,False
+35,c220f89b703b4,italy,Empoli,False
+36,c223b84548fbd,italy,AC Pistoiese,False
+37,c235d78634a48,venezuela,CS Maritimo,False
+38,c23ed5c05ab3a,spain,CD Mirandés,False
+39,c28cfb4518cbd,ecuador,LDU Quito,False
+40,c2928f91b8592,spain,Real Sociedad,False
+41,c2b0f7e19ddfa,brazil,Sampaio Corrêa,False
+42,c2e2cca06af75,colombia,Once Caldas,False
+43,c2e99d2162371,brazil,Fluminense RJ,False
+44,c2f0b20d78ecd,costa-rica,Ld Alajuelense,False
+45,c2f872565c5e4,brazil,Corinthians SP,False
+46,c32703b1fad09,brazil,Atletico Paranaense,False
+47,c327d9bf1bb18,italy,Ascoli Calcio,False
+48,c34b083ca7bf9,spain,Ud Salamanca,False
+49,c351a69b69267,ecuador,CS Emelec,False
+50,c35ea40cb06b4,spain,CD Toledo,False
+51,c388e1c8b96c2,uruguay,Danubio,False
+52,c38ec9cf77b89,france,Lb Chateauroux,False
+53,c394c97fa5e13,ecuador,El Nacional,False
+54,c3985a3d9ba33,spain,Real Jaen,False
+55,c3c9dba592610,spain,Sevilla,False
+56,c408f54f54d9a,italy,Calcio Lecco 1912,False
+57,c414279d0abd1,france,Lille,False
+58,c41d32c1b3372,bolivia,Real Santa Cruz,False
+59,c429c728310d2,colombia,América de Cali,False
+60,c42a0c7575927,italy,Hellas Verona,False
+61,c42decddfdbd2,spain,CD Numancia,False
+62,c44dcf3af2b7c,brazil,EC Vitoria Ba,False
+63,c4576f5181740,spain,CD Logrones,False
+64,c48303f50ec63,spain,Deportivo Alavés,False
+65,c488384b2cdcb,italy,Monza,False
+66,c490caee1c239,italy,Calcio Catania,False
+67,c49452efa105e,italy,Como,False
+68,c49e0a86b8b8c,spain,Espanyol,False
+69,c4a6fe752b5df,spain,Elche CF,False
+70,c4a728cad5f94,paraguay,Libertad,False
+71,c4b686ca40981,brazil,Bragantino,False
+72,c4b82ac065062,spain,Ce Sabadell,False
+73,c4cf0cfb23adf,italy,Carpi FC 1909,False
+74,c4d0903ca7628,france,Nantes,False
+75,c4e74127aef61,france,AS Cannes,False
+76,c4e912adcf6f9,italy,Lecce,False
+77,c4f849604ad0a,mexico,Toluca,False
+78,c4f8f7811304c,france,FC Gueugnon,False
+79,c4fa04fee639e,peru,Fbc Melgar,False
+80,c525165cc79e4,brazil,Atletico Mineiro,False
+81,c5401d480d6ca,italy,AC Reggiana,False
+82,c5616dde9a721,spain,Real Betis,False
+83,c56b09547c89f,saudi-arabia,Al Ahli,False
+84,c5720c0902478,uruguay,CA Penarol,False
+85,c572276e0fde4,saudi-arabia,Al Taawoun,False
+86,c587ea16b4811,peru,Sporting Cristal,False
+87,c597b47ca6075,france,Chamois Niortais,False
+88,c5ad4403b256c,bolivia,Club Bolivar,False
+89,c5b01c8dee759,france,FC Lorient,False
+90,c5bd472f90442,chile,Colo Colo,False
+91,c5c5252a592e9,paraguay,Club Olimpia,False
+92,c5d5c37aa63ed,brazil,Flamengo,False
+93,c5dbd49e05ca8,france,FC Sochaux,False
+94,c5f0e9db3d68c,chile,CD Cobreloa,False
+95,c5f57dd80861a,france,AS Nancy,False
+96,c603101994a89,france,Paris FC,False
+97,c60418f0b9478,italy,Piacenza Calcio,False
+98,c6206778a6437,italy,AC Siena,False
+99,c627c7bf4bf13,france,Le Havre,False
+100,c630e76d0f81a,brazil,Gremio Porto Alegre,False
+101,c644238b6554b,spain,Hercules CF,False
+102,c6609c7cc51bb,france,Evian Thonon Gaillard,False
+103,c6773be3c3625,colombia,Atletico Junior,False
+104,c679bc943ee5c,spain,Gimnastic,False
+105,c6a2536d79d54,italy,US Palermo,False
+106,c6a58f22ab1da,france,Brest,False
+107,c6cd5ad9db13c,france,SC Bastia,False
+108,c6f2ec0d689f7,argentina,San Lorenzo,False
+109,c70d4cf970f57,spain,Ue Lleida,False
+110,c71143cf525dd,france,Tours FC,False
+111,c712eef52aef6,italy,Bologna,False
+112,c7185b8113205,uruguay,Defensor Sporting,False
+113,c71a0becaa654,saudi-arabia,Al Fateh,False
+114,c71b08adce4f0,argentina,Argentinos Juniors,False
+115,c7213c62e314a,italy,FC Südtirol,False
+116,c73536952f857,italy,Juve Stabia,False
+117,c73d769ac45e5,spain,Girona,False
+118,c743ede991e3a,brazil,CS Alagoano,False
+119,c7735f4a46733,france,Valenciennes FC,False
+120,c7805881e103c,venezuela,Monagas,False
+121,c7a9db6d2b5f2,france,Saint-Étienne,False
+122,c7aa1df837387,italy,Pisa SC,False
+123,c7b4b8d922ffc,spain,Xerez Cd,False
+124,c7c19a6a7ebf5,spain,Osasuna,False
+125,c7cd6f8ed6a38,spain,CD Alcoyano,False
+126,c7dbacc2c5b60,ecuador,Sd Aucas,False
+127,c7dca4c55caf6,chile,Audax Italiano,False
+128,c7e028c49c622,spain,Villarreal,False
+129,c7e19e74a9be8,colombia,Independiente Medellín,False
+130,c7fb99a3c0f63,saudi-arabia,Al Hilal FC,False
+131,c80654841ad1f,italy,Brescia Calcio,False
+132,c8314d1f1580c,spain,Albacete,False
+133,c832203925b5a,italy,Novara Calcio,False
+134,c86403574d09f,italy,Modena FC,False
+135,c86a1f5bdecfe,france,Reims,False
+136,c8725ab0092b3,france,Stade Laval,False
+137,c8755148b1f7e,brazil,Rio Branco (AC),False
+138,c875c881ff8ef,france,Red Star FC,False
+139,c875e32e8f0f2,argentina,Estudiantes,False
+140,c881aea196222,italy,Reggina Calcio,False
+141,c88bb6848ac1e,italy,AS Varese 1910,False
+142,c892237935474,brazil,Guarani FC,False
+143,c89b0ace07d1f,france,FC Metz,False
+144,c89cac9adf90a,brazil,Botafogo RJ,False
+145,c89d56e24e6c4,spain,Rayo Vallecano,False
+146,c8ac83bc1974d,saudi-arabia,Al Faysaly Al Majmaah,False
+147,c8b9fccf12260,spain,Cordoba CF,False
+148,c8bcd5733c758,spain,Las Palmas,False
+149,c8d7841229c56,uruguay,Nacional,False
+150,c8e246e01ce21,peru,Sport Boys,False
+151,c8fbddebcfc23,spain,Granada CF,False
+152,c914b67cd8ea1,italy,SPAL Ferrara,False
+153,c92b1336c5854,brazil,Portuguesa,False
+154,c93164668c329,italy,FC Crotone,False
+155,c9369f8f93e10,spain,Sporting Gijon,False
+156,c96d7fb8e69a1,brazil,Sao Paulo FC,False
+157,c96e0f309a8d2,italy,Unione Triestina,False
+158,c97b178bf4274,chile,CD Concepcion,False
+159,c97b8f14829eb,spain,Real Valladolid,False
+160,c99f203c496e7,chile,Ohiggins,False
+161,c9ae9d9b7a308,spain,Leganés,False
+162,c9af7fdfc503d,saudi-arabia,Al Fayha,False
+163,c9b4401e7f5de,bolivia,Jorge Wilstermann,False
+164,c9bfb1285fac9,france,Nimes Olympique,False
+165,c9cb08f3e9998,mexico,Santos Laguna,False
+166,c9ce30ba77699,saudi-arabia,Al Wehda,False
+167,c9d6c0c5ebc4b,france,US Boulogne,False
+168,c9f19b2b9a8d4,ecuador,Deportivo Cuenca,False
+169,c9f3bc77ef0c3,argentina,Velez Sarsfield,False
+170,ca0786994ace6,spain,Atlético Madrid,False
+171,ca0d013fcc210,italy,Pro Vercelli,False
+172,ca1d061fda52f,peru,Universitario De Deportes,False
+173,ca28ce9abc53e,saudi-arabia,Al Nassr,False
+174,ca2941d462d3c,argentina,Rosario Central,False
+175,ca44d4af9aafe,spain,Real Oviedo,False
+176,ca4c14865dfc6,france,FC Annecy,False
+177,ca5441c78a81a,bolivia,Club Blooming,False
+178,ca59f0860d52d,italy,Acf Fiorentina,False
+179,ca73983d94fae,france,Amiens SC,False
+180,ca7619e189864,france,AC Ajaccio,False
+181,ca79f6ffd46d9,brazil,Vasco Da Gama,False
+182,ca99ce8d2f94a,italy,Atalanta,False
+183,caa481e00d807,france,FC Rouen,False
+184,cabcca5348b6d,france,Gfc Ajaccio,False
+185,cac89b471aaa9,uruguay,Institucion Atletica Sud America,False
+186,cacd6b6a2dc68,italy,Venezia,False
+187,cad0f9d3d32f2,spain,CD Leonesa,False
+188,cad49bb8394cc,bolivia,Independiente,False
+189,caddfca824ae3,france,FC Sete,False
+190,cae26beeedd77,italy,Torino,False
+191,caf942a2f3763,spain,Deportivo La Coruna,False
+192,cb0c0259b6d37,italy,Calcio Padova,False
+193,cb0fc0ed9a324,italy,Lucchese,False
+194,cb21536ff5492,france,Le Mans FC,False
+195,cb2f79f49d95f,spain,Cadiz CF,False
+196,cb32734821602,spain,SD Huesca,False
+197,cb4adbb140a58,italy,AS Livorno,False
+198,cb5ef581d3502,france,Toulouse,False
+199,cb62bf2b8e839,brazil,Parana Clube,False
+200,cb6a4d655eb75,france,Montpellier,False
+201,cb9985dede375,argentina,River Plate,False
+202,cba11ad7dc8e7,spain,Mallorca,False
+203,cbb7863408dd0,france,Rodez AF,False
+204,cbc427ddd1af9,france,FC Mulhouse,False
+205,cbcdb7edd6a29,france,Angers SCO,False
+206,cbd0567f3a55a,argentina,Talleres Cordoba,False
+207,cbd621fea36fd,italy,US Foggia,False
+208,cbdd90eacc4bd,brazil,São Raimundo (AM),False
+209,cbe5a4a0c5b81,venezuela,Deportivo Petare,False
+210,cbe6e40f082af,peru,Alianza Lima,False
+211,cbec696435822,spain,Ud Almeria,False
+212,cbedfa10e6d4b,italy,Benevento Calcio,False
+213,cbfd2358a2d78,france,Girondins Bordeaux,False
+214,cbfe25222dee7,france,FC Istres,False
+215,cbfe40acaae24,spain,Sd Eibar,False
+216,cbff566ae91fe,italy,Frosinone Calcio,False
+217,cc046999502d1,paraguay,Club Cerro Cora,False
+218,cc12b22743c3b,spain,Malaga CF,False
+219,cc2c64ccef25c,italy,Napoli,False
+220,cc351ad3c68b7,france,Lens,False
+221,cc4151e2e0aba,paraguay,Sportivo San Lorenzo,False
+222,cc528d8e6f932,italy,FC Treviso,False
+223,cc5804dc56e83,united-states,Sporting Kansas City,False
+224,cc660968deb29,france,Sporting Toulon Var,False
+225,cc71ea8dd113a,spain,CD Tenerife,False
+226,cc7fc855ff64a,chile,Universidad Católica,False
+227,cc83423c7ef6e,spain,Racing Santander,False
+228,cc8ae69bcd016,uruguay,Club Social Y Deportivo Huracan Buceo,False
+229,cca081f65827f,spain,Sd Compostela,False
+230,cca3f4f4bb1dd,colombia,Atletico Huila,False
+231,ccad9fa2e3da3,paraguay,Atletico Colegiales,False
+232,ccb65799c857e,venezuela,Deportivo Tachira,False
+233,ccc64d1378504,france,FC Martigues,False
+234,ccd7a0f0b9e38,saudi-arabia,Al Ittihad,False
+235,cce1a82521f9f,italy,Acr Messina,False
+236,cce46978de57d,mexico,Pachuca,False
+237,cce7e0c31240b,spain,Real Murcia,False
+238,cce9c33dbebb4,france,Estac Troyes,False
+239,cd23364ec7eb1,spain,Celta de Vigo,False
+240,cd322c2eee900,france,AC Arles Avignon,False
+241,cd3345282a504,france,Clermont Foot 63,False
+242,cd4e631037571,italy,US Avellino,False
+243,cd5448ea7dfb3,france,Monaco,False
+244,cd5eea918d627,brazil,Palmeiras,False
+245,cd63573355520,italy,Ancona Calcio,False
+246,cd68973c0e2e0,italy,AS Bari,False
+247,cd6bd698c8527,italy,Sampdoria,False
+248,cd6e40f9e136d,argentina,Deportivo Espanol,False
+249,cd84437746fb1,spain,Burgos CF,False
+250,cdcc5d7005c62,uruguay,River Plate,False
+251,cdceab929220c,spain,CF Extremadura,False
+252,cdd5d03ca3f6c,spain,Getafe,False
+253,cddde50616472,italy,Sassuolo Calcio,False
+254,cdf98d8fbb69b,united-states,New Jersey Metrostars,False
+255,ce3a149abfb14,venezuela,Caracas,False
+256,ce3c93f262eaf,spain,Real Madrid Castilla,False
+257,ce3d356f244ed,italy,US Cremonese,False
+258,ce3dad6ae4f6e,chile,Santiago Wanderers,False
+259,ce4113a2054e1,argentina,Independiente,False
+260,ce4c7f5695b0c,italy,Ternana Calcio,False
+261,ce4e1ec4c04cf,france,Dijon FCO,False
+262,ce59f7a4e7e4c,italy,Chievo Verona,False
+263,ce709a619a104,colombia,Deportes Tolima,False
+264,ce76975f23447,argentina,CA Colon,False
+265,ce8f149039ed0,bolivia,Oriente Petrolero,False
+266,ce9a154830d1f,italy,AC Perugia Calcio,False
+267,cecc142b7a32b,france,Pau FC,False
+268,ced4c1f878cb6,italy,Parma,False
+269,ced6bf8e2bc95,italy,Salernitana Calcio 1919,False
+270,ceed15f23aa95,venezuela,Estudiantes De Merida,False
+271,ceff8de820ad6,paraguay,Guarani,False
+272,cf241e4a5424a,argentina,Gimnasia La Plata,False
+273,cf42f83368f38,argentina,Boca Juniors,False
+274,cf4942c70a78f,france,Nice,False
+275,cf70bd601ff25,paraguay,Sportivo Luqueno,False
+276,cf771076b3bca,france,EA Guingamp,False
+277,cf8ca113451fd,spain,Merida Ad,False
+278,cf8fc9dd61004,venezuela,Minerven FC,False
+279,cf906fb0aa582,peru,Ciclista Lima,False
+280,cf9c34b82ae78,spain,Recreativo Huelva,False
+281,cfa497c0e8d1a,colombia,Deportivo Cali,False
+282,cfafbffd92712,brazil,Cruzeiro EC,False
+283,cfbf8befdb0c0,france,Grenoble Foot 38,False
+284,cfc5458a46a4d,colombia,Corporacion Deportes Quindio,False
+285,cfddc3fa57b0a,france,Strasbourg,False
+286,cfe9eaf14dcd3,argentina,Racing Club,False
+287,cffcf1fdc0ad8,argentina,CA Lanus,False
+288,cffe275fa7b7b,ecuador,Tecnico Universitario,False
+289,cr_0555757349ebc279,italy,Fermana,True
+290,cr_0fde536b42ba97ea,spain,CD Ourense,True
+291,cr_11afb7a6e8aee045,italy,Pordenone Calcio,True
+292,cr_2417d8558052702d,france,Vannes OC,True
+293,cr_281c1587b4f82711,spain,Polideportivo Ejido,True
+294,cr_2c4a5b119dc592d9,france,Libourne Saint-Seurin,True
+295,cr_333ced0c1291c606,spain,Ciudad de Murcia,True
+296,cr_3415035b0c1f874e,italy,Feralpisalò,True
+297,cr_3a124aea9b0ff15c,spain,UD Logroñés,True
+298,cr_3cfb909f45a21aae,italy,Cosenza Calcio,True
+299,cr_402f8d261414b5f5,italy,Virtus Lanciano,True
+300,cr_4111d9f42b9c959f,spain,Bilbao Athletic,True
+301,cr_419761ca05e0b41e,spain,Universidad de Las Palmas,True
+302,cr_485cae936df1b27e,italy,Castel di Sangro,True
+303,cr_4949cb6ac17e8a84,spain,Málaga B,True
+304,cr_4da59b6e4efead07,france,AS Béziers (2007),True
+305,cr_546a9282c4a98fda,spain,UE Llagostera,True
+306,cr_59dafb6c60fdcc0d,france,Perpignan FC,True
+307,cr_5eb98a35ee23ac64,spain,UCAM Murcia,True
+308,cr_60e3b8149ff5635b,france,CA Bastia,True
+309,cr_672977553eb97d9b,france,ES Wasquehal,True
+310,cr_6dae0fadd894b8e4,spain,UD Vecindario,True
+311,cr_7970eefbfdfd9ac2,spain,Algeciras CF,True
+312,cr_84491e5613ae367a,peru,Deportivo Sipesa,True
+313,cr_8512d81eb2593e99,france,Besançon RC,True
+314,cr_85c325f42f54465f,uruguay,Porongos,True
+315,cr_8a6b26620256414e,france,AS Beauvais Oise,True
+316,cr_8ce3909c62103f43,spain,Lorca FC,True
+317,cr_8ec530159b684e4a,venezuela,Deportivo Chacao,True
+318,cr_94f6cc6b34ceddcc,spain,CD Badajoz (1905),True
+319,cr_980baffa700526c3,italy,Gallipoli Calcio,True
+320,cr_9a10605ecc02c931,spain,CF Reus Deportiu,True
+321,cr_a162324fc46e567e,italy,Fidelis Andria,True
+322,cr_a2a5d95dd6b8fbfd,france,Louhans-Cuiseaux,True
+323,cr_a69434f0b9887d19,spain,Alicante CF,True
+324,cr_a9d902e5a9d0af4e,spain,Extremadura UD,True
+325,cr_acdf23a875779ca7,spain,Mallorca B,True
+326,cr_b02a1d11d03cb8b0,spain,Lorca Deportiva CF (2002),True
+327,cr_c5ac2b6e300e5710,spain,Atlético Madrid B,True
+328,cr_c6cb4ce9b1c4d36b,spain,Barcelona B,True
+329,cr_d0912ff5e14c5934,italy,Portogruaro,True
+330,cr_d79c127ae5c53385,spain,Granada 74 CF,True
+331,cr_d94f752dc9ff86b2,france,US Créteil,True
+332,cr_dc2dfe3d5f16c0d9,spain,Écija Balompié,True
+333,cr_e3bb8d0d384b570d,italy,Cosenza Calcio 1914,True
+334,cr_eb2b711600bfee7f,france,ASOA Valence,True
+335,cr_efd6e5c83a11985f,france,Olympique Charleville,True
+336,cr_f74f2bfe863f6196,italy,Nocerina,True
+337,cr_fb373e7f5f00d15c,italy,Alzano Virescit,True
+338,p0222e4e6177,spain,Sevilla Atlético,False
+339,p03a001f1a32,france,Concarneau,False
+340,p08a0b098833,france,FC Chambly Oise,False
+341,p43c89b7635e,italy,Latina,False
+342,p52e7b4e1ef2,spain,Rayo Majadahonda,False
+343,p599472e6988,italy,Arezzo,False
+344,p5fa7da67c92,italy,LR Vicenza,False
+345,p656ebe9e35c,italy,Gubbio,False
+346,p7e7255cc395,italy,Trapani,False
+347,p7f884f3d74b,france,SAS Épinal,False
+348,p901f9f5b232,italy,Ravenna,False
+349,pbbdda5ca4b5,italy,Rimini,False
+350,pc10cc5c36df,spain,Terrassa,False
+351,pc37145d4699,france,Quevilly,False
+352,pdafc03d0dd2,italy,Savoia,False
+353,pdddc18049ff,france,US Orléans,False
+354,pe68b5c869de,italy,Grosseto,False
+355,peec4902f90b,france,Stade Briochin,False
+356,peece1fc11e8,france,Bourg en Bresse Péronnas,False
+357,pefc13506eda,italy,AlbinoLeffe,False
+358,pf9c4e6a49b1,italy,Cittadella,False
+359,v10n_3ebc06132fea2801c0056727,spain,Alcorcon,False
+360,v10n_95465cf216728dd3a7255bd3,spain,CD Guadalajara,False
+361,v10n_9783b213893e5ab82edf9fec,spain,FC Cartagena,False
+362,v10n_a15efb9224760add18aa74c2,spain,Ponferradina,False
+363,v10n_ac0ae5975e0101d2acd12d23,mexico,Guadalajara,False
+364,v10n_e1c5c7c223fabca8329db759,spain,Racing Ferrol,False
+365,v10n_ed647ef7125c21f98b394adb,spain,Fuenlabrada,False
+366,v10n_fb0f17f002c6effa5a35f3c1,spain,Lugo,False
+367,v10n_ffecc4a4f06e3adb0f2338ee,spain,Villarreal II,False
+368,cadac6697f574,korea-republic,Busan Ipark,False
+369,c31011a6d0b16,morocco,FAR Rabat,False
+370,ceeb9b282f25b,egypt,Zamalek,False
+371,c3f59eb9aea21,japan,Jef United Ichihara Chiba,False
+372,ce657d4ad1c46,japan,Tokyo Verdy,False
+373,c0d90fadce1a1,egypt,Al Ahly,False
+374,c8f9ef6e1acba,algeria,ES Sétif,False
+375,ce92bf063b0df,qatar,Al Sadd,False
+376,c3b0c5ea67fc3,tunisia,Club Africain,False
+377,c439220a7631e,iran,Pas,False
+378,ccc3f18ebfd20,morocco,Wydad Casablanca,False
+379,ca3c5420cb0e7,thailand,Thai Farmer Bank,False
+380,cdf32bbe20979,tunisia,ES Tunis,False
+381,c1df2331fc1ff,south-africa,Orlando Pirates,False
+382,cbab0545873fd,korea-republic,Seongnam FC,False
+383,c1d5baf9a1dae,korea-republic,Pohang Steelers,False
+384,c613839c9d655,morocco,Raja Casablanca,False
+385,cf93e4dfdb4c0,new-zealand,Auckland City,False
+386,c62aa6fff94ae,new-caledonia,Tiga Sport,False
+387,c5c629f488783,tahiti,Vénus,False
+388,c7bb9cd2cfd33,vanuatu,Abm Galaxy,False
+389,c7f682ba8839c,papua-new-guinea,Lae City FC,False
+390,ced2e3d263503,solomon-islands,Central Coast,False
+391,c7797c881adcd,fiji,Rewa,False
+392,cb6a29ff49ca7,cook-islands,Tupapa Maraerenga,False
+393,c3867bf9dc459,samoa,Vaivase Tai,False
+394,c3dc1913044d6,american-samoa,Pago Youth A,False
+395,cr_a5be16d0b3998e24,tonga,Nukuhetulu FC,True
+396,cb97f1abe235a,egypt,Al Mokawloon,False
+397,cb086fcb4d595,egypt,Pyramids,False
+398,c5359c272cebd,morocco,RSB Berkane,False

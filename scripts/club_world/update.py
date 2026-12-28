@@ -46,6 +46,7 @@ def model_key():
     files=[ROOT/'club_lineage.py',ROOT.parent/'v10/reviewed_teams.json',ROOT.parent/'v10/brazil_2026.json',ROOT/'seed/state.npz',ROOT/'world_model.py',ROOT/'region_fit.py',ROOT/'ledger_sync.py',ROOT/'overlay/manifest.json',
            ROOT/'evidence/calibration-history.json',ROOT/'evidence/decision.json',
            ROOT/'evidence/december-original.csv',ROOT/'identity-labels.json',ROOT/'evidence/americas-returns.json']
+    files += [ROOT/'history_import.py', *(ROOT/'history').glob('*.csv')]
     for folder in ('peakcode','identity_repair','nfelo_review'):
         files.extend(p for p in (ROOT/folder).rglob('*') if p.suffix in ('.py','.c','.json'))
     return hashlib.sha256(''.join(f'{p.relative_to(ROOT.parent)} {sha(p)}\n' for p in sorted(files)).encode()).hexdigest()
@@ -245,6 +246,8 @@ def run(repo, out, work, previous, workers):
         if current.through!=sync['through']:raise ValueError('Rating cutoff differs from result feed')
         off,cov=adjusted(history,current.through,True)
         info=publish(stage,world,current,roster(db),history,off,cov,sync,db,source_parts)
+        from prospective import publish as collect_forecasts
+        collect_forecasts(stage,[previous,out/'world',source/'world'],current,roster(db),off,cov,db)
         from trends import publish_trends
         compiled(work)
         with tempfile.TemporaryDirectory(dir=root, prefix='movement-') as temp:
