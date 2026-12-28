@@ -34,6 +34,26 @@
       "live_f98cec658974d972cf6c8101950": "34189a5a7e5795543e82a4114b0a353e"
     },
     "moved": 1973,
+    "restored": {
+      "amendments": 33,
+      "competitions": {
+        "Afro-Asian Club Championship": 20,
+        "CAF Super Cup": 2,
+        "Copa CONMEBOL": 236,
+        "Copa Merconorte": 174,
+        "Copa Mercosur": 294,
+        "Copa Sudamericana": 40,
+        "Ligue 2": 10702,
+        "OFC Champions League": 21,
+        "Saudi Super Cup": 17,
+        "Segunda División": 11447,
+        "Serie B": 11541,
+        "Supercopa Libertadores": 309,
+        "Supercopa do Brasil": 7
+      },
+      "new_clubs": 50,
+      "upstream_copies": 0
+    },
     "verified_historical_returns": [
       "0eab77d2cc144068bd5125930d4d5ff9",
       "75517e85f14ea2f2406716600e02ea47",
@@ -42,11 +62,11 @@
       "35f2ec951443740b8a565a00bc34d8e4"
     ]
   },
-  "matches": 1699259,
+  "matches": 1734074,
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "post_cutoff": 8236,
-  "through": "2026-12-27",
-  "upstream": "0ce2408a9cf8e175e762fd89016b4f26982738911a607225869109425fd9dffa",
-  "upstream_matches": 1705993,
+  "post_cutoff": 8240,
+  "through": "2026-12-28",
+  "upstream": "1531ef994f509b3c4d37e9a88ade71d2f6ee4aff74a95c6b98666ee724aa97dc",
+  "upstream_matches": 1705998,
   "withdrawn_reviewed_rows": 38
 }
