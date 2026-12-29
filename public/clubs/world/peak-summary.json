@@ -1,27 +1,27 @@
 {
-  "changed_dates": 4,
-  "changed_membership": 7,
-  "checked_clubs": 46,
-  "date_differences": 10,
-  "direct_in_table": 36,
-  "direct_solves": 53,
-  "eligible_clubs": 6530,
-  "examined_instability": 21,
+  "changed_dates": 8,
+  "changed_membership": 9,
+  "checked_clubs": 47,
+  "date_differences": 13,
+  "direct_in_table": 38,
+  "direct_solves": 54,
+  "eligible_clubs": 6529,
+  "examined_instability": 22,
   "half_counts": [
-    6535,
-    6534
+    6530,
+    6537
   ],
   "mean_dates": 2218084,
-  "membership_differences": 11,
-  "raw_count": 6537,
+  "membership_differences": 9,
+  "raw_count": 6534,
   "scope": {
     "comparison_days": 18052,
     "first_comparison_date": "1964-09-09",
     "supported_club_dates": 2459245,
-    "total_club_dates": 3450789,
+    "total_club_dates": 3450791,
     "window_days": 730
   },
-  "signature": "81cfe836b5891c8f33d071685d9385c91ded96738f6aad990f33576ef9d1f583",
+  "signature": "d7ccc3aeb799a94d1051c7653d455947714b720cbcba2457e7904333918e5bf3",
   "through": "2026-12-28",
   "top_twenty": [
     "cfe1f263a17ed",
