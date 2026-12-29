@@ -51,7 +51,8 @@ def ensure_club_history_revisions(data: Path) -> None:
     if not generation.is_file():
         return
     published = json.loads(generation.read_bytes())
-    release = {k: published[k] for k in ("model", "upstream", "overlay")}
+    from club_world.history_revisions import release_key
+    release = release_key(published)
     directory = data / "matches/reviewed"
     index = directory / "index.json"
     if index.is_file():

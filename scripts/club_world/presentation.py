@@ -12,7 +12,7 @@ from region_fit import INDEX, REGIONS, change, probabilities, quadrature
 from club_lineage import MERGED, MODERN, BR_ALIASES, BR_STATE, BR_TIERS
 from world_model import DRIFT, day_number, activity, ACTIVE_DAYS, RECENT_DAYS, MIN_RECENT, MIN_MATCHES
 from profile_data import publish_club_profiles, publish_reviewed_histories
-from history_revisions import (publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs,
+from history_revisions import (release_key, publish_history_revisions, reconcile_recent_results, resolve_fixture_clubs,
                                remove_archived_duplicates, update_fixture_counts)
 
 HERE=Path(__file__).resolve().parent
@@ -112,15 +112,9 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
     original=read(data/'clubs.json')['clubs'];by_code={r['code']:r for r in original}
     if db is not None:
         from world_model import database_rows
-        missing=[str(k) for k in state.codes if by_code.get(k,{}).get('tier') is None]
-        if missing:
-            rows=database_rows(db,'''WITH sides AS (
-                SELECT c.code,m.day,m.match_id,m.home_tier AS tier FROM clubs c JOIN matches m ON m.home=c.club
-                WHERE c.code IN (SELECT unnest(?::VARCHAR[])) AND m.home_tier IS NOT NULL
-                UNION ALL SELECT c.code,m.day,m.match_id,m.away_tier FROM clubs c JOIN matches m ON m.away=c.club
-                WHERE c.code IN (SELECT unnest(?::VARCHAR[])) AND m.away_tier IS NOT NULL)
-                SELECT code,arg_max(tier,struct_pack(d:=day,k:=match_id)) AS tier FROM sides GROUP BY code''',[missing,missing])
-            for r in rows:clubs[r['code']]['tier']=r['tier']
+        for row in database_rows(db, 'SELECT code, tier FROM profile_divisions'):
+            if row['code'] in clubs:
+                clubs[row['code']]['tier'] = row['tier']
     fit_matches=int(state.matches.sum()//2)
     obsolete={code for code,r in by_code.items() if r['name'].endswith(' (unresolved legacy identity)')}
     public=copy.copy(state)
@@ -194,7 +188,7 @@ def publish(site, world, state, clubs, history, offsets, cov, sync, db=None, sou
             publish_reviewed_histories(data, db)
         else:
             release = read(world/'generation.json')
-            publish_history_revisions(data, db, source_parts, {k: release[k] for k in ('model','upstream','overlay')})
+            publish_history_revisions(data, db, source_parts, release_key(release))
     publish_club_profiles(data)
     method=(HERE/'method.html').read_text().replace('@@DATE@@','/'.join(reversed(state.through.split('-'))))
     for key,cut in [('england','20'),('south_america','50')]:

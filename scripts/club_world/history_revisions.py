@@ -1,8 +1,10 @@
 """Publish verified match and identity corrections alongside the original match archive."""
 
 from collections import Counter, defaultdict
+import gzip
 import hashlib
 import json
+from pathlib import Path
 
 import duckdb
 
@@ -10,6 +12,13 @@ if __package__:
     from .club_lineage import MERGED, MODERN, BR_ALIASES, competition_fallback
 else:
     from club_lineage import MERGED, MODERN, BR_ALIASES, competition_fallback
+
+
+def release_key(generation):
+    """Refresh the archive even when the underlying fitted model is unchanged."""
+    key = {k: generation[k] for k in ("model", "upstream", "overlay")}
+    key["division_history"] = hashlib.sha256(Path(__file__).with_name("division_history.py").read_bytes()).hexdigest()
+    return key
 
 
 def encode(value):
@@ -36,7 +45,10 @@ def revisions(connection, files):
                    m.source, m.source_ref, m.round_name AS round
             FROM {matches} m JOIN {clubs} h ON h.club=m.home JOIN {clubs} a ON a.club=m.away""")
     changed = connection.execute("""
-        SELECT o.id AS old_id, o.date AS old_date, o.home AS old_home, o.away AS old_away, r.*
+        SELECT o.id AS old_id, o.date AS old_date, o.home AS old_home, o.away AS old_away,
+               o.id IS NOT NULL AND r.id IS NOT NULL AND
+               struct_update(o, home_tier := r.home_tier, away_tier := r.away_tier)
+                   IS NOT DISTINCT FROM r AS tiers_only, r.*
         FROM original o FULL JOIN review r USING(id)
         WHERE o IS DISTINCT FROM r
         ORDER BY coalesce(r.date,o.date), coalesce(r.id,o.id)
@@ -45,12 +57,36 @@ def revisions(connection, files):
     return (dict(zip(keys, row)) for row in changed.fetchall())
 
 
+def restore_forecasts(path, schema, packet, positions):
+    """Keep the exact archived forecasts only for otherwise identical fixtures."""
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as stream:
+        original = json.load(stream)["matches"]
+    key = schema.index("id")
+    tiers = [schema.index(k) for k in ("home_tier", "away_tier")]
+    check = [schema.index(k) for k in ("date", "home", "away", "home_goals", "away_goals")]
+    for row in original:
+        i = positions.pop(row[key], None)
+        if i is None:
+            continue
+        updated = packet["matches"][i]
+        if any(row[k] != updated[k] for k in check):
+            raise ValueError("Archived result differs from reviewed tier correction")
+        for k in tiers:
+            row[k] = updated[k]
+        packet["matches"][i] = row
+    if positions:
+        raise ValueError("Missing archived match for tier correction")
+
+
 def publish_history_revisions(data, database, files, release):
     directory = data / "matches/reviewed"
     directory.mkdir(exist_ok=True)
     archive_path = data / "matches/index.json"
     archive = json.loads(archive_path.read_bytes())
     schema = archive["schema"]
+    sources = {str(r["year"]): data / "matches" / r["file"] for r in archive.get("years", ())}
+    tier_changes = defaultdict(dict)
     years = defaultdict(lambda: {"removed": defaultdict(list), "added": defaultdict(list), "matches": []})
     with duckdb.connect(str(database), read_only=True) as conn:
         conn.execute("SET threads=2")
@@ -62,6 +98,8 @@ def publish_history_revisions(data, database, files, release):
                     packet["removed"][code].append(row["old_id"])
             if row["id"] is not None:
                 packet = years[row["date"][:4]]
+                if row["tiers_only"]:
+                    tier_changes[row["date"][:4]][row["id"]] = len(packet["matches"])
                 for code in (row["home"], row["away"]):
                     packet["added"][code].append(len(packet["matches"]))
                 packet["matches"].append([row.get(field) for field in schema])
@@ -70,6 +108,8 @@ def publish_history_revisions(data, database, files, release):
     year_files = {}
     keep = {"index.json"}
     for year, packet in sorted(years.items()):
+        if year in tier_changes:
+            restore_forecasts(sources[year], schema, packet, tier_changes[year])
         raw = encode(packet)
         filename = year + ".json"
         version = hashlib.sha256(raw).hexdigest()[:20]

@@ -331,6 +331,31 @@ class ClubPublicationTests(unittest.TestCase):
         self.assertLessEqual(self.meta["first_result"], "1871-12-31")
         self.assertGreaterEqual(self.meta["coverage"]["maximum_tier"], 8)
 
+    def test_fa_cup_divisions_and_original_forecast(self) -> None:
+        archive = DATA / "matches"
+        fields = self.match_index["schema"]
+        source = next(y["file"] for y in self.match_index["years"] if y["year"] == 2025)
+        matches = read_json(archive / source)["matches"]
+        mid = fields.index("id")
+        key = "7b0416d44a6a1fcaf25d6160676f911f"  # South Shields v Shrewsbury Town
+        original = next(row for row in matches if row[mid] == key)
+        revision = next(y["revision"] for y in self.match_index["reviewed_years"] if y["year"] == 2025)
+        changes = read_json(archive / "reviewed" / revision.split("?")[0])
+        index = next((i for i, row in enumerate(changes["matches"]) if row[mid] == key), None)
+        corrected = original if index is None else changes["matches"][index]
+        for side, tier in (("home", 6), ("away", 4)):
+            code = original[fields.index(side)]
+            if index is None:
+                self.assertNotIn(key, changes["removed"].get(code, []))
+            else:
+                self.assertIn(key, changes["removed"][code])
+                self.assertIn(index, changes["added"][code])
+            self.assertEqual(corrected[fields.index(side + "_tier")], tier)
+        self.assertIsNotNone(original[fields.index("home_probability")])
+        for i, field in enumerate(fields):
+            if field not in ("home_tier", "away_tier"):
+                self.assertEqual(corrected[i], original[i], field)
+
     def test_current_ranks_match_reviewed_first_team_results(self) -> None:
         self.assertEqual(self.meta["active_days"], 180)
         self.assertEqual(self.meta["minimum_matches"], 50)

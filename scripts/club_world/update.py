@@ -27,9 +27,21 @@ PEAK_REVISIONS = {
 }
 
 
+# These two builds differ only in displayed cup divisions. The league rows,
+# fitted inputs, eligibility and peak definitions are identical.
+DIVISION_REVISION = (
+    'a7c718674798fce3010305601a2d3ea535327ec625f79731423387d4da3bf532',
+    'a0b59382321c95666e664d43e0c68dc35e95c8c38fd26d521bede7cb0cc3e3e9',
+)
+
+
+def compatible_export(previous, current):
+    return previous == current or (previous, current) == DIVISION_REVISION
+
+
 def compatible_state(previous, current):
-    # Reuse current estimates and calibration only. Peak exports require the exact model.
-    return previous == current or (previous, current) in PEAK_REVISIONS
+    # Peak-only revisions may reuse estimates and calibration, but not peak exports.
+    return compatible_export(previous, current) or (previous, current) in PEAK_REVISIONS
 
 
 def paths(data):
@@ -43,7 +55,7 @@ def sha(path):
 
 
 def model_key():
-    files=[ROOT/'club_lineage.py',ROOT.parent/'v10/reviewed_teams.json',ROOT.parent/'v10/brazil_2026.json',ROOT/'seed/state.npz',ROOT/'world_model.py',ROOT/'region_fit.py',ROOT/'ledger_sync.py',ROOT/'overlay/manifest.json',
+    files=[ROOT/'club_lineage.py',ROOT.parent/'v10/reviewed_teams.json',ROOT.parent/'v10/brazil_2026.json',ROOT/'seed/state.npz',ROOT/'world_model.py',ROOT/'region_fit.py',ROOT/'ledger_sync.py',ROOT/'division_history.py',ROOT/'overlay/manifest.json',
            ROOT/'evidence/calibration-history.json',ROOT/'evidence/decision.json',
            ROOT/'evidence/december-original.csv',ROOT/'identity-labels.json',ROOT/'evidence/americas-returns.json']
     files += [ROOT/'history_import.py', *(ROOT/'history').glob('*.csv')]
@@ -139,7 +151,7 @@ def bundle_lock(path):
 
 def republish_profiles(site, bundle):
     """Upgrade an existing Pages export using its verified, already-fitted ratings."""
-    from ledger_sync import build, verified_parts
+    from ledger_sync import build, verified_parts, write_json
     from presentation import publish
     from world_model import Current, adjusted, roster
 
@@ -162,6 +174,7 @@ def republish_profiles(site, bundle):
         clubs=roster(db)
         state=apply(world,db,state,clubs,[(world,release),(ROOT/'seed',verified_snapshot(ROOT/'seed'))])
         publish(site, world, state, clubs, history, offsets, covariance, sync, db, files)
+        write_json(world / 'ledger-report.json', sync)
 
 
 def swap(temp, target):
@@ -199,7 +212,7 @@ def run(repo, out, work, previous, workers):
         if p and p not in [v[0] for v in candidates]:
             g=verified_snapshot(p)
             if g is not None:candidates.append((p,g))
-    eligible=[(p,g) for p,g in candidates if g['model']==model]
+    eligible=[(p,g) for p,g in candidates if compatible_export(g['model'],model)]
     matched=next((p for p,g in eligible if g['upstream']==source_key and g['overlay']==sync['overlay']),None)
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent,prefix='.world-build-') as tmp:
@@ -211,6 +224,7 @@ def run(repo, out, work, previous, workers):
         world=stage/'world';world.mkdir()
         if matched:
             gen=read(matched/'generation.json')
+            gen['model']=model
             for n in [*gen['files'],'calibration-holds.json']:
                 if n!='NFElo_Historical_Club_Peaks.html':
                     shutil.copy2(matched/n,world/n)

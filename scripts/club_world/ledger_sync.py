@@ -8,6 +8,7 @@ import tempfile
 import duckdb
 import club_lineage
 import history_import
+import division_history
 
 ROOT = Path(__file__).resolve().parent
 OVERLAY = ROOT / "overlay"
@@ -359,6 +360,7 @@ def build(bundle, destination, overlay=OVERLAY):
                 raise ValueError("Match identity or participant resolution failed")
             if c.execute("SELECT count(*) FROM matches WHERE home=away OR day IS NULL OR home_goals IS NULL OR away_goals IS NULL OR home_goals<0 OR away_goals<0").fetchone()[0]:
                 raise ValueError("Invalid retained result")
+            divisions = division_history.reconcile(c)
             for name in ("reviewed_regulation","reviewed_cup_scores","cup_grounds"):
                 # Sidecars are valid only for their reviewed fixture, including side orientation and score.
                 c.execute(f"""CREATE TABLE {name} AS SELECT t.* FROM ov_{name} t
@@ -398,7 +400,7 @@ def build(bundle, destination, overlay=OVERLAY):
             for view in meta["views"]:c.execute(view)
             if c.execute("SELECT count(*) FROM cup_matches_for_rating").fetchone()[0]!=c.execute("SELECT count(*) FROM matches").fetchone()[0]:
                 raise ValueError("Reviewed views did not preserve one result per match")
-            summary=dict(identities=identities,upstream=fingerprint,overlay=digest(overlay/"manifest.json"),upstream_matches=specs["matches"]["signature"]["count"],
+            summary=dict(identities=identities,division_corrections=divisions,upstream=fingerprint,overlay=digest(overlay/"manifest.json"),upstream_matches=specs["matches"]["signature"]["count"],
                          matches=c.execute("SELECT count(*) FROM matches").fetchone()[0],through=str(c.execute("SELECT max(day) FROM matches").fetchone()[0]),
                          post_cutoff=c.execute("SELECT count(*) FROM matches WHERE day>?",[meta["cutoff"]]).fetchone()[0],
                          active_historical_exclusions=c.execute("SELECT count(*) FROM raw p JOIN ov_excluded x USING(match_id) WHERE x.guard_hash=hash(p.day,p.home,p.away,p.home_goals,p.away_goals,p.competition_key,p.kind,p.status)").fetchone()[0],
