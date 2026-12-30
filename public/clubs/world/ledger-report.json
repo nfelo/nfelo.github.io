@@ -66,11 +66,11 @@
       "35f2ec951443740b8a565a00bc34d8e4"
     ]
   },
-  "matches": 1734196,
+  "matches": 1734206,
   "overlay": "45ac0d4b6840447ed1879fcc0201c7d05daa0149fc1313ac2dd0d46856ed399f",
-  "post_cutoff": 8361,
-  "through": "2026-12-29",
-  "upstream": "a8090008411131773f7510020a6c0b454c3ea9c449421a7c2fffe38f2e6fbd21",
-  "upstream_matches": 1706120,
+  "post_cutoff": 8370,
+  "through": "2026-12-30",
+  "upstream": "f456b47c3e312d3652c020c12e2c687ad2b06f1424cb9d731965e1afb0754260",
+  "upstream_matches": 1706130,
   "withdrawn_reviewed_rows": 38
 }
