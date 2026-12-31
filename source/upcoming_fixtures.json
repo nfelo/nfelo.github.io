@@ -5,7 +5,7 @@
     "https://www.eloratings.net/fixtures.tsv",
     "TheSportsDB v1 schedule API"
   ],
-  "checked_at": "2026-12-31T03:48:59+00:00",
+  "checked_at": "2026-12-31T14:46:24+00:00",
   "fixtures": [
     {
       "date": "2027-01-09",
@@ -48,6 +48,20 @@
       "country": "New Zealand",
       "neutral": true,
       "home_sign": 0
+    },
+    {
+      "date": "2027-01-28",
+      "date_precision": "day",
+      "team1_code": "MX",
+      "team2_code": "UY",
+      "team1_name": "Mexico",
+      "team2_name": "Uruguay",
+      "tournament_code": "F",
+      "tournament_name": "Friendly",
+      "city": "",
+      "country": "Mexico",
+      "neutral": false,
+      "home_sign": 1
     },
     {
       "date": "2027-01-31",
@@ -1828,6 +1842,20 @@
       "home_sign": 1
     },
     {
+      "date": "2027-06-11",
+      "date_precision": "day",
+      "team1_code": "RS",
+      "team2_code": "NM",
+      "team1_name": "Serbia",
+      "team2_name": "North Macedonia",
+      "tournament_code": "F",
+      "tournament_name": "Friendly",
+      "city": "",
+      "country": "Serbia",
+      "neutral": false,
+      "home_sign": 1
+    },
+    {
       "date": "2027-06-12",
       "date_precision": "day",
       "team1_code": "GI",
@@ -1964,6 +1992,20 @@
       "tournament_name": "European Championship qualifier",
       "city": "",
       "country": "Latvia",
+      "neutral": false,
+      "home_sign": 1
+    },
+    {
+      "date": "2027-06-14",
+      "date_precision": "day",
+      "team1_code": "RS",
+      "team2_code": "BG",
+      "team1_name": "Serbia",
+      "team2_name": "Bulgaria",
+      "tournament_code": "F",
+      "tournament_name": "Friendly",
+      "city": "",
+      "country": "Serbia",
       "neutral": false,
       "home_sign": 1
     },
